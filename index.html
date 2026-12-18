@@ -2594,8 +2594,24 @@ ${names}
     });
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      let swRefreshing = false;
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          // Check GitHub Pages for updates immediately, when returning to app, and every 5 min
+          reg.update().catch(() => {});
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') reg.update().catch(() => {});
+          });
+          window.addEventListener('focus', () => reg.update().catch(() => {}));
+          setInterval(() => reg.update().catch(() => {}), 5 * 60 * 1000);
+        }).catch(() => {});
+      });
+
+      // Automatically reload when a new Service Worker activates
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swRefreshing) return;
+        swRefreshing = true;
+        window.location.reload();
       });
     }
 
