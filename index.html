@@ -102,6 +102,12 @@
     ::-webkit-scrollbar-thumb:hover { background: #474747; }
 
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    #viewportWrap, #threeCanvas {
+      touch-action: none !important;
+      overscroll-behavior: contain;
+      -webkit-user-select: none;
+      user-select: none;
+    }
 
     .grid-bg {
       background-image:
@@ -340,7 +346,7 @@
 
             <!-- Hint Badge (Bottom Right) -->
             <div class="pointer-events-none hidden sm:flex absolute bottom-3 right-3 items-center gap-1.5 rounded-lg border border-white/10 bg-obsidian/70 backdrop-blur px-2.5 py-1 text-[10px] text-neutral-400">
-              <i data-lucide="move-3d" class="h-3 w-3 text-crimson"></i> Drag to orbit · Scroll to zoom
+              <i data-lucide="move-3d" class="h-3 w-3 text-crimson"></i> Drag to orbit · Pinch / scroll to zoom
             </div>
 
             <!-- Fallback notice if Three.js fails -->
@@ -463,6 +469,17 @@
             <div id="standardSummaryNote" class="hidden mt-3 rounded-lg border border-crimson/25 bg-crimson/10 px-3 py-2 text-[11px] text-neutral-200">
               Showing nominal milling sizes alongside finished cuts.
             </div>
+            <div class="mt-3 pt-3 border-t border-borderline">
+              <div class="mb-1.5 flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Stock Format</span>
+                <span class="text-[10px] text-neutral-500">Click row badge to override</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
+                <button data-stockmode="mixed" class="stock-mode-btn rounded px-2 py-1 font-semibold bg-white text-obsidian transition">Mixed</button>
+                <button data-stockmode="sheet" class="stock-mode-btn rounded px-2 py-1 font-medium text-neutral-400 hover:text-white transition">All Sheet</button>
+                <button data-stockmode="solid" class="stock-mode-btn rounded px-2 py-1 font-medium text-neutral-400 hover:text-white transition">All Solid</button>
+              </div>
+            </div>
           </div>
 
           <!-- Quick Export Actions -->
@@ -500,6 +517,7 @@
                 <th class="px-3 py-2.5">Length</th>
                 <th class="px-3 py-2.5">Width</th>
                 <th class="px-3 py-2.5">Thickness</th>
+                <th class="px-3 py-2.5">Type</th>
                 <th class="px-3 py-2.5">Material</th>
                 <th class="px-5 py-2.5 text-right">Stock Basis</th>
               </tr>
@@ -525,6 +543,8 @@
             <option value="all">All Materials</option>
             <option value="primary">Primary Wood Only</option>
             <option value="accent">Accent / Base Only</option>
+            <option value="sheet">Sheets Only (Plywood)</option>
+            <option value="solid">Solid Wood Only</option>
           </select>
           <button id="addPartModalBtn" class="flex items-center gap-1.5 rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson-hover transition">
             <i data-lucide="plus" class="h-3.5 w-3.5"></i> Add Part
@@ -566,6 +586,7 @@
                 <th class="px-3 py-3">Cut Length</th>
                 <th class="px-3 py-3">Cut Width</th>
                 <th class="px-3 py-3">Thickness</th>
+                <th class="px-3 py-3">Type</th>
                 <th class="px-3 py-3">Standard Stock</th>
                 <th class="px-3 py-3">Wood</th>
                 <th class="px-3 py-3">Grain</th>
@@ -581,11 +602,14 @@
       <div class="rounded-2xl border border-borderline bg-surface overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderline px-5 py-3.5">
           <div>
-            <h3 class="text-sm font-semibold">Sheet Nesting & Kerf Layout</h3>
-            <p class="text-[11px] text-neutral-400">Auto-packed onto standard stock with saw blade kerf allowance shown in red.</p>
+            <h3 class="text-sm font-semibold">Cut Layout & Kerf Map</h3>
+            <p id="nestingSubText" class="text-[11px] text-neutral-400">Switch between plywood sheet nesting and solid wood board layouts.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <label for="sheetSelector" class="text-xs text-neutral-400">Sheet:</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
+              <button id="nestViewSheetBtn" class="rounded px-2.5 py-1 font-semibold bg-white text-obsidian transition">Sheets</button>
+              <button id="nestViewSolidBtn" class="rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white transition">Solid Boards</button>
+            </div>
             <select id="sheetSelector" class="rounded-lg border border-borderline bg-obsidian px-2.5 py-1 text-xs font-mono text-white outline-none focus:border-crimson"></select>
             <span id="sheetUtilBadge" class="rounded-md bg-white px-2 py-1 font-mono text-[11px] font-bold text-obsidian tabular-nums">86% used</span>
           </div>
@@ -902,6 +926,13 @@
             </select>
           </div>
         </div>
+        <div>
+          <label class="block text-[11px] text-neutral-400 mb-1">Stock Type</label>
+          <select id="newPartStockType" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson">
+            <option value="sheet">Sheet Good (Plywood / MDF)</option>
+            <option value="solid">Solid Wood (Board / Lumber)</option>
+          </select>
+        </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" id="cancelPartModalBtn" class="rounded-lg border border-borderline px-3.5 py-2 text-xs text-neutral-300 hover:text-white">Cancel</button>
           <button type="submit" class="rounded-lg bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-hover">Add to Cut List</button>
@@ -1073,6 +1104,9 @@
       woodTarget: 'primary',
       exploded: false,
       wireframe: false,
+      stockMode: 'mixed',      // 'mixed' | 'sheet' | 'solid'
+      partStockOverrides: {},  // { [partId]: 'sheet' | 'solid' }
+      nestingView: 'sheet',    // 'sheet' | 'solid'
       customParts: [],
       selectedSheetIdx: 0,
       bridgeDirection: 'acad_to_skp', // 'acad_to_skp' | 'skp_to_acad'
@@ -1160,13 +1194,23 @@
       const parts = [];
       let idx = 1;
       const add = (name, qty, L, width, thick, role, grain, boxFn) => {
+        const lower = name.toLowerCase();
+        const defaultSolid = lower.includes('leg') || lower.includes('rail') || lower.includes('stretcher') ||
+          lower.includes('plank') || lower.includes('apron') || lower.includes('cleat') ||
+          lower.includes('jaw') || lower.includes('brace') || lower.includes('benchtop');
+        const pid = 'P-' + String(idx++).padStart(2, '0');
+        let stockType = defaultSolid ? 'solid' : 'sheet';
+        if (state.stockMode === 'sheet') stockType = 'sheet';
+        else if (state.stockMode === 'solid') stockType = 'solid';
+        if (state.partStockOverrides[pid]) stockType = state.partStockOverrides[pid];
         parts.push({
-          id: 'P-' + String(idx++).padStart(2, '0'),
+          id: pid,
           name, qty,
           L: Math.max(10, L),
           W: Math.max(10, width),
           T: Math.max(6, thick),
           role, grain,
+          stockType,
           isCustom: false,
           boxFn,
         });
@@ -1225,9 +1269,12 @@
 
       // Append user custom parts
       state.customParts.forEach((cp, i) => {
+        const cid = 'C-' + String(i + 1).padStart(2, '0');
+        const st = state.partStockOverrides[cid] || cp.stockType || 'sheet';
         parts.push({
           ...cp,
-          id: 'C-' + String(i + 1).padStart(2, '0'),
+          id: cid,
+          stockType: st,
           isCustom: true,
         });
       });
@@ -1370,27 +1417,91 @@
         updateCameraPosition();
         resizeThree();
 
-        // Pointer drag orbit
+        // Pointer & Touch orbit controls (prevents page scroll completely)
+        const wrapEl = document.getElementById('viewportWrap');
+        let activeTouches = new Map();
+        let lastPinchDist = null;
+
         canvas.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') return; // handled by touch events below
+          e.preventDefault();
           orbit.dragging = true;
           orbit.lastX = e.clientX;
           orbit.lastY = e.clientY;
-          canvas.setPointerCapture(e.pointerId);
-        });
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        }, { passive: false });
         canvas.addEventListener('pointermove', (e) => {
-          if (!orbit.dragging) return;
+          if (e.pointerType === 'touch' || !orbit.dragging) return;
+          e.preventDefault();
           const dx = e.clientX - orbit.lastX;
           const dy = e.clientY - orbit.lastY;
           orbit.lastX = e.clientX;
           orbit.lastY = e.clientY;
-          orbit.theta -= dx * 0.008;
-          orbit.phi = Math.max(0.22, Math.min(Math.PI / 2 - 0.04, orbit.phi - dy * 0.008));
+          orbit.theta -= dx * 0.009;
+          orbit.phi = Math.max(0.20, Math.min(Math.PI / 2 - 0.03, orbit.phi - dy * 0.009));
           updateCameraPosition();
-        });
-        canvas.addEventListener('pointerup', () => { orbit.dragging = false; });
-        canvas.addEventListener('wheel', (e) => {
+        }, { passive: false });
+        window.addEventListener('pointerup', () => { orbit.dragging = false; });
+        window.addEventListener('pointercancel', () => { orbit.dragging = false; });
+
+        // Dedicated non-passive touch handling: 1-finger orbit, 2-finger pinch zoom
+        wrapEl.addEventListener('touchstart', (e) => {
           e.preventDefault();
-          orbit.radius = Math.max(1.2, Math.min(5.5, orbit.radius + e.deltaY * 0.0018));
+          activeTouches.clear();
+          for (const t of e.touches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+          if (e.touches.length === 1) {
+            orbit.dragging = true;
+            orbit.lastX = e.touches[0].clientX;
+            orbit.lastY = e.touches[0].clientY;
+            lastPinchDist = null;
+          } else if (e.touches.length === 2) {
+            orbit.dragging = false;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            lastPinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: false });
+
+        wrapEl.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.touches.length === 1 && orbit.dragging) {
+            const dx = e.touches[0].clientX - orbit.lastX;
+            const dy = e.touches[0].clientY - orbit.lastY;
+            orbit.lastX = e.touches[0].clientX;
+            orbit.lastY = e.touches[0].clientY;
+            orbit.theta -= dx * 0.011;
+            orbit.phi = Math.max(0.20, Math.min(Math.PI / 2 - 0.03, orbit.phi - dy * 0.011));
+            updateCameraPosition();
+          } else if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            if (lastPinchDist !== null) {
+              const delta = lastPinchDist - dist;
+              orbit.radius = Math.max(1.15, Math.min(5.5, orbit.radius + delta * 0.008));
+              updateCameraPosition();
+            }
+            lastPinchDist = dist;
+          }
+        }, { passive: false });
+
+        wrapEl.addEventListener('touchend', (e) => {
+          if (e.touches.length === 0) {
+            orbit.dragging = false;
+            lastPinchDist = null;
+          } else if (e.touches.length === 1) {
+            orbit.dragging = true;
+            orbit.lastX = e.touches[0].clientX;
+            orbit.lastY = e.touches[0].clientY;
+            lastPinchDist = null;
+          }
+        }, { passive: true });
+
+        wrapEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          orbit.radius = Math.max(1.15, Math.min(5.5, orbit.radius + e.deltaY * 0.0018));
           updateCameraPosition();
         }, { passive: false });
 
@@ -1560,13 +1671,17 @@
     // =========================================================================
     // 2D SHEET NESTING (Shelf Bin Packing with Saw Kerf)
     // =========================================================================
-    function computeNesting(parts) {
-      const sheetW = state.unit === 'metric' ? 2440 : 2438.4; // 96" / 2440mm
-      const sheetH = state.unit === 'metric' ? 1220 : 1219.2; // 48" / 1220mm
+    function computeNesting(parts, filterType = null) {
+      const activeType = filterType || state.nestingView;
+      const isSolidView = activeType === 'solid';
+      // Plywood sheet: 4x8ft (2440x1220mm) | Solid board stock: 8ft x 8in (2440x203mm)
+      const sheetW = state.unit === 'metric' ? 2440 : 2438.4;
+      const sheetH = isSolidView ? (state.unit === 'metric' ? 200 : 203.2) : (state.unit === 'metric' ? 1220 : 1219.2);
       const kerf = state.kerf;
 
+      const targetParts = parts.filter(p => p.stockType === activeType);
       const items = [];
-      parts.forEach(p => {
+      targetParts.forEach(p => {
         for (let q = 0; q < p.qty; q++) {
           items.push({
             label: p.id,
@@ -1574,6 +1689,7 @@
             w: Math.min(sheetW - 2 * kerf, Math.max(p.displayL, p.displayW)),
             h: Math.min(sheetH - 2 * kerf, Math.min(p.displayL, p.displayW)),
             role: p.role,
+            stockType: p.stockType,
           });
         }
       });
@@ -1634,6 +1750,19 @@
       const idx = Math.min(state.selectedSheetIdx, nested.sheets.length - 1);
       const sheet = nested.sheets[idx] || nested.sheets[0];
 
+      if (!sheet.placements.length) {
+        ctx.fillStyle = '#A3A3A3';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          state.nestingView === 'solid'
+            ? 'No Solid Wood pieces assigned — click a row badge or choose Mixed/All Solid.'
+            : 'No Sheet pieces assigned — click a row badge or choose Mixed/All Sheet.',
+          cssW / 2, cssH / 2
+        );
+        ctx.textAlign = 'start';
+      }
+
       sheet.placements.forEach(pl => {
         const px = ox + pl.x * scale;
         const py = oy + pl.y * scale;
@@ -1659,8 +1788,9 @@
 
       const utilPct = Math.min(100, Math.round((sheet.usedArea / (nested.sheetW * nested.sheetH)) * 100));
       document.getElementById('sheetUtilBadge').textContent = `${utilPct}% used`;
+      const kindLbl = state.nestingView === 'solid' ? 'Board' : 'Sheet';
       document.getElementById('nestingKerfLabel').textContent =
-        `Kerf: ${fmtDim(state.kerf)} · Sheet: ${fmtDim(nested.sheetW)} × ${fmtDim(nested.sheetH)}`;
+        `Kerf: ${fmtDim(state.kerf)} · ${kindLbl}: ${fmtDim(nested.sheetW)} × ${fmtDim(nested.sheetH)}`;
     }
 
     // =========================================================================
@@ -1761,9 +1891,9 @@ ${names}
     function exportCsv() {
       const parts = generateParts();
       const unitLbl = state.unit === 'metric' ? 'mm' : 'in';
-      const header = ['ID', 'Component', 'Qty', `Length (${unitLbl})`, `Width (${unitLbl})`, `Thickness (${unitLbl})`, 'Standard Stock', 'Wood', 'Grain'];
+      const header = ['ID', 'Component', 'Type', 'Qty', `Length (${unitLbl})`, `Width (${unitLbl})`, `Thickness (${unitLbl})`, 'Standard Stock', 'Wood', 'Grain'];
       const rows = parts.map(p => [
-        p.id, `"${p.name}"`, p.qty,
+        p.id, `"${p.name}"`, p.stockType === 'solid' ? 'Solid Wood' : 'Sheet', p.qty,
         fmtDimBare(p.displayL), fmtDimBare(p.displayW), fmtDimBare(p.displayT),
         `"${p.stdLabel}"`,
         `"${WOODS[p.role === 'primary' ? state.primaryWood : state.accentWood].name}"`,
@@ -1934,7 +2064,9 @@ ${names}
 
     function renderAll() {
       const parts = generateParts();
-      const nested = computeNesting(parts);
+      const nestedSheets = computeNesting(parts, 'sheet');
+      const nestedBoards = computeNesting(parts, 'solid');
+      const nested = state.nestingView === 'solid' ? nestedBoards : nestedSheets;
       state.lastNestedSheets = nested.sheets;
 
       // Sync sliders & labels
@@ -1971,9 +2103,11 @@ ${names}
       document.getElementById('kpiModeLabel').textContent = state.mode === 'exact' ? 'Exact Design' : 'Standard Stock';
       document.getElementById('kpiVolume').textContent = state.unit === 'metric' ? totalVolM3.toFixed(3) : boardFeet.toFixed(1);
       document.getElementById('kpiVolumeUnit').textContent = state.unit === 'metric' ? 'Cubic Meters (m³)' : 'Board Feet (BF)';
-      document.getElementById('kpiSheets').textContent = nested.sheets.length;
+      const sheetCount = parts.some(p => p.stockType === 'sheet') ? nestedSheets.sheets.length : 0;
+      const boardCount = parts.some(p => p.stockType === 'solid') ? nestedBoards.sheets.length : 0;
+      document.getElementById('kpiSheets').textContent = sheetCount > 0 ? sheetCount : boardCount;
       document.getElementById('kpiWasteBadge').textContent = `${wastePct}% waste`;
-      document.getElementById('kpiSheetSize').textContent = state.unit === 'metric' ? '2440 × 1220 mm stock' : '4 × 8 ft stock';
+      document.getElementById('kpiSheetSize').textContent = `${sheetCount} ply sheet${sheetCount===1?'':'s'} · ${boardCount} solid board${boardCount===1?'':'s'}`;
       document.getElementById('kpiWeight').textContent = state.unit === 'metric' ? `${Math.round(weightKg)} kg` : `${Math.round(weightLbs)} lb`;
       document.getElementById('kpiWoodLabel').textContent = WOODS[state.primaryWood].name;
 
@@ -2005,6 +2139,7 @@ ${names}
             <td class="px-3 py-2.5 text-white">${fmtDim(p.displayL)}</td>
             <td class="px-3 py-2.5 text-white">${fmtDim(p.displayW)}</td>
             <td class="px-3 py-2.5 text-neutral-300">${fmtDim(p.displayT)}</td>
+            <td class="px-3 py-2.5 font-sans"><button data-toggle-stock="${p.id}" class="stock-pill-btn rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${p.stockType === 'solid' ? 'border-crimson/50 bg-crimson/15 text-crimson hover:bg-crimson/25' : 'border-white/25 bg-white/10 text-white hover:bg-white/20'}" title="Click to toggle Sheet / Solid">${p.stockType === 'solid' ? 'Solid' : 'Sheet'}</button></td>
             <td class="px-3 py-2.5 font-sans"><span class="inline-flex items-center gap-1.5 text-neutral-300"><span class="h-2.5 w-2.5 rounded-sm border border-white/20" style="background:${wObj.baseHex}"></span>${wObj.short}</span></td>
             <td class="px-5 py-2.5 text-right font-sans text-[11px] ${state.mode === 'standard' ? 'text-crimson font-medium' : 'text-neutral-400'}">${state.mode === 'standard' ? p.stdLabel : 'Exact'}</td>
           </tr>
@@ -2015,7 +2150,9 @@ ${names}
       const q = (document.getElementById('cutSearchInput').value || '').toLowerCase();
       const grp = document.getElementById('cutGroupFilter').value;
       const filtered = parts.filter(p => {
-        if (grp !== 'all' && p.role !== grp) return false;
+        if (grp === 'sheet' || grp === 'solid') {
+          if (p.stockType !== grp) return false;
+        } else if (grp !== 'all' && p.role !== grp) return false;
         if (q && !p.name.toLowerCase().includes(q) && !p.id.toLowerCase().includes(q)) return false;
         return true;
       });
@@ -2029,6 +2166,7 @@ ${names}
             <td class="px-3 py-2.5 text-white">${fmtDim(p.displayL)}</td>
             <td class="px-3 py-2.5 text-white">${fmtDim(p.displayW)}</td>
             <td class="px-3 py-2.5 ${state.mode === 'standard' ? 'text-crimson font-semibold' : 'text-neutral-300'}">${fmtDim(p.displayT)}</td>
+            <td class="px-3 py-2.5 font-sans"><button data-toggle-stock="${p.id}" class="stock-pill-btn rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${p.stockType === 'solid' ? 'border-crimson/50 bg-crimson/15 text-crimson hover:bg-crimson/25' : 'border-white/25 bg-white/10 text-white hover:bg-white/20'}" title="Click to toggle Sheet / Solid">${p.stockType === 'solid' ? 'Solid' : 'Sheet'}</button></td>
             <td class="px-3 py-2.5 font-sans text-[11px] text-neutral-400">${p.stdLabel}</td>
             <td class="px-3 py-2.5 font-sans"><span class="inline-flex items-center gap-1.5 text-neutral-300"><span class="h-2.5 w-2.5 rounded-sm border border-white/20" style="background:${wObj.baseHex}"></span>${wObj.short}</span></td>
             <td class="px-3 py-2.5 font-sans text-neutral-400">${p.grain}</td>
@@ -2042,6 +2180,26 @@ ${names}
         `;
       }).join('');
 
+      document.querySelectorAll('.stock-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleStock;
+          const part = parts.find(p => p.id === id);
+          if (!part) return;
+          state.partStockOverrides[id] = part.stockType === 'solid' ? 'sheet' : 'solid';
+          renderAll();
+          showToast(`${part.name} set to ${state.partStockOverrides[id] === 'solid' ? 'Solid Wood' : 'Sheet'}`);
+        });
+      });
+
+      document.querySelectorAll('.stock-mode-btn').forEach(btn => {
+        const active = btn.dataset.stockmode === state.stockMode;
+        btn.className = `stock-mode-btn rounded px-2 py-1 transition ${active ? 'font-semibold bg-white text-obsidian' : 'font-medium text-neutral-400 hover:text-white'}`;
+      });
+
+      const isSolidNest = state.nestingView === 'solid';
+      document.getElementById('nestViewSheetBtn').className = `rounded px-2.5 py-1 transition ${!isSolidNest ? 'font-semibold bg-white text-obsidian' : 'font-medium text-neutral-400 hover:text-white'}`;
+      document.getElementById('nestViewSolidBtn').className = `rounded px-2.5 py-1 transition ${isSolidNest ? 'font-semibold bg-crimson text-white' : 'font-medium text-neutral-400 hover:text-white'}`;
+
       document.querySelectorAll('.del-part-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const idx = parseInt(btn.dataset.delId.replace('C-', ''), 10) - 1;
@@ -2054,7 +2212,8 @@ ${names}
       // Sheet selector & nesting canvas
       const sel = document.getElementById('sheetSelector');
       const prevIdx = state.selectedSheetIdx;
-      sel.innerHTML = nested.sheets.map((_, i) => `<option value="${i}">Sheet ${i + 1} of ${nested.sheets.length}</option>`).join('');
+      const unitWord = state.nestingView === 'solid' ? 'Board' : 'Sheet';
+      sel.innerHTML = nested.sheets.map((_, i) => `<option value="${i}">${unitWord} ${i + 1} of ${nested.sheets.length}</option>`).join('');
       state.selectedSheetIdx = Math.min(prevIdx, nested.sheets.length - 1);
       sel.value = state.selectedSheetIdx;
 
@@ -2206,6 +2365,28 @@ ${names}
     // Cut List tab controls
     document.getElementById('cutSearchInput').addEventListener('input', renderAll);
     document.getElementById('cutGroupFilter').addEventListener('change', renderAll);
+    document.querySelectorAll('.stock-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.stockMode = btn.dataset.stockmode;
+        state.partStockOverrides = {};
+        if (state.stockMode === 'sheet') state.nestingView = 'sheet';
+        if (state.stockMode === 'solid') state.nestingView = 'solid';
+        renderAll();
+        showToast(state.stockMode === 'mixed' ? 'Mixed Sheet & Solid Wood' : state.stockMode === 'sheet' ? 'All parts set to Sheet goods' : 'All parts set to Solid Wood');
+      });
+    });
+
+    document.getElementById('nestViewSheetBtn').addEventListener('click', () => {
+      state.nestingView = 'sheet';
+      state.selectedSheetIdx = 0;
+      renderAll();
+    });
+    document.getElementById('nestViewSolidBtn').addEventListener('click', () => {
+      state.nestingView = 'solid';
+      state.selectedSheetIdx = 0;
+      renderAll();
+    });
+
     document.getElementById('sheetSelector').addEventListener('change', (e) => {
       state.selectedSheetIdx = +e.target.value;
       renderNestingCanvas(computeNesting(generateParts()));
@@ -2229,6 +2410,7 @@ ${names}
         T: parseFloat(document.getElementById('newPartT').value) * factor,
         qty: Math.max(1, parseInt(document.getElementById('newPartQty').value, 10) || 1),
         role: document.getElementById('newPartRole').value,
+        stockType: document.getElementById('newPartStockType').value,
         grain: 'Length',
       });
       modal.classList.add('hidden');
