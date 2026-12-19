@@ -15,6 +15,8 @@
   <title>WoodFlow — Woodworking Workflow Studio</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
     tailwind.config = {
@@ -301,6 +303,8 @@
             <div class="flex items-center gap-2">
               <label for="presetSelect" class="sr-only">SketchUp Design Preset</label>
               <select id="presetSelect" class="rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-medium text-white outline-none focus:border-crimson">
+                <option value="imported3D">360° Scan / AI Mesh (.GLB / .OBJ)</option>
+                <option value="photoMesh">Custom Image → 3D Model</option>
                 <option value="credenza">Mid-Century Credenza (.skp)</option>
                 <option value="stool">Saddle Bar Stool (.skp)</option>
                 <option value="diningTable">White Oak Dining Table (.skp)</option>
@@ -322,10 +326,29 @@
               <button id="explodeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
               </button>
+              <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
+                <i data-lucide="scan" class="h-3 w-3"></i>
+              </button>
               <button id="wireframeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle CAD Edges">
                 <i data-lucide="grid" class="h-3 w-3"></i>
               </button>
             </div>
+          </div>
+
+          <!-- Exploded Joinery Visualizer Bar (docked OUTSIDE canvas so mobile taps always work!) -->
+          <div id="joineryBar" class="hidden flex flex-wrap items-center justify-between gap-2 border-b border-crimson/40 bg-[#140A0B] px-4 py-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
+                <i data-lucide="puzzle" class="h-3 w-3"></i> Joint
+              </span>
+              <button type="button" data-joint="dowels" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dowels</button>
+              <button type="button" data-joint="mortise" class="joint-btn rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white transition">Mortise &amp; Tenon</button>
+              <button type="button" data-joint="dovetail" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dovetail</button>
+              <button type="button" data-joint="box" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Box Joint</button>
+              <button type="button" data-joint="dado" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
+              <button type="button" data-joint="domino" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
+            </div>
+            <span id="jointMetaBadge" class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-200">Mortise &amp; Tenon · Max strength (+25 mm tenon)</span>
           </div>
 
           <!-- 3D Canvas Container -->
@@ -352,21 +375,7 @@
               <i data-lucide="move-3d" class="h-3 w-3 text-crimson"></i> Drag to orbit · Pinch / scroll to zoom
             </div>
 
-            <!-- Exploded Joinery Visualizer Bar (visible when Explode is active) -->
-            <div id="joineryBar" class="hidden absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-crimson/40 bg-obsidian/90 px-3 py-2 backdrop-blur-md shadow-xl">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
-                  <i data-lucide="puzzle" class="h-3 w-3"></i> Joint
-                </span>
-                <button data-joint="dowels" class="joint-btn rounded-md bg-crimson px-2 py-1 text-[11px] font-semibold text-white transition">Dowels</button>
-                <button data-joint="mortise" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Mortise &amp; Tenon</button>
-                <button data-joint="dovetail" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dovetail</button>
-                <button data-joint="box" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Box Joint</button>
-                <button data-joint="dado" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
-                <button data-joint="domino" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
-              </div>
-              <span id="jointMetaBadge" class="hidden sm:inline-block rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-200">Ø8 × 35 mm · Fast alignment</span>
-            </div>
+
 
             <!-- Fallback notice if Three.js fails -->
             <div id="threeFallback" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-neutral-400">
@@ -671,8 +680,8 @@
                 <i data-lucide="upload-cloud" class="h-6 w-6"></i>
               </div>
               <p class="text-xs font-semibold text-white">Drop file here or click to browse</p>
-              <p class="mt-1 text-[11px] text-neutral-400">Photos (.JPG/.PNG/.WEBP), AutoCAD (.DXF), .SVG, .CSV, .JSON</p>
-              <input id="transformFileInput" type="file" accept=".dxf,.svg,.png,.jpg,.jpeg,.webp,.csv,.json,.txt" class="hidden" />
+              <p class="mt-1 text-[11px] text-neutral-400">3D Scans (.GLB/.GLTF/.OBJ), Photos (.JPG/.PNG), .DXF, .SVG, .CSV</p>
+              <input id="transformFileInput" type="file" accept=".glb,.gltf,.obj,.dxf,.svg,.png,.jpg,.jpeg,.webp,.csv,.json,.txt" class="hidden" />
               <div class="mt-3 flex items-center gap-2">
                 <span class="rounded-full bg-crimson/15 px-2.5 py-0.5 text-[10px] font-semibold text-crimson">Photo → 3D Vision Ready</span>
                 <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] text-neutral-300">Auto-matches wood &amp; proportions</span>
@@ -738,6 +747,7 @@
               <div>
                 <label class="block text-[11px] text-neutral-400 mb-1">Furniture Archetype</label>
                 <select id="srcArchetypeSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white outline-none focus:border-crimson">
+                  <option value="photoMesh" selected>Any Image → 3D Mesh</option>
                   <option value="stool">Saddle Bar Stool</option>
                   <option value="credenza">Credenza / Sideboard</option>
                   <option value="diningTable">Dining Table</option>
@@ -775,7 +785,32 @@
               </div>
             </div>
 
-            <div id="srcDetailOptions" class="grid grid-cols-3 gap-2">
+            <div id="srcPhotoMeshOptions" class="space-y-2 rounded-xl border border-crimson/30 bg-obsidian p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-crimson">3D Image Reconstruction</span>
+                <select id="srcPhoto3DMode" class="rounded bg-surface border border-borderline px-2 py-0.5 text-[10px] text-white">
+                  <option value="relief" selected>Depth Relief (Any Photo)</option>
+                  <option value="extrude">Cutout Extrusion</option>
+                  <option value="layers">Stacked CNC Layers</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-[10px]">
+                <div>
+                  <div class="flex justify-between text-neutral-400 mb-1"><span>Relief Depth</span><span id="srcDepthVal" class="font-mono text-white">60 mm</span></div>
+                  <input id="srcPhotoDepth" type="range" min="15" max="180" step="5" value="60" class="kv-slider" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-neutral-400 mb-1"><span>BG Cutoff</span><span id="srcBgVal" class="font-mono text-white">225</span></div>
+                  <input id="srcPhotoBgCutoff" type="range" min="80" max="250" step="5" value="225" class="kv-slider" />
+                </div>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-neutral-300 cursor-pointer">
+                <input id="srcPhotoUseTexture" type="checkbox" checked class="accent-crimson" />
+                Keep original photo texture (uncheck to apply wood grain)
+              </label>
+            </div>
+
+            <div id="srcDetailOptions" class="hidden grid grid-cols-3 gap-2">
               <div>
                 <label class="block text-[10px] text-neutral-400 mb-1">Top / Seat</label>
                 <select id="srcSeatProfile" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
@@ -826,6 +861,50 @@
               <input id="srcGroupParts" type="checkbox" checked class="accent-crimson" />
               Wrap each panel as a SketchUp Component
             </label>
+
+            <!-- Full 360° AI Photogrammetry / External GPU Connector -->
+            <div class="rounded-xl border border-crimson/35 bg-obsidian p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-full bg-crimson"></span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-white">360° AI Photogrammetry</span>
+                </div>
+                <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-neutral-300">BYO API / Scan</span>
+              </div>
+              <p class="text-[11px] text-neutral-400 leading-snug">
+                Generate a full 360° <span class="text-white font-mono">.glb</span> mesh from your uploaded photo via <span class="text-white">Meshy</span> or a self-hosted GPU endpoint (TripoSR / TRELLIS / Colab). Keys stay only on your device.
+              </p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <select id="aiProviderSelect" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                  <option value="custom" selected>Hugging Face ZeroGPU / Custom GPU</option>
+                  <option value="worker">Cloudflare Worker + Meshy</option>
+                  <option value="meshy">Direct Meshy API Key</option>
+                </select>
+                <input id="aiApiKeyInput" type="password" placeholder="API Key (not needed for Worker)" class="hidden rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+              </div>
+              <input id="aiCustomUrlInput" type="url" value="" placeholder="https://yourname-woodflow-3d.hf.space/image-to-3d" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] font-mono text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="runCloud3DAiBtn" class="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">
+                  <i data-lucide="cpu" class="h-3.5 w-3.5"></i> Generate 360° AI Mesh
+                </button>
+                <button type="button" id="loadGlbQuickBtn" class="flex items-center justify-center gap-1.5 rounded-lg border border-borderline bg-surface px-3 py-2 text-[11px] font-medium text-white hover:border-white transition">
+                  <i data-lucide="box" class="h-3.5 w-3.5 text-crimson"></i> Load .GLB/.OBJ
+                </button>
+              </div>
+              <div id="aiProgressWrap" class="hidden space-y-1">
+                <div class="flex items-center justify-between text-[10px]">
+                  <span id="aiStatusText" class="text-neutral-300">Uploading photo…</span>
+                  <span id="aiPctText" class="font-mono text-crimson">0%</span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-surface overflow-hidden">
+                  <div id="aiProgressBar" class="h-full bg-crimson transition-all duration-300" style="width:0%"></div>
+                </div>
+              </div>
+              <div id="aiErrorBox" class="hidden rounded-lg border border-crimson/40 bg-crimson/10 px-2.5 py-1.5 text-[10px] text-neutral-200 leading-snug"></div>
+              <a id="aiDownloadGlbLink" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-crimson hover:underline" download="woodflow-360-ai.glb">
+                <i data-lucide="download" class="h-3 w-3"></i> Download Generated .GLB
+              </a>
+            </div>
 
             <div class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-[11px] text-neutral-400 leading-snug">
               Verify the archetype, wood, and mm dimensions above, then click <span class="text-white font-medium">Transform &amp; Visualize in 3D Studio</span>.
@@ -1217,6 +1296,20 @@
         primaryWood: 'whiteOak',
         accentWood: 'whiteOak',
       },
+      imported3D: {
+        id: 'imported3D',
+        name: '360° Scan / AI Mesh',
+        W: 600, D: 450, H: 760, T: 19,
+        primaryWood: 'walnut',
+        accentWood: 'ebonizedAsh',
+      },
+      photoMesh: {
+        id: 'photoMesh',
+        name: 'Image → 3D Relief',
+        W: 600, D: 60, H: 450, T: 19,
+        primaryWood: 'walnut',
+        accentWood: 'ebonizedAsh',
+      },
       cabinet: {
         id: 'cabinet',
         name: 'Compact Cabinet',
@@ -1252,7 +1345,18 @@
       seatProfile: 'saddle',  // 'saddle' | 'flat'
       legStyle: 'splayed',    // 'splayed' | 'straight'
       stretcherLayout: 'perimeter', // 'perimeter' | 'hframe' | 'none'
-      autoOpenStudio: false,  // Wait for user to review settings & click Transform
+      autoOpenStudio: false,
+      photo3DMode: 'relief',
+      photoBgCutoff: 225,
+      photoUseTexture: true,
+      photoLayers: 6,
+      photoMeshRes: 48,
+      showBBox: false,
+      imported3DObject: null,
+      imported3DMeshStats: null,
+      imported3DName: '',
+      lastPhotoDataUrl: '',
+      lastGlbUrl: '',
       wireframe: false,
       stockMode: 'mixed',      // 'mixed' | 'sheet' | 'solid'
       partStockOverrides: {},  // { [partId]: 'sheet' | 'solid' }
@@ -1442,110 +1546,15 @@
         add('Front Door Panel', 1, bodyH - 2 * T - 4, innerW - 4, Math.max(16, T - 2), 'primary', 'Width');
         add('Back Panel', 1, innerW + 10, bodyH - 2 * T + 10, 6, 'accent', 'Length');
         add('Cabinet Leg', 4, legH, 38, 38, 'accent', 'Length');
-      } else if (state.presetId === 'stool') {
-        const seatT = Math.max(0.032, T);
-        const legS = Math.max(0.034, Math.min(W, D) * 0.11);
-        const legH = H - seatT;
-        const isSplayed = state.legStyle === 'splayed';
-        const splayX = isSplayed ? 0.055 : 0;
-        const splayZ = isSplayed ? 0.045 : 0;
-
-        // Curved concave saddle seat geometry (or flat slab)
-        if (state.seatProfile === 'saddle') {
-          const shape = new THREE.Shape();
-          const hw = W / 2;
-          const sag = Math.min(0.032, seatT * 0.65);
-          shape.moveTo(-hw, 0);
-          shape.lineTo(hw, 0);
-          shape.lineTo(hw, seatT + sag * 0.55);
-          shape.quadraticCurveTo(0, seatT - sag * 1.15, -hw, seatT + sag * 0.55);
-          shape.closePath();
-
-          const seatGeo = new THREE.ExtrudeGeometry(shape, { depth: D, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
-          seatGeo.translate(0, 0, -D / 2);
-          const seatMesh = new THREE.Mesh(seatGeo, matPrimary);
-          seatMesh.position.set(0, legH + exp * 0.9, 0);
-          seatMesh.castShadow = true;
-          seatMesh.receiveShadow = true;
-          seatMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(seatGeo), edgeMat));
-          modelGroup.add(seatMesh);
-        } else {
-          addBox(W, seatT, D, 0, legH + seatT / 2 + exp * 0.9, 0, 'primary');
-        }
-
-        // Visible dark walnut through-tenon wedges on top of the saddle seat
-        const tenonMat = new THREE.MeshStandardMaterial({ color: 0x3B2314, roughness: 0.7 });
-        const tx = W * 0.31;
-        const tz = D * 0.28;
-        [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]].forEach(([px, pz]) => {
-          const tg = new THREE.BoxGeometry(legS * 0.92, 0.012, legS * 0.45);
-          const tm = new THREE.Mesh(tg, tenonMat);
-          tm.position.set(px, legH + seatT + (state.seatProfile === 'saddle' ? 0.006 : 0.002) + exp * 0.9, pz);
-          modelGroup.add(tm);
-        });
-
-        // 4 Legs (splayed or straight)
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-          const legGeo = new THREE.BoxGeometry(legS, legH + seatT * 0.25, legS);
-          const legMesh = new THREE.Mesh(legGeo, matAccent);
-          legMesh.position.set(
-            sx * (tx + splayX * 0.5 + exp * 0.35),
-            legH / 2,
-            sz * (tz + splayZ * 0.5 + exp * 0.35)
-          );
-          if (isSplayed) {
-            legMesh.rotation.z = sx * 0.095;
-            legMesh.rotation.x = -sz * 0.085;
-          }
-          legMesh.castShadow = true;
-          legMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), edgeMat));
-          modelGroup.add(legMesh);
-        });
-
-        // Footrest stretchers
-        if (state.stretcherLayout !== 'none') {
-          const lowY = H * 0.24;
-          const highY = H * 0.32;
-          const railW = (tx + splayX * 0.65) * 2;
-          const railD = (tz + splayZ * 0.65) * 2;
-          // Front & Back stretchers
-          addBox(railW, 0.028, 0.022, 0, lowY - exp * 0.2, tz + splayZ * 0.65 + exp * 0.35, 'accent');
-          addBox(railW, 0.028, 0.022, 0, lowY - exp * 0.2, -(tz + splayZ * 0.65 + exp * 0.35), 'accent');
-          if (state.stretcherLayout === 'perimeter') {
-            addBox(0.022, 0.028, railD, -(tx + splayX * 0.6 + exp * 0.35), highY - exp * 0.2, 0, 'accent');
-            addBox(0.022, 0.028, railD, (tx + splayX * 0.6 + exp * 0.35), highY - exp * 0.2, 0, 'accent');
-          } else {
-            addBox(0.026, 0.032, railD, 0, lowY - exp * 0.2, 0, 'accent');
-          }
-        }
-      } else if (state.presetId === 'bench') {
-        const legS = Math.max(0.048, T * 1.4);
-        const pw = (D - 0.006) / 2;
-        addBox(W, T, pw, 0, H - T / 2 + exp, -pw / 2 - 0.002, 'primary');
-        addBox(W, T, pw, 0, H - T / 2 + exp, pw / 2 + 0.002, 'primary');
-        const lx = W / 2 - 0.09, lz = D / 2 - 0.06;
-        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
-          addBox(legS, H - T, legS, px, (H - T) / 2, pz, 'accent');
-        });
-        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, -lz, 'accent');
-        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, lz, 'accent');
-        addBox(0.024, 0.075, D - 0.12, -lx, H - T - 0.04, 0, 'accent');
-        addBox(0.024, 0.075, D - 0.12, lx, H - T - 0.04, 0, 'accent');
-      } else if (state.presetId === 'cabinet') {
-        const legH = H * 0.18;
-        const bodyH = H - legH;
-        const legS = 0.038;
-        addBox(W, T, D, 0, legH + bodyH - T / 2 + exp, 0, 'primary');
-        addBox(W, T, D, 0, legH + T / 2, 0, 'primary');
-        addBox(T, bodyH - 2 * T, D, -W / 2 + T / 2 - exp * 0.8, legH + bodyH / 2, 0, 'primary');
-        addBox(T, bodyH - 2 * T, D, W / 2 - T / 2 + exp * 0.8, legH + bodyH / 2, 0, 'primary');
-        addBox(W - 2 * T, Math.max(0.015, T - 0.002), D - 0.03, 0, legH + bodyH * 0.5, -0.005, 'primary');
-        addBox(W - 2 * T - 0.004, bodyH - 2 * T - 0.004, Math.max(0.015, T - 0.002), 0, legH + bodyH / 2, D / 2 - T * 0.6 + exp, 'primary');
-        addBox(W - 0.01, bodyH - 0.01, 0.006, 0, legH + bodyH / 2, -D / 2 + 0.005 - exp, 'accent');
-        const lx = W / 2 - 0.06, lz = D / 2 - 0.06;
-        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
-          addBox(legS, legH, legS, px, legH / 2 - exp * 0.4, pz, 'accent');
-        });
+      } else if (presetId === 'imported3D') {
+        add('Scanned / AI Shell Bounding Blank', 1, W, D, H, 'primary', 'Length');
+        add('Base Plinth / Mounting Pad', 1, Math.round(W * 0.9), Math.round(D * 0.9), Math.max(19, T), 'accent', 'Length');
+      } else if (presetId === 'photoMesh') {
+        const layers = state.photoLayers || 5;
+        const layerT = Math.max(6, Math.round(D / layers));
+        add('Image 3D Front Relief Blank', 1, W, H, Math.max(12, Math.round(D * 0.65)), 'primary', 'Length');
+        add('Lamination Core Layer', layers, Math.round(W * 0.92), Math.round(H * 0.92), layerT, 'accent', 'Length');
+        add('Backing / Mount Plate', 1, W, H, 12, 'accent', 'Length');
       } else {
         const innerW = W - 2 * T;
         const shelfCount = Math.max(3, Math.round(H / 340));
@@ -1734,6 +1743,7 @@
 
         // Dedicated non-passive touch handling: 1-finger orbit, 2-finger pinch zoom
         wrapEl.addEventListener('touchstart', (e) => {
+          if (e.target.closest('button, select, input, #joineryBar')) return;
           e.preventDefault();
           activeTouches.clear();
           for (const t of e.touches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
@@ -1939,6 +1949,265 @@
         addBox(0.036, 0.09, fd - 2 * legS, -fw/2 + legS/2, ly, 0, 'accent');
         addBox(0.036, 0.09, fd - 2 * legS, fw/2 - legS/2, ly, 0, 'accent');
         addBox(fw - 0.02, 0.02, fd - 0.02, 0, ly + 0.055 + exp * 0.3, 0, 'accent');
+      } else if (state.presetId === 'imported3D') {
+        if (state.imported3DObject) {
+          const clone = state.imported3DObject.clone(true);
+          // Normalize & scale to user's target W/D/H in meters
+          const rawBox = new THREE.Box3().setFromObject(clone);
+          const rawSize = new THREE.Vector3();
+          const rawCenter = new THREE.Vector3();
+          rawBox.getSize(rawSize);
+          rawBox.getCenter(rawCenter);
+          clone.position.sub(rawCenter);
+
+          const maxDim = Math.max(0.001, rawSize.x, rawSize.y, rawSize.z);
+          const targetMax = Math.max(0.35, Math.max(W, D, H));
+          const sc = targetMax / maxDim;
+          const wrap = new THREE.Group();
+          wrap.add(clone);
+          wrap.scale.setScalar(sc);
+
+          // Seat bottom cleanly on y = 0 floor grid
+          const scaledBox = new THREE.Box3().setFromObject(wrap);
+          wrap.position.y -= scaledBox.min.y;
+
+          // Override material with wood species only if user unchecked photo texture
+          if (!state.photoUseTexture) {
+            wrap.traverse((node) => {
+              if (node.isMesh) {
+                node.material = matPrimary;
+                node.castShadow = true;
+                node.receiveShadow = true;
+              }
+            });
+          } else {
+            wrap.traverse((node) => {
+              if (node.isMesh) {
+                node.castShadow = true;
+                node.receiveShadow = true;
+              }
+            });
+          }
+          modelGroup.add(wrap);
+        } else {
+          // Helpful placeholder box when no scan imported yet
+          addBox(Math.max(0.4, W), Math.max(0.4, H), Math.max(0.4, D), 0, Math.max(0.4, H) / 2, 0, 'accent');
+        }
+      } else if (state.presetId === 'photoMesh') {
+        // REAL General Image -> 3D Mesh Generator (works for ANY uploaded photo or drawing!)
+        const img = state.lastPhotoImg;
+        const depthM = Math.max(0.03, D * 1.8);
+        const mode = state.photo3DMode || 'relief'; // 'relief' | 'layers' | 'extrude'
+        const bgCutoff = state.photoBgCutoff !== undefined ? state.photoBgCutoff : 225;
+        const usePhotoTex = state.photoUseTexture !== false;
+        const res = Math.min(72, Math.max(24, parseInt(state.photoMeshRes, 10) || 48));
+
+        if (!img) {
+          // Placeholder sculpt panel when no image uploaded yet
+          addBox(W, H, Math.max(0.04, D), 0, H / 2 + 0.05, 0, 'primary');
+        } else {
+          const aspect = img.width / Math.max(1, img.height);
+          const meshW = aspect >= 1 ? Math.max(0.55, W) : Math.max(0.35, H * aspect);
+          const meshH = aspect >= 1 ? meshW / aspect : Math.max(0.55, H);
+
+          const pCanvas = document.createElement('canvas');
+          const gw = res;
+          const gh = Math.max(16, Math.round(res / Math.max(0.35, aspect)));
+          pCanvas.width = gw;
+          pCanvas.height = gh;
+          const pCtx = pCanvas.getContext('2d');
+          pCtx.drawImage(img, 0, 0, gw, gh);
+          const pixels = pCtx.getImageData(0, 0, gw, gh).data;
+
+          // Sample corners to detect background color for general subject isolation
+          const cornerIdx = [0, (gw - 1) * 4, ((gh - 1) * gw) * 4, ((gh * gw) - 1) * 4];
+          let br = 0, bg = 0, bb = 0;
+          cornerIdx.forEach(idx => { br += pixels[idx]; bg += pixels[idx + 1]; bb += pixels[idx + 2]; });
+          br /= 4; bg /= 4; bb /= 4;
+
+          // Texture canvas from actual photo
+          const texCanvas = document.createElement('canvas');
+          texCanvas.width = Math.min(512, img.width);
+          texCanvas.height = Math.min(512, Math.round(texCanvas.width / Math.max(0.25, aspect)));
+          const tCtx = texCanvas.getContext('2d');
+          tCtx.drawImage(img, 0, 0, texCanvas.width, texCanvas.height);
+          const photoTex = new THREE.CanvasTexture(texCanvas);
+
+          const frontMat = new THREE.MeshStandardMaterial({
+            map: usePhotoTex ? photoTex : getWoodTexture(state.primaryWood),
+            roughness: 0.58,
+            metalness: 0.05,
+            side: THREE.DoubleSide,
+          });
+
+          if (mode === 'layers') {
+            // Stacked woodworking lamination layers (great for CNC / scroll saw!)
+            const numLayers = state.photoLayers || 6;
+            const layerThick = depthM / numLayers;
+            for (let l = 0; l < numLayers; l++) {
+              const thresh = 0.15 + (l / numLayers) * 0.7;
+              const lCanvas = document.createElement('canvas');
+              lCanvas.width = gw; lCanvas.height = gh;
+              const lCtx = lCanvas.getContext('2d');
+              lCtx.drawImage(img, 0, 0, gw, gh);
+              const lData = lCtx.getImageData(0, 0, gw, gh);
+              for (let i = 0; i < lData.data.length; i += 4) {
+                const rr = lData.data[i], gg = lData.data[i + 1], bbv = lData.data[i + 2];
+                const distBg = Math.hypot(rr - br, gg - bg, bbv - bb);
+                const lum = (0.299 * rr + 0.587 * gg + 0.114 * bbv) / 255;
+                const keep = distBg > (255 - bgCutoff) * 0.6 && lum <= (1 - thresh * 0.85);
+                lData.data[i + 3] = keep ? 255 : 0;
+              }
+              lCtx.putImageData(lData, 0, 0);
+              const lTex = new THREE.CanvasTexture(lCanvas);
+              const lGeo = new THREE.PlaneGeometry(meshW, meshH);
+              const lMat = new THREE.MeshStandardMaterial({
+                map: usePhotoTex ? lTex : getWoodTexture(l % 2 === 0 ? state.primaryWood : state.accentWood),
+                transparent: true,
+                alphaTest: 0.4,
+                side: THREE.DoubleSide,
+                roughness: 0.6,
+              });
+              const lMesh = new THREE.Mesh(lGeo, lMat);
+              const zPos = (l - numLayers / 2) * (layerThick + exp * 0.25);
+              lMesh.position.set(0, meshH / 2 + 0.06, zPos);
+              modelGroup.add(lMesh);
+            }
+          } else {
+            // True 3D Depth-Displaced Relief Mesh (solid volume from ANY photo!)
+            const geo = new THREE.PlaneGeometry(meshW, meshH, gw - 1, gh - 1);
+            const pos = geo.attributes.position;
+            const zScale = mode === 'extrude' ? depthM * 0.65 : depthM * 1.15;
+
+            for (let y = 0; y < gh; y++) {
+              for (let x = 0; x < gw; x++) {
+                const vIdx = y * gw + x;
+                const pIdx = vIdx * 4;
+                const rr = pixels[pIdx], gg = pixels[pIdx + 1], bbv = pixels[pIdx + 2];
+                const distBg = Math.hypot(rr - br, gg - bg, bbv - bb);
+                const lum = (0.299 * rr + 0.587 * gg + 0.114 * bbv) / 255;
+                const isBg = distBg < (255 - bgCutoff) * 0.55;
+                let z = 0;
+                if (!isBg) {
+                  z = mode === 'extrude' ? zScale : (1 - lum * 0.85) * zScale;
+                }
+                pos.setZ(vIdx, z);
+              }
+            }
+            geo.computeVertexNormals();
+            const reliefMesh = new THREE.Mesh(geo, frontMat);
+            reliefMesh.position.set(0, meshH / 2 + 0.06, exp * 0.35);
+            reliefMesh.castShadow = true;
+            reliefMesh.receiveShadow = true;
+            modelGroup.add(reliefMesh);
+
+            // Solid back plate for clean 360-degree viewing
+            const backGeo = new THREE.BoxGeometry(meshW, meshH, 0.016);
+            const backMesh = new THREE.Mesh(backGeo, matAccent);
+            backMesh.position.set(0, meshH / 2 + 0.06, -0.012 - exp * 0.45);
+            backMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(backGeo), edgeMat));
+            modelGroup.add(backMesh);
+          }
+        }
+      } else if (state.presetId === 'stool') {
+        const seatT = Math.max(0.032, T);
+        const legS = Math.max(0.034, Math.min(W, D) * 0.11);
+        const legH = H - seatT;
+        const isSplayed = state.legStyle === 'splayed';
+        const splayX = isSplayed ? 0.055 : 0;
+        const splayZ = isSplayed ? 0.045 : 0;
+
+        if (state.seatProfile === 'saddle') {
+          const shape = new THREE.Shape();
+          const hw = W / 2;
+          const sag = Math.min(0.032, seatT * 0.65);
+          shape.moveTo(-hw, 0);
+          shape.lineTo(hw, 0);
+          shape.lineTo(hw, seatT + sag * 0.55);
+          shape.quadraticCurveTo(0, seatT - sag * 1.15, -hw, seatT + sag * 0.55);
+          shape.closePath();
+
+          const seatGeo = new THREE.ExtrudeGeometry(shape, { depth: D, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+          seatGeo.translate(0, 0, -D / 2);
+          const seatMesh = new THREE.Mesh(seatGeo, matPrimary);
+          seatMesh.position.set(0, legH + exp * 0.9, 0);
+          seatMesh.castShadow = true;
+          seatMesh.receiveShadow = true;
+          seatMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(seatGeo), edgeMat));
+          modelGroup.add(seatMesh);
+        } else {
+          addBox(W, seatT, D, 0, legH + seatT / 2 + exp * 0.9, 0, 'primary');
+        }
+
+        const tenonMat = new THREE.MeshStandardMaterial({ color: 0x3B2314, roughness: 0.7 });
+        const tx = W * 0.31;
+        const tz = D * 0.28;
+        [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]].forEach(([px, pz]) => {
+          const tg = new THREE.BoxGeometry(legS * 0.92, 0.012, legS * 0.45);
+          const tm = new THREE.Mesh(tg, tenonMat);
+          tm.position.set(px, legH + seatT + (state.seatProfile === 'saddle' ? 0.006 : 0.002) + exp * 0.9, pz);
+          modelGroup.add(tm);
+        });
+
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+          const legGeo = new THREE.BoxGeometry(legS, legH + seatT * 0.25, legS);
+          const legMesh = new THREE.Mesh(legGeo, matAccent);
+          legMesh.position.set(
+            sx * (tx + splayX * 0.5 + exp * 0.35),
+            legH / 2,
+            sz * (tz + splayZ * 0.5 + exp * 0.35)
+          );
+          if (isSplayed) {
+            legMesh.rotation.z = sx * 0.095;
+            legMesh.rotation.x = -sz * 0.085;
+          }
+          legMesh.castShadow = true;
+          legMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), edgeMat));
+          modelGroup.add(legMesh);
+        });
+
+        if (state.stretcherLayout !== 'none') {
+          const lowY = H * 0.24;
+          const highY = H * 0.32;
+          const railW = (tx + splayX * 0.65) * 2;
+          const railD = (tz + splayZ * 0.65) * 2;
+          addBox(railW, 0.028, 0.022, 0, lowY - exp * 0.2, tz + splayZ * 0.65 + exp * 0.35, 'accent');
+          addBox(railW, 0.028, 0.022, 0, lowY - exp * 0.2, -(tz + splayZ * 0.65 + exp * 0.35), 'accent');
+          if (state.stretcherLayout === 'perimeter') {
+            addBox(0.022, 0.028, railD, -(tx + splayX * 0.6 + exp * 0.35), highY - exp * 0.2, 0, 'accent');
+            addBox(0.022, 0.028, railD, (tx + splayX * 0.6 + exp * 0.35), highY - exp * 0.2, 0, 'accent');
+          } else {
+            addBox(0.026, 0.032, railD, 0, lowY - exp * 0.2, 0, 'accent');
+          }
+        }
+      } else if (state.presetId === 'bench') {
+        const legS = Math.max(0.048, T * 1.4);
+        const pw = (D - 0.006) / 2;
+        addBox(W, T, pw, 0, H - T / 2 + exp, -pw / 2 - 0.002, 'primary');
+        addBox(W, T, pw, 0, H - T / 2 + exp, pw / 2 + 0.002, 'primary');
+        const lx = W / 2 - 0.09, lz = D / 2 - 0.06;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+          addBox(legS, H - T, legS, px, (H - T) / 2, pz, 'accent');
+        });
+        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, -lz, 'accent');
+        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, lz, 'accent');
+        addBox(0.024, 0.075, D - 0.12, -lx, H - T - 0.04, 0, 'accent');
+        addBox(0.024, 0.075, D - 0.12, lx, H - T - 0.04, 0, 'accent');
+      } else if (state.presetId === 'cabinet') {
+        const legH = H * 0.18;
+        const bodyH = H - legH;
+        const legS = 0.038;
+        addBox(W, T, D, 0, legH + bodyH - T / 2 + exp, 0, 'primary');
+        addBox(W, T, D, 0, legH + T / 2, 0, 'primary');
+        addBox(T, bodyH - 2 * T, D, -W / 2 + T / 2 - exp * 0.8, legH + bodyH / 2, 0, 'primary');
+        addBox(T, bodyH - 2 * T, D, W / 2 - T / 2 + exp * 0.8, legH + bodyH / 2, 0, 'primary');
+        addBox(W - 2 * T, Math.max(0.015, T - 0.002), D - 0.03, 0, legH + bodyH * 0.5, -0.005, 'primary');
+        addBox(W - 2 * T - 0.004, bodyH - 2 * T - 0.004, Math.max(0.015, T - 0.002), 0, legH + bodyH / 2, D / 2 - T * 0.6 + exp, 'primary');
+        addBox(W - 0.01, bodyH - 0.01, 0.006, 0, legH + bodyH / 2, -D / 2 + 0.005 - exp, 'accent');
+        const lx = W / 2 - 0.06, lz = D / 2 - 0.06;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+          addBox(legS, legH, legS, px, legH / 2 - exp * 0.4, pz, 'accent');
+        });
       } else {
         const innerW = W - 2 * T;
         const count = Math.max(3, Math.round(state.H / 340));
@@ -2056,6 +2325,13 @@
             }
           });
         }
+      }
+
+      // Optional 3D Bounding Box Caliper overlay around ANY model
+      if (state.showBBox && modelGroup.children.length > 0) {
+        const bb = new THREE.Box3().setFromObject(modelGroup);
+        const bHelper = new THREE.Box3Helper(bb, 0xE11D2E);
+        modelGroup.add(bHelper);
       }
 
       updateCameraPosition();
@@ -2935,12 +3211,13 @@ ${names}
         label = 'Workbench / Desk';
       }
 
-      // If photo is portrait & warm wood tone, suggest Saddle Stool first (user can change anytime!)
-      if (aspect < 0.88) {
-        inferredPreset = 'stool';
-        W = 460; D = 330; H = 660; T = 40;
-        label = 'Saddle Bar Stool';
-      }
+      // Default ANY uploaded photo to the general Image -> 3D Relief Mesh!
+      inferredPreset = 'photoMesh';
+      W = aspect >= 1 ? 720 : Math.round(620 * aspect);
+      D = 60;
+      H = aspect >= 1 ? Math.round(720 / aspect) : 620;
+      T = 19;
+      label = 'Custom Image → 3D Model';
 
       // Populate editable controls inside Source -> SKP — stay on THIS page so user can verify & edit!
       state.sourceType = 'image';
@@ -2971,10 +3248,16 @@ ${names}
       document.getElementById('transformSourceTitle').textContent = file.name;
       const ext = file.name.split('.').pop().toLowerCase();
 
+      if (ext === 'glb' || ext === 'gltf' || ext === 'obj') {
+        loadLocal3DScanFile(file, ext);
+        return;
+      }
+
       if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'webp') {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
+          state.lastPhotoDataUrl = ev.target.result;
           img.onload = () => {
             analyzePhotoTo3D(img, file.name);
           };
@@ -3046,6 +3329,7 @@ ${names}
       document.getElementById('srcDInput').value = p.D;
       document.getElementById('srcHInput').value = p.H;
       document.getElementById('srcDetailOptions').classList.toggle('hidden', pid !== 'stool');
+      document.getElementById('srcPhotoMeshOptions').classList.toggle('hidden', pid !== 'photoMesh');
     });
 
     function syncSourcePanelFromState() {
@@ -3058,6 +3342,7 @@ ${names}
       document.getElementById('srcLegStyle').value = state.legStyle;
       document.getElementById('srcStretcherLayout').value = state.stretcherLayout;
       document.getElementById('srcDetailOptions').classList.toggle('hidden', state.presetId !== 'stool');
+      document.getElementById('srcPhotoMeshOptions').classList.toggle('hidden', state.presetId !== 'photoMesh');
     }
 
     document.getElementById('runTransformBtn').addEventListener('click', () => {
@@ -3079,6 +3364,12 @@ ${names}
       state.seatProfile = document.getElementById('srcSeatProfile').value;
       state.legStyle = document.getElementById('srcLegStyle').value;
       state.stretcherLayout = document.getElementById('srcStretcherLayout').value;
+      state.photo3DMode = document.getElementById('srcPhoto3DMode').value;
+      state.photoBgCutoff = parseInt(document.getElementById('srcPhotoBgCutoff').value, 10) || 225;
+      state.photoUseTexture = document.getElementById('srcPhotoUseTexture').checked;
+      if (chosenPreset === 'photoMesh') {
+        state.D = parseInt(document.getElementById('srcPhotoDepth').value, 10) || 60;
+      }
       document.getElementById('presetSelect').value = chosenPreset;
 
       const steps = document.querySelectorAll('.pipe-step');
@@ -3131,6 +3422,319 @@ ${names}
         document.execCommand('copy');
         document.body.removeChild(ta);
         showToast('Copied translated code');
+      }
+    });
+
+
+    document.getElementById('srcPhotoDepth').addEventListener('input', (e) => {
+      document.getElementById('srcDepthVal').textContent = e.target.value + ' mm';
+      if (state.presetId === 'photoMesh') { state.D = parseInt(e.target.value, 10); rebuild3DModel(); }
+    });
+    document.getElementById('srcPhotoBgCutoff').addEventListener('input', (e) => {
+      document.getElementById('srcBgVal').textContent = e.target.value;
+      state.photoBgCutoff = parseInt(e.target.value, 10);
+      if (state.presetId === 'photoMesh') rebuild3DModel();
+    });
+    document.getElementById('srcPhoto3DMode').addEventListener('change', (e) => {
+      state.photo3DMode = e.target.value;
+      if (state.presetId === 'photoMesh') rebuild3DModel();
+    });
+    document.getElementById('srcPhotoUseTexture').addEventListener('change', (e) => {
+      state.photoUseTexture = e.target.checked;
+      if (state.presetId === 'photoMesh') rebuild3DModel();
+    });
+
+
+    // =========================================================================
+    // 360° .GLB / .GLTF / .OBJ LOADER & CLOUD AI PHOTOGRAMMETRY CONNECTOR
+    // =========================================================================
+    function finalizeLoaded3DObject(obj, label) {
+      let tris = 0;
+      obj.traverse((n) => {
+        if (n.isMesh && n.geometry) {
+          const g = n.geometry;
+          tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+        }
+      });
+      const box = new THREE.Box3().setFromObject(obj);
+      const sz = new THREE.Vector3();
+      box.getSize(sz);
+      const aspectX = sz.x / Math.max(0.001, sz.y);
+      const aspectZ = sz.z / Math.max(0.001, sz.y);
+
+      state.imported3DObject = obj;
+      state.imported3DName = label;
+      state.imported3DMeshStats = `${Math.round(tris).toLocaleString()} tris`;
+      state.presetId = 'imported3D';
+      state.H = Math.max(250, Math.min(2000, Math.round(state.H || 760)));
+      state.W = Math.max(200, Math.min(2400, Math.round(state.H * Math.max(0.25, Math.min(2.5, aspectX)))));
+      state.D = Math.max(180, Math.min(1800, Math.round(state.H * Math.max(0.25, Math.min(2.5, aspectZ)))));
+      state.showBBox = true;
+
+      document.getElementById('presetSelect').value = 'imported3D';
+      document.getElementById('bboxToggleBtn').classList.add('border-crimson', 'text-crimson');
+      document.getElementById('transformEntityCount').textContent = `360° Mesh Loaded · ${state.imported3DMeshStats}`;
+      renderAll();
+      switchTab('studio');
+      showToast(`Loaded 360° model (${state.imported3DMeshStats})`);
+    }
+
+    function loadLocal3DScanFile(file, ext) {
+      const url = URL.createObjectURL(file);
+      showToast(`Loading ${file.name}…`);
+      if (ext === 'obj') {
+        if (typeof THREE.OBJLoader === 'undefined') {
+          showToast('OBJLoader unavailable offline');
+          return;
+        }
+        const loader = new THREE.OBJLoader();
+        loader.load(url, (obj) => {
+          URL.revokeObjectURL(url);
+          finalizeLoaded3DObject(obj, file.name);
+        }, undefined, () => {
+          URL.revokeObjectURL(url);
+          showToast('Could not parse .OBJ file');
+        });
+      } else {
+        if (typeof THREE.GLTFLoader === 'undefined') {
+          showToast('GLTFLoader unavailable offline');
+          return;
+        }
+        const loader = new THREE.GLTFLoader();
+        loader.load(url, (gltf) => {
+          URL.revokeObjectURL(url);
+          finalizeLoaded3DObject(gltf.scene, file.name);
+        }, undefined, () => {
+          URL.revokeObjectURL(url);
+          showToast('Could not parse .GLB / .GLTF file');
+        });
+      }
+    }
+
+    function loadRemoteGlbUrl(modelUrl, label = '360° AI Model') {
+      if (typeof THREE.GLTFLoader === 'undefined') {
+        showToast('GLTFLoader unavailable');
+        return;
+      }
+      const dlLink = document.getElementById('aiDownloadGlbLink');
+      dlLink.href = modelUrl;
+      dlLink.classList.remove('hidden');
+
+      const loader = new THREE.GLTFLoader();
+      loader.setCrossOrigin('anonymous');
+      loader.load(modelUrl, (gltf) => {
+        finalizeLoaded3DObject(gltf.scene, label);
+      }, undefined, () => {
+        showAiError('3D model generated, but browser CORS blocked loading it directly. Use the Download .GLB link below, then load it with Load .GLB/.OBJ.');
+      });
+    }
+
+    function showAiError(msg) {
+      const box = document.getElementById('aiErrorBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+    function setAiProgress(text, pct) {
+      document.getElementById('aiProgressWrap').classList.remove('hidden');
+      document.getElementById('aiStatusText').textContent = text;
+      document.getElementById('aiPctText').textContent = `${pct}%`;
+      document.getElementById('aiProgressBar').style.width = `${pct}%`;
+    }
+
+    // Restore saved API key / provider safely from localStorage
+    try {
+      const savedKey = localStorage.getItem('woodflow_ai_key');
+      const savedUrl = localStorage.getItem('woodflow_ai_url');
+      if (savedKey) document.getElementById('aiApiKeyInput').value = savedKey;
+      if (savedUrl && !savedUrl.includes('trycloudflare.com')) document.getElementById('aiCustomUrlInput').value = savedUrl;
+    } catch (_) {}
+
+    document.getElementById('aiProviderSelect').addEventListener('change', (e) => {
+      const val = e.target.value;
+      const showUrl = val === 'worker' || val === 'custom';
+      const showKey = val === 'meshy' || val === 'custom';
+      document.getElementById('aiCustomUrlInput').classList.toggle('hidden', !showUrl);
+      document.getElementById('aiApiKeyInput').classList.toggle('hidden', !showKey);
+      document.getElementById('aiCustomUrlInput').placeholder = val === 'worker'
+        ? 'https://woodflow-3d.yourname.workers.dev'
+        : 'https://yourname-woodflow-3d.hf.space/image-to-3d';
+      document.getElementById('aiApiKeyInput').placeholder = val === 'custom'
+        ? 'Optional Bearer Token'
+        : 'Meshy API Key (stored locally)';
+    });
+
+    document.getElementById('aiApiKeyInput').addEventListener('input', (e) => {
+      try { localStorage.setItem('woodflow_ai_key', e.target.value.trim()); } catch (_) {}
+    });
+    document.getElementById('aiCustomUrlInput').addEventListener('input', (e) => {
+      try { localStorage.setItem('woodflow_ai_url', e.target.value.trim()); } catch (_) {}
+    });
+
+    document.getElementById('loadGlbQuickBtn').addEventListener('click', () => {
+      document.getElementById('transformFileInput').click();
+    });
+
+    document.getElementById('bboxToggleBtn').addEventListener('click', (e) => {
+      state.showBBox = !state.showBBox;
+      e.currentTarget.classList.toggle('border-crimson', state.showBBox);
+      e.currentTarget.classList.toggle('text-crimson', state.showBBox);
+      rebuild3DModel();
+    });
+
+    document.getElementById('runCloud3DAiBtn').addEventListener('click', async () => {
+      document.getElementById('aiErrorBox').classList.add('hidden');
+      document.getElementById('aiDownloadGlbLink').classList.add('hidden');
+
+      if (!state.lastPhotoDataUrl) {
+        showAiError('Please upload a photo (.JPG / .PNG / .WEBP) first above.');
+        return;
+      }
+
+      const provider = document.getElementById('aiProviderSelect').value;
+      const apiKey = document.getElementById('aiApiKeyInput').value.trim();
+      const customUrl = document.getElementById('aiCustomUrlInput').value.trim();
+
+      if (provider === 'worker') {
+        const baseUrl = customUrl.replace(/\/+$/, '');
+        if (!baseUrl) {
+          showAiError('Paste your Cloudflare Worker URL first (e.g. https://woodflow-3d.yourname.workers.dev).');
+          return;
+        }
+        try {
+          setAiProgress('Sending photo to WoodFlow 3D Worker…', 10);
+          const createRes = await fetch(`${baseUrl}/image-to-3d`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_url: state.lastPhotoDataUrl }),
+          });
+          const createData = await createRes.json().catch(() => ({}));
+          if (!createRes.ok) {
+            showAiError(createData.error || `Worker error (${createRes.status}). Check MESHY_API_KEY secret in Cloudflare.`);
+            return;
+          }
+          const taskId = createData.result;
+          if (!taskId) {
+            showAiError('Worker did not return a Meshy task ID. Check your API credits and logs.');
+            return;
+          }
+
+          setAiProgress('Reconstructing full 360° mesh…', 22);
+          for (let attempt = 0; attempt < 45; attempt++) {
+            await new Promise(r => setTimeout(r, 3500));
+            const pollRes = await fetch(`${baseUrl}/status/${encodeURIComponent(taskId)}`);
+            if (!pollRes.ok) continue;
+            const task = await pollRes.json();
+            const pct = Math.max(22, Math.min(98, task.progress || 26 + attempt * 2));
+            setAiProgress(`Building 360° geometry (${task.status || 'IN_PROGRESS'})…`, pct);
+            if (task.status === 'SUCCEEDED' && task.model_urls && task.model_urls.glb) {
+              setAiProgress('Streaming 360° .GLB into Studio…', 100);
+              const proxiedUrl = `${baseUrl}/proxy-glb?url=${encodeURIComponent(task.model_urls.glb)}`;
+              loadRemoteGlbUrl(proxiedUrl, '360° AI Photogrammetry');
+              return;
+            }
+            if (task.status === 'FAILED' || task.status === 'CANCELED') {
+              showAiError(`Meshy task ${task.status}. Try a clearer photo with even lighting.`);
+              return;
+            }
+          }
+          showAiError('Timed out waiting for 3D generation. Check your Meshy dashboard.');
+        } catch (err) {
+          showAiError('Could not reach Cloudflare Worker URL. Double-check the URL and make sure worker.js is deployed.');
+        }
+        return;
+      }
+
+      if (provider === 'meshy') {
+        if (!apiKey) {
+          showAiError('Enter your Meshy API key first (from meshy.ai dashboard). Keys are stored only in your browser.');
+          return;
+        }
+        try {
+          setAiProgress('Sending photo to Meshy 3D AI…', 12);
+          const createRes = await fetch('https://api.meshy.ai/openapi/v1/image-to-3d', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              image_url: state.lastPhotoDataUrl,
+              enable_pbr: true,
+              should_remesh: true,
+            }),
+          });
+          if (!createRes.ok) {
+            const errTxt = await createRes.text();
+            showAiError(`Meshy API error (${createRes.status}): ${errTxt.slice(0, 140)}`);
+            return;
+          }
+          const created = await createRes.json();
+          const taskId = created.result;
+          if (!taskId) {
+            showAiError('Meshy did not return a task ID. Check your API key and credits.');
+            return;
+          }
+
+          setAiProgress('Reconstructing 360° mesh…', 25);
+          for (let attempt = 0; attempt < 40; attempt++) {
+            await new Promise(r => setTimeout(r, 3500));
+            const pollRes = await fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${taskId}`, {
+              headers: { 'Authorization': `Bearer ${apiKey}` },
+            });
+            if (!pollRes.ok) continue;
+            const task = await pollRes.json();
+            const pct = Math.max(25, Math.min(98, task.progress || 30 + attempt * 2));
+            setAiProgress(`Generating 360° geometry (${task.status || 'IN_PROGRESS'})…`, pct);
+            if (task.status === 'SUCCEEDED' && task.model_urls && task.model_urls.glb) {
+              setAiProgress('Loading 360° .GLB into Studio…', 100);
+              loadRemoteGlbUrl(task.model_urls.glb, 'Meshy 360° AI Mesh');
+              return;
+            }
+            if (task.status === 'FAILED' || task.status === 'CANCELED') {
+              showAiError(`Task ${task.status}. Try a clearer photo with plain background.`);
+              return;
+            }
+          }
+          showAiError('Timed out waiting for Meshy task. Check your Meshy dashboard.');
+        } catch (err) {
+          showAiError('Network/CORS error calling Meshy directly from the browser. Use a lightweight proxy/Colab endpoint, or generate in Meshy and click Load .GLB/.OBJ.');
+        }
+      } else {
+        if (!customUrl) {
+          showAiError('Enter your self-hosted / Colab endpoint URL.');
+          return;
+        }
+        try {
+          setAiProgress('Sending photo to custom GPU endpoint…', 20);
+          const headers = { 'Content-Type': 'application/json' };
+          if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+          const res = await fetch(customUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ image: state.lastPhotoDataUrl, format: 'glb' }),
+          });
+          if (!res.ok) {
+            showAiError(`Endpoint returned HTTP ${res.status}.`);
+            return;
+          }
+          const ct = res.headers.get('content-type') || '';
+          if (ct.includes('json')) {
+            const data = await res.json();
+            if (data.model_url) {
+              setAiProgress('Loading returned 360° model…', 100);
+              loadRemoteGlbUrl(data.model_url, 'Custom GPU 360° Mesh');
+            } else {
+              showAiError('JSON response missing "model_url".');
+            }
+          } else {
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            setAiProgress('Loading returned .GLB stream…', 100);
+            loadRemoteGlbUrl(objUrl, 'Custom GPU 360° Mesh');
+          }
+        } catch (err) {
+          showAiError('Could not reach custom GPU endpoint (check URL and CORS headers).');
+        }
       }
     });
 
