@@ -197,8 +197,8 @@
       <div class="flex items-center gap-2 shrink-0">
         <!-- Unit Switch -->
         <div class="flex items-center rounded-lg border border-borderline bg-surface p-0.5" role="group" aria-label="Unit System">
-          <button id="unitImperialBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition bg-white text-obsidian">IN</button>
-          <button id="unitMetricBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition text-neutral-400 hover:text-white">MM</button>
+          <button id="unitImperialBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition text-neutral-400 hover:text-white">IN</button>
+          <button id="unitMetricBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition bg-white text-obsidian">MM</button>
         </div>
 
         <!-- Measure Mode Switch (Exact vs Standard) -->
@@ -261,7 +261,7 @@
           <span class="h-2 w-2 rounded-full bg-crimson"></span>
         </div>
         <div id="kpiModelName" class="mt-1 truncate text-sm font-semibold text-white">Credenza 60</div>
-        <div id="kpiOuterDims" class="mt-0.5 font-mono text-[11px] text-neutral-400 tabular-nums">60 × 18 × 30 in</div>
+        <div id="kpiOuterDims" class="mt-0.5 font-mono text-[11px] text-neutral-400 tabular-nums">1524 × 457 × 762 mm</div>
       </div>
       <div class="rounded-xl border border-borderline bg-surface px-4 py-3">
         <div class="text-[11px] uppercase tracking-wider text-neutral-400">Total Parts</div>
@@ -279,7 +279,7 @@
           <span id="kpiSheets" class="font-mono text-2xl font-bold tabular-nums text-white">2</span>
           <span id="kpiWasteBadge" class="rounded bg-crimson/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-crimson tabular-nums">14% waste</span>
         </div>
-        <div id="kpiSheetSize" class="text-[11px] text-neutral-400">4 × 8 ft stock</div>
+        <div id="kpiSheetSize" class="text-[11px] text-neutral-400">2440 × 1220 mm stock</div>
       </div>
       <div class="hidden lg:block rounded-xl border border-borderline bg-surface px-4 py-3">
         <div class="text-[11px] uppercase tracking-wider text-neutral-400">Est. Weight</div>
@@ -307,7 +307,7 @@
                 <option value="wallShelf">Floating Shelving Unit (.skp)</option>
               </select>
               <button id="importSkpQuickBtn" class="hidden sm:flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">
-                <i data-lucide="upload" class="h-3.5 w-3.5 text-crimson"></i> Import .SKP / .DXF
+                <i data-lucide="camera" class="h-3.5 w-3.5 text-crimson"></i> Photo / Import → 3D
               </button>
             </div>
             <div class="flex items-center gap-1">
@@ -332,11 +332,11 @@
             <!-- Floating Dimension Overlay (Bottom Left) -->
             <div class="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
               <div class="rounded-lg border border-white/10 bg-obsidian/80 backdrop-blur px-2.5 py-1.5 font-mono text-[11px] tabular-nums">
-                <span class="text-neutral-400">W</span> <span id="ovW" class="text-white font-semibold">60"</span>
+                <span class="text-neutral-400">W</span> <span id="ovW" class="text-white font-semibold">1524 mm</span>
                 <span class="mx-1.5 text-neutral-600">·</span>
-                <span class="text-neutral-400">D</span> <span id="ovD" class="text-white font-semibold">18"</span>
+                <span class="text-neutral-400">D</span> <span id="ovD" class="text-white font-semibold">457 mm</span>
                 <span class="mx-1.5 text-neutral-600">·</span>
-                <span class="text-neutral-400">H</span> <span id="ovH" class="text-white font-semibold">30"</span>
+                <span class="text-neutral-400">H</span> <span id="ovH" class="text-white font-semibold">762 mm</span>
               </div>
               <div class="rounded-lg border border-crimson/30 bg-obsidian/80 backdrop-blur px-2.5 py-1.5 text-[11px] flex items-center gap-1.5">
                 <span id="ovSwatch" class="h-2.5 w-2.5 rounded-sm border border-white/30"></span>
@@ -347,6 +347,22 @@
             <!-- Hint Badge (Bottom Right) -->
             <div class="pointer-events-none hidden sm:flex absolute bottom-3 right-3 items-center gap-1.5 rounded-lg border border-white/10 bg-obsidian/70 backdrop-blur px-2.5 py-1 text-[10px] text-neutral-400">
               <i data-lucide="move-3d" class="h-3 w-3 text-crimson"></i> Drag to orbit · Pinch / scroll to zoom
+            </div>
+
+            <!-- Exploded Joinery Visualizer Bar (visible when Explode is active) -->
+            <div id="joineryBar" class="hidden absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-crimson/40 bg-obsidian/90 px-3 py-2 backdrop-blur-md shadow-xl">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
+                  <i data-lucide="puzzle" class="h-3 w-3"></i> Joint
+                </span>
+                <button data-joint="dowels" class="joint-btn rounded-md bg-crimson px-2 py-1 text-[11px] font-semibold text-white transition">Dowels</button>
+                <button data-joint="mortise" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Mortise &amp; Tenon</button>
+                <button data-joint="dovetail" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dovetail</button>
+                <button data-joint="box" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Box Joint</button>
+                <button data-joint="dado" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
+                <button data-joint="domino" class="joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
+              </div>
+              <span id="jointMetaBadge" class="hidden sm:inline-block rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-200">Ø8 × 35 mm · Fast alignment</span>
             </div>
 
             <!-- Fallback notice if Three.js fails -->
@@ -396,7 +412,7 @@
               <div>
                 <div class="mb-1.5 flex items-center justify-between">
                   <label for="sliderW" class="text-xs text-neutral-300">Overall Width</label>
-                  <span id="valW" class="font-mono text-sm font-semibold text-white tabular-nums">60"</span>
+                  <span id="valW" class="font-mono text-sm font-semibold text-white tabular-nums">1524 mm</span>
                 </div>
                 <input id="sliderW" type="range" class="kv-slider" min="600" max="2400" step="10" value="1524" />
               </div>
@@ -405,7 +421,7 @@
               <div>
                 <div class="mb-1.5 flex items-center justify-between">
                   <label for="sliderD" class="text-xs text-neutral-300">Overall Depth</label>
-                  <span id="valD" class="font-mono text-sm font-semibold text-white tabular-nums">18"</span>
+                  <span id="valD" class="font-mono text-sm font-semibold text-white tabular-nums">457 mm</span>
                 </div>
                 <input id="sliderD" type="range" class="kv-slider" min="250" max="1200" step="5" value="457" />
               </div>
@@ -414,7 +430,7 @@
               <div>
                 <div class="mb-1.5 flex items-center justify-between">
                   <label for="sliderH" class="text-xs text-neutral-300">Overall Height</label>
-                  <span id="valH" class="font-mono text-sm font-semibold text-white tabular-nums">30"</span>
+                  <span id="valH" class="font-mono text-sm font-semibold text-white tabular-nums">762 mm</span>
                 </div>
                 <input id="sliderH" type="range" class="kv-slider" min="300" max="2100" step="10" value="762" />
               </div>
@@ -424,7 +440,7 @@
                 <div>
                   <div class="mb-1.5 flex items-center justify-between">
                     <label for="sliderT" class="text-xs text-neutral-300">Panel Thickness</label>
-                    <span id="valT" class="font-mono text-xs font-semibold text-white tabular-nums">3/4"</span>
+                    <span id="valT" class="font-mono text-xs font-semibold text-white tabular-nums">19 mm</span>
                   </div>
                   <input id="sliderT" type="range" class="kv-slider" min="12" max="50" step="1" value="19" />
                 </div>
@@ -433,7 +449,7 @@
                 <div>
                   <div class="mb-1.5 flex items-center justify-between">
                     <label for="sliderKerf" class="text-xs text-neutral-300">Saw Blade Kerf</label>
-                    <span id="valKerf" class="font-mono text-xs font-semibold text-crimson tabular-nums">1/8"</span>
+                    <span id="valKerf" class="font-mono text-xs font-semibold text-crimson tabular-nums">3.2 mm</span>
                   </div>
                   <input id="sliderKerf" type="range" class="kv-slider" min="1.5" max="6" step="0.1" value="3.2" />
                 </div>
@@ -652,8 +668,12 @@
                 <i data-lucide="upload-cloud" class="h-6 w-6"></i>
               </div>
               <p class="text-xs font-semibold text-white">Drop file here or click to browse</p>
-              <p class="mt-1 text-[11px] text-neutral-400">Supports .DXF, .SVG, .PNG, .JPG, .CSV, .JSON</p>
-              <input id="transformFileInput" type="file" accept=".dxf,.svg,.png,.jpg,.jpeg,.csv,.json,.txt" class="hidden" />
+              <p class="mt-1 text-[11px] text-neutral-400">Photos (.JPG/.PNG/.WEBP), AutoCAD (.DXF), .SVG, .CSV, .JSON</p>
+              <input id="transformFileInput" type="file" accept=".dxf,.svg,.png,.jpg,.jpeg,.webp,.csv,.json,.txt" class="hidden" />
+              <div class="mt-3 flex items-center gap-2">
+                <span class="rounded-full bg-crimson/15 px-2.5 py-0.5 text-[10px] font-semibold text-crimson">Photo → 3D Vision Ready</span>
+                <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] text-neutral-300">Auto-matches wood &amp; proportions</span>
+              </div>
             </div>
 
             <!-- Sample Source Presets -->
@@ -701,9 +721,9 @@
               <div>
                 <label class="block text-[11px] text-neutral-400 mb-1">Input Scale Unit</label>
                 <select id="srcUnitSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white">
-                  <option value="mm">Millimeters (mm)</option>
+                  <option value="mm" selected>Millimeters (mm)</option>
                   <option value="cm">Centimeters (cm)</option>
-                  <option value="in" selected>Inches (in)</option>
+                  <option value="in">Inches (in)</option>
                 </select>
               </div>
               <div>
@@ -725,8 +745,12 @@
               Wrap each panel as a SketchUp Component
             </label>
 
+            <label class="flex items-center gap-2 text-xs text-white font-medium cursor-pointer pt-1">
+              <input id="srcAutoOpenStudio" type="checkbox" checked class="accent-crimson" />
+              Instantly open transformed 3D design in Studio (no save/import)
+            </label>
             <button id="runTransformBtn" class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2.5 text-sm font-semibold text-white hover:bg-crimson-hover transition">
-              <i data-lucide="wand-2" class="h-4 w-4"></i> Transform into SketchUp Design
+              <i data-lucide="wand-2" class="h-4 w-4"></i> Transform &amp; Visualize in 3D Studio
             </button>
           </div>
         </div>
@@ -743,6 +767,15 @@
             </div>
             <div class="p-4 bg-[#0D0D0D]">
               <canvas id="sourcePreviewCanvas" class="w-full rounded-xl border border-borderline bg-[#111111] block" height="290"></canvas>
+              <div id="photoAnalysisBar" class="hidden mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-crimson/35 bg-obsidian px-3.5 py-2 text-[11px]">
+                <div class="flex items-center gap-2">
+                  <span id="photoColorChip" class="h-3.5 w-3.5 rounded border border-white/30"></span>
+                  <span id="photoAnalysisText" class="text-neutral-200 font-medium">Photo analyzed</span>
+                </div>
+                <button id="photoJumpStudioBtn" class="font-semibold text-crimson hover:text-crimson-hover flex items-center gap-1">
+                  Open 3D Now <i data-lucide="arrow-right" class="h-3 w-3"></i>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -901,16 +934,16 @@
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-[11px] text-neutral-400 mb-1">Length (<span class="unit-lbl">in</span>)</label>
-            <input id="newPartL" required type="number" step="0.1" min="1" value="18" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <label class="block text-[11px] text-neutral-400 mb-1">Length (<span class="unit-lbl">mm</span>)</label>
+            <input id="newPartL" required type="number" step="1" min="10" value="450" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
           </div>
           <div>
-            <label class="block text-[11px] text-neutral-400 mb-1">Width (<span class="unit-lbl">in</span>)</label>
-            <input id="newPartW" required type="number" step="0.1" min="1" value="6" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <label class="block text-[11px] text-neutral-400 mb-1">Width (<span class="unit-lbl">mm</span>)</label>
+            <input id="newPartW" required type="number" step="1" min="10" value="150" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
           </div>
           <div>
-            <label class="block text-[11px] text-neutral-400 mb-1">Thick (<span class="unit-lbl">in</span>)</label>
-            <input id="newPartT" required type="number" step="0.05" min="0.1" value="0.75" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <label class="block text-[11px] text-neutral-400 mb-1">Thick (<span class="unit-lbl">mm</span>)</label>
+            <input id="newPartT" required type="number" step="1" min="3" value="19" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -981,6 +1014,16 @@
     // =========================================================================
     // STATE & DATA DEFINITIONS
     // =========================================================================
+
+    const JOINT_META = {
+      dowels:   'Ø8 × 35 mm dowels · Fast alignment, hidden',
+      mortise:  'Mortise & Tenon · Max strength (+25 mm tenon)',
+      dovetail: 'Through Dovetail · Mechanical pull resistance',
+      box:      'Box / Finger Joint · High glue surface area',
+      dado:     'Dado / Rabbet · 6 mm groove, easy shelf load',
+      domino:   'Domino Loose Tenon · Precision floating joint',
+    };
+
     const WOODS = {
       walnut: {
         id: 'walnut',
@@ -1091,7 +1134,7 @@
 
     const state = {
       tab: 'studio',
-      unit: 'imperial',       // 'imperial' | 'metric'
+      unit: 'metric',         // 'metric' | 'imperial' (default mm)
       fractions: true,
       mode: 'exact',          // 'exact' | 'standard'
       presetId: 'credenza',
@@ -1103,6 +1146,8 @@
       accentWood: 'ebonizedAsh',
       woodTarget: 'primary',
       exploded: false,
+      jointType: 'dowels',    // 'dowels' | 'mortise' | 'dovetail' | 'box' | 'dado' | 'domino'
+      autoOpenStudio: true,
       wireframe: false,
       stockMode: 'mixed',      // 'mixed' | 'sheet' | 'solid'
       partStockOverrides: {},  // { [partId]: 'sheet' | 'solid' }
@@ -1663,6 +1708,111 @@
         addBox(innerW, 0.075, T, 0, H - 0.05, D/2 - T/2 + exp * 0.4, 'accent');
         addBox(innerW, 0.09, 0.012, 0, H * 0.7, -D/2 + 0.006 - exp, 'accent');
         addBox(innerW, 0.09, 0.012, 0, H * 0.25, -D/2 + 0.006 - exp, 'accent');
+      }
+
+      // Render 3D joinery details when Explode view is active
+      if (state.exploded) {
+        const jMat = new THREE.MeshStandardMaterial({
+          color: state.jointType === 'dado' ? 0xE11D2E : (state.jointType === 'dovetail' || state.jointType === 'box' ? 0xD8A878 : 0xE11D2E),
+          roughness: 0.45,
+          metalness: 0.12,
+        });
+        const jAltMat = new THREE.MeshStandardMaterial({
+          color: 0xFFFFFF,
+          roughness: 0.5,
+          metalness: 0.1,
+        });
+
+        function addJointBox(w, h, d, x, y, z, mat = jMat) {
+          const g = new THREE.BoxGeometry(Math.max(0.004, w), Math.max(0.004, h), Math.max(0.004, d));
+          const m = new THREE.Mesh(g, mat);
+          m.position.set(x, y, z);
+          modelGroup.add(m);
+        }
+
+        function addDowel(x, y, z, rotAxis = 'z', r = 0.0055, len = 0.055) {
+          const g = new THREE.CylinderGeometry(r, r, len, 12);
+          const m = new THREE.Mesh(g, jMat);
+          if (rotAxis === 'z') m.rotation.z = Math.PI / 2;
+          else if (rotAxis === 'x') m.rotation.x = Math.PI / 2;
+          m.position.set(x, y, z);
+          modelGroup.add(m);
+        }
+
+        function addDomino(x, y, z, axis = 'x') {
+          if (axis === 'x') addJointBox(0.048, 0.011, 0.026, x, y, z, jMat);
+          else addJointBox(0.026, 0.048, 0.011, x, y, z, jMat);
+        }
+
+        const jt = state.jointType;
+        if (state.presetId === 'credenza') {
+          const legH = H * 0.24;
+          const bodyH = H - legH;
+          const cornerY = bodyH + legH - T / 2 + exp * 0.5;
+          const lx = W / 2 - T / 2 - exp * 0.45;
+          const zPts = [-D * 0.34, 0, D * 0.34];
+
+          [-1, 1].forEach(side => {
+            const xEdge = side * lx;
+            if (jt === 'dowels') {
+              zPts.forEach(z => {
+                addDowel(xEdge, cornerY, z, 'y', 0.006, 0.06);
+                addDowel(xEdge, legH + bodyH * 0.5, z, 'z', 0.005, 0.05);
+              });
+            } else if (jt === 'domino') {
+              [-D * 0.28, D * 0.28].forEach(z => {
+                addDomino(xEdge, cornerY, z, 'y');
+                addDomino(xEdge, legH + T * 0.6, z, 'y');
+              });
+            } else if (jt === 'mortise') {
+              [-D * 0.25, D * 0.25].forEach(z => {
+                addJointBox(T * 1.1, 0.042, 0.048, xEdge, cornerY, z, jMat);
+                addJointBox(T * 0.7, 0.055, 0.056, xEdge, legH + bodyH * 0.85, z, jAltMat);
+              });
+            } else if (jt === 'dovetail') {
+              const pins = 4;
+              for (let i = 0; i < pins; i++) {
+                const z = -D / 2 + (i + 0.5) * (D / pins);
+                addJointBox(T * 1.35, T * 0.9, (D / pins) * 0.48, xEdge, cornerY, z, jMat);
+                addJointBox(T * 1.35, T * 0.9, (D / pins) * 0.34, xEdge, legH + T * 0.5, z, jAltMat);
+              }
+            } else if (jt === 'box') {
+              const teeth = 6;
+              for (let i = 0; i < teeth; i++) {
+                const z = -D / 2 + (i + 0.5) * (D / teeth);
+                addJointBox(T * 1.4, T * 0.95, (D / teeth) * 0.52, xEdge, cornerY, z, i % 2 === 0 ? jMat : jAltMat);
+                addJointBox(T * 1.4, T * 0.95, (D / teeth) * 0.52, xEdge, legH + T * 0.5, z, i % 2 === 0 ? jAltMat : jMat);
+              }
+            } else if (jt === 'dado') {
+              // Full-depth dado groove rails on side panels for shelf seating
+              addJointBox(T * 0.8, 0.022, D * 0.92, side * (W / 2 - T / 2 - exp * 0.9), legH + bodyH * 0.5, -0.005, jMat);
+              addJointBox(T * 0.8, 0.022, D * 0.92, 0, legH + bodyH * 0.5, -0.005, jMat);
+            }
+          });
+        } else {
+          // Table / Workbench / Shelf joint highlights
+          const jx = W * 0.36;
+          const jz = D * 0.36;
+          const jy = state.presetId === 'wallShelf' ? H * 0.5 : H - T - 0.06;
+          [[-jx, -jz], [jx, -jz], [-jx, jz], [jx, jz]].forEach(([px, pz]) => {
+            if (jt === 'dowels') {
+              addDowel(px, jy, pz, 'z', 0.007, 0.075);
+              addDowel(px, jy - 0.03, pz, 'x', 0.007, 0.075);
+            } else if (jt === 'mortise') {
+              addJointBox(0.065, 0.055, 0.024, px, jy, pz, jMat);
+              addJointBox(0.024, 0.055, 0.065, px, jy, pz, jAltMat);
+            } else if (jt === 'domino') {
+              addDomino(px, jy, pz, 'x');
+            } else if (jt === 'dovetail') {
+              addJointBox(0.05, 0.04, 0.07, px, jy + 0.03, pz, jMat);
+            } else if (jt === 'box') {
+              addJointBox(0.045, 0.045, 0.045, px, jy, pz, jMat);
+              addJointBox(0.045, 0.045, 0.045, px, jy + 0.05, pz, jAltMat);
+            } else if (jt === 'dado') {
+              addJointBox(0.08, 0.022, 0.14, px, jy, pz, jMat);
+            }
+          });
+        }
       }
 
       updateCameraPosition();
@@ -2332,7 +2482,26 @@ ${names}
       state.exploded = !state.exploded;
       e.currentTarget.classList.toggle('bg-crimson', state.exploded);
       e.currentTarget.classList.toggle('text-white', state.exploded);
+      document.getElementById('joineryBar').classList.toggle('hidden', !state.exploded);
+      if (state.exploded) {
+        document.getElementById('jointMetaBadge').textContent = JOINT_META[state.jointType];
+      }
       rebuild3DModel();
+    });
+
+    document.querySelectorAll('.joint-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.jointType = btn.dataset.joint;
+        document.querySelectorAll('.joint-btn').forEach(b => {
+          const active = b.dataset.joint === state.jointType;
+          b.className = active
+            ? 'joint-btn rounded-md bg-crimson px-2 py-1 text-[11px] font-semibold text-white transition'
+            : 'joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition';
+        });
+        document.getElementById('jointMetaBadge').textContent = JOINT_META[state.jointType];
+        rebuild3DModel();
+        showToast(`Joinery preview: ${btn.textContent.trim()}`);
+      });
     });
 
     document.getElementById('wireframeToggleBtn').addEventListener('click', (e) => {
@@ -2431,20 +2600,120 @@ ${names}
     });
     fi.addEventListener('change', (e) => { if (e.target.files[0]) handleUploadedSource(e.target.files[0]); });
 
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16),
+      };
+    }
+
+    function closestWoodFromRgb(r, g, b) {
+      let bestId = 'walnut', bestDist = Infinity;
+      Object.values(WOODS).forEach(w => {
+        const wrgb = hexToRgb(w.baseHex);
+        const d = (r - wrgb.r) ** 2 + (g - wrgb.g) ** 2 + (b - wrgb.b) ** 2;
+        if (d < bestDist) { bestDist = d; bestId = w.id; }
+      });
+      return bestId;
+    }
+
+    function analyzePhotoTo3D(img, filename) {
+      const probe = document.createElement('canvas');
+      const pw = 96, ph = Math.max(48, Math.round(96 * (img.height / Math.max(1, img.width))));
+      probe.width = pw; probe.height = ph;
+      const pctx = probe.getContext('2d');
+      pctx.drawImage(img, 0, 0, pw, ph);
+      const data = pctx.getImageData(0, 0, pw, ph).data;
+
+      // Sample center region to estimate dominant wood tone (avoids plain background)
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      const x0 = Math.floor(pw * 0.2), x1 = Math.floor(pw * 0.8);
+      const y0 = Math.floor(ph * 0.2), y1 = Math.floor(ph * 0.8);
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * pw + x) * 4;
+          const rr = data[i], gg = data[i + 1], bb = data[i + 2];
+          // Ignore near-pure white background pixels
+          if (rr > 240 && gg > 240 && bb > 240) continue;
+          rSum += rr; gSum += gg; bSum += bb; count++;
+        }
+      }
+      const avgR = count ? Math.round(rSum / count) : 110;
+      const avgG = count ? Math.round(gSum / count) : 82;
+      const avgB = count ? Math.round(bSum / count) : 56;
+      const matchedWood = closestWoodFromRgb(avgR, avgG, avgB);
+
+      // Infer furniture type & mm dimensions from photo aspect ratio
+      const aspect = img.width / Math.max(1, img.height);
+      let inferredPreset = 'credenza', W = 1524, D = 457, H = 762, T = 19, label = 'Credenza / Sideboard';
+      if (aspect < 0.88) {
+        inferredPreset = 'wallShelf';
+        W = Math.round(900 + Math.min(500, aspect * 400));
+        D = 320;
+        H = 1600;
+        T = 22;
+        label = 'Tall Shelving Unit';
+      } else if (aspect > 1.75) {
+        inferredPreset = 'diningTable';
+        W = Math.round(Math.min(2300, 1400 + (aspect - 1.5) * 450));
+        D = 950;
+        H = 760;
+        T = 32;
+        label = 'Dining / Console Table';
+      } else if (aspect > 1.35) {
+        inferredPreset = 'credenza';
+        W = Math.round(Math.min(2100, 1200 + (aspect - 1.1) * 450));
+        D = 460;
+        H = 760;
+        T = 19;
+        label = 'Credenza / Cabinet';
+      } else {
+        inferredPreset = 'workbench';
+        W = 1600;
+        D = 720;
+        H = 900;
+        T = 40;
+        label = 'Workbench / Desk';
+      }
+
+      // Apply directly to live parametric 3D Studio model
+      state.presetId = inferredPreset;
+      state.W = W; state.D = D; state.H = H; state.T = T;
+      state.primaryWood = matchedWood;
+      state.sourceType = 'image';
+      state.sourceEntities = Math.round(14 + aspect * 10);
+      state.sourceTransformed = true;
+
+      document.getElementById('presetSelect').value = inferredPreset;
+      document.getElementById('transformEntityCount').textContent = `Photo → ${label} (${W}×${D}×${H} mm)`;
+      document.getElementById('photoAnalysisBar').classList.remove('hidden');
+      document.getElementById('photoColorChip').style.background = `rgb(${avgR},${avgG},${avgB})`;
+      document.getElementById('photoAnalysisText').textContent = `Detected ${label} · ${W}×${D}×${H} mm · Matched wood: ${WOODS[matchedWood].name}`;
+
+      renderSourcePreview('image', img);
+      renderAll();
+      showToast(`Photo converted to 3D ${label} (${WOODS[matchedWood].short})`);
+
+      // If instant visualization is checked, jump straight into 3D Studio!
+      if (document.getElementById('srcAutoOpenStudio') && document.getElementById('srcAutoOpenStudio').checked) {
+        setTimeout(() => switchTab('studio'), 550);
+      }
+    }
+
     function handleUploadedSource(file) {
       state.sourceName = file.name;
       state.sourceTransformed = false;
       document.getElementById('transformSourceTitle').textContent = file.name;
       const ext = file.name.split('.').pop().toLowerCase();
 
-      if (ext === 'png' || ext === 'jpg' || ext === 'jpeg') {
+      if (ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'webp') {
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            state.sourceEntities = 18;
-            document.getElementById('transformEntityCount').textContent = 'Raster sketch analyzed';
-            renderSourcePreview('image', img);
+            analyzePhotoTo3D(img, file.name);
           };
           img.src = ev.target.result;
         };
@@ -2504,7 +2773,13 @@ ${names}
         } else {
           state.sourceTransformed = true;
           renderSourcePreview();
-          showToast('Transformed into parametric SketchUp design');
+          renderAll();
+          if (document.getElementById('srcAutoOpenStudio') && document.getElementById('srcAutoOpenStudio').checked) {
+            showToast('Visualizing transformed design in 3D Studio');
+            setTimeout(() => switchTab('studio'), 220);
+          } else {
+            showToast('Transformed into parametric 3D design');
+          }
         }
       };
       tick();
@@ -2514,6 +2789,7 @@ ${names}
     document.getElementById('dlTransformedDaeBtn').addEventListener('click', () => downloadTextFile(`woodflow-transformed.dae`, generateColladaDAE(generateParts()), 'application/xml'));
     document.getElementById('dlTransformedObjBtn').addEventListener('click', () => downloadTextFile(`woodflow-transformed.obj`, generateOBJ(generateParts())));
     document.getElementById('openTransformedInStudioBtn').addEventListener('click', () => switchTab('studio'));
+    document.getElementById('photoJumpStudioBtn').addEventListener('click', () => switchTab('studio'));
 
     // CAD Bridge
     document.getElementById('flipBridgeBtn').addEventListener('click', () => {
