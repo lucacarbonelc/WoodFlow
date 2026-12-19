@@ -159,7 +159,7 @@
 <body class="min-h-screen bg-obsidian text-white">
 
   <!-- TOP NAVIGATION BAR -->
-  <header class="sticky top-0 z-40 border-b border-borderline bg-obsidian/90 backdrop-blur-md">
+  <header class="sticky top-0 z-40 border-b border-borderline bg-obsidian" style="padding-top: max(env(safe-area-inset-top, 0px), 8px);">
     <div class="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <!-- Brand -->
       <div class="flex items-center gap-3 shrink-0">
@@ -1609,19 +1609,19 @@
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 50);
 
-        // Lighting (bright balanced studio rig so all wood species read clearly)
-        const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+        // Lighting (balanced studio rig for rich, accurate wood species tone)
+        const ambient = new THREE.AmbientLight(0xffffff, 0.20);
         scene.add(ambient);
-        const hemi = new THREE.HemisphereLight(0xffffff, 0x4a4a4a, 1.15);
+        const hemi = new THREE.HemisphereLight(0xf5f5f5, 0x262626, 0.52);
         scene.add(hemi);
-        const key = new THREE.DirectionalLight(0xffffff, 1.25);
+        const key = new THREE.DirectionalLight(0xffffff, 0.92);
         key.position.set(3.2, 5.0, 3.5);
         key.castShadow = true;
         scene.add(key);
-        const fill = new THREE.DirectionalLight(0xf5f5f5, 0.65);
-        fill.position.set(-3.2, 3.0, 2.8);
+        const fill = new THREE.DirectionalLight(0xe8e8e8, 0.30);
+        fill.position.set(-3.2, 2.8, 2.6);
         scene.add(fill);
-        const rim = new THREE.DirectionalLight(0xe11d2e, 0.25);
+        const rim = new THREE.DirectionalLight(0xe11d2e, 0.18);
         rim.position.set(-2.5, 2.2, -3.2);
         scene.add(rim);
 
@@ -1894,15 +1894,49 @@
           const scaledBox = new THREE.Box3().setFromObject(wrap);
           wrap.position.y -= scaledBox.min.y;
 
-          // Apply selected wood species by default (or if mesh has no texture map)
+          // Apply selected wood species with auto box-projected UVs when missing
           wrap.traverse((node) => {
-            if (node.isMesh) {
-              if (node.geometry && !node.geometry.attributes.normal) {
+            if (node.isMesh && node.geometry) {
+              if (!node.geometry.attributes.normal) {
                 node.geometry.computeVertexNormals();
               }
               const hasTex = node.material && node.material.map;
               if (state.importedUseWood || !hasTex) {
+                // Generate crisp triplanar/box-projected UVs so grain streaks follow woodworking axes
+                const pos = node.geometry.attributes.position;
+                const nrm = node.geometry.attributes.normal;
+                if (pos && nrm && (!node.geometry.attributes.uv || !node.geometry.userData._wfAutoUV)) {
+                  const uvs = new Float32Array(pos.count * 2);
+                  const uvScale = 1.65;
+                  for (let i = 0; i < pos.count; i++) {
+                    const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                    const ax = Math.abs(nrm.getX(i)), ay = Math.abs(nrm.getY(i)), az = Math.abs(nrm.getZ(i));
+                    if (ay >= ax && ay >= az) {
+                      // Top/bottom surfaces (seats, tops): grain runs along X
+                      uvs[i * 2] = vx * uvScale;
+                      uvs[i * 2 + 1] = vz * uvScale;
+                    } else if (ax >= ay && ax >= az) {
+                      // Side surfaces: grain runs vertically along Y
+                      uvs[i * 2] = vy * uvScale;
+                      uvs[i * 2 + 1] = vz * uvScale;
+                    } else {
+                      // Front/back surfaces: grain runs vertically along Y
+                      uvs[i * 2] = vy * uvScale;
+                      uvs[i * 2 + 1] = vx * uvScale;
+                    }
+                  }
+                  node.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+                  node.geometry.userData._wfAutoUV = true;
+                }
                 const woodMat = matPrimary.clone();
+                if (woodMat.map) {
+                  woodMat.map = woodMat.map.clone();
+                  woodMat.map.wrapS = THREE.RepeatWrapping;
+                  woodMat.map.wrapT = THREE.RepeatWrapping;
+                  woodMat.map.needsUpdate = true;
+                }
+                woodMat.roughness = 0.62;
+                woodMat.metalness = 0.04;
                 woodMat.vertexColors = false;
                 woodMat.side = THREE.DoubleSide;
                 node.material = woodMat;
