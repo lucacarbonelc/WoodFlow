@@ -330,7 +330,19 @@
           </div>
 
           <!-- Exploded Joinery Visualizer Bar (docked OUTSIDE canvas so mobile taps always work!) -->
-          <div id="joineryBar" class="hidden flex flex-wrap items-center justify-between gap-2 border-b border-crimson/40 bg-[#140A0B] px-4 py-2.5">
+          <div id="joineryBar" class="hidden flex flex-col gap-2 border-b border-crimson/40 bg-[#140A0B] px-4 py-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1">
+                  <i data-lucide="map-pin" class="h-3 w-3 text-crimson"></i> Where
+                </span>
+                <button type="button" data-zone="all" class="joint-zone-btn rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian transition">All</button>
+                <button type="button" data-zone="top" class="joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Top Corners</button>
+                <button type="button" data-zone="bottom" class="joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Bottom Corners</button>
+                <button type="button" data-zone="shelf" class="joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Shelves</button>
+              </div>
+              <span id="jointMetaBadge" class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-200">Top: Mortise · Bottom: Mortise · Shelves: Dado</span>
+            </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
                 <i data-lucide="puzzle" class="h-3 w-3"></i> Joint
@@ -343,7 +355,6 @@
               <button type="button" data-joint="dado" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
               <button type="button" data-joint="domino" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
             </div>
-            <span id="jointMetaBadge" class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-200">Mortise &amp; Tenon · Max strength (+25 mm tenon)</span>
           </div>
 
           <!-- 3D Canvas Container -->
@@ -1492,7 +1503,9 @@
       accentWood: 'ebonizedAsh',
       woodTarget: 'primary',
       exploded: false,
-      jointType: 'mortise',   // 'dowels' | 'mortise' | 'dovetail' | 'box' | 'dado' | 'domino'
+      jointType: 'mortise',   // active brush / legacy fallback
+      jointZone: 'all',       // 'all' | 'top' | 'bottom' | 'shelf'
+      joints: { top: 'mortise', bottom: 'mortise', shelf: 'dado' },
       seatProfile: 'saddle',  // 'saddle' | 'flat'
       legStyle: 'splayed',    // 'splayed' | 'straight'
       stretcherLayout: 'perimeter', // 'perimeter' | 'hframe' | 'none'
@@ -2458,7 +2471,9 @@
       }
 
       // Render physically accurate 3D joinery details flush on mating wood edges
-      if (state.exploded && state.jointType !== 'none' && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+      const _jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
+      const _hasAnyJoint = Object.values(_jMap).some(v => v && v !== 'none') || (state.jointType && state.jointType !== 'none');
+      if (state.exploded && _hasAnyJoint && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
         const jt = state.jointType;
@@ -2531,63 +2546,123 @@
           const bodyH = H - legH;
           const topY = legH + bodyH - T / 2 + exp;       // raised top panel center
           const sideTopY = legH + bodyH - T;             // top edge of side panel
+          const botY = legH + T / 2;                     // bottom panel center
+          const sideBotY = legH + T;                     // bottom edge of side panel
           const shelfY = legH + bodyH * 0.5;
           const sideX = W / 2 - T / 2;
           const sideExpX = sideX + (isCred ? exp * 0.9 : exp * 0.7);
           const depthSpan = D * 0.88;
+          const jtTop = _jMap.top || 'none';
+          const jtBot = _jMap.bottom || 'none';
+          const jtShelf = _jMap.shelf || 'none';
 
           [-1, 1].forEach(side => {
             const xSide = side * sideExpX;
             const xInnerFace = xSide - side * (T / 2 + 0.001);
-            const xTopEnd = side * (W / 2 - T / 2);
+            const xEnd = side * (W / 2 - T / 2);
+            const xShelfEnd = side * (W / 2 - T);
 
-            if (jt === 'dovetail') {
-              const count = 4;
-              const step = depthSpan / count;
+            // --- ZONE 1: TOP CORNERS (Side top edge <-> Top panel underside) ---
+            if (jtTop === 'dovetail') {
+              const count = 4, step = depthSpan / count;
               for (let i = 0; i < count; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * step;
-                // Tapered wood tails extending directly up out of the side panel edge
                 addDovetailTail(xSide, sideTopY, z, step * 0.42, step * 0.64, T * 0.95, T * 0.98, matPrimary, 'verticalSide');
-                // Matching dark recessed dovetail sockets flush on the underside of the top panel
-                addDovetailTail(xTopEnd, topY - T / 2 - 0.001, z, step * 0.44, step * 0.66, 0.004, T * 1.0, slotMat, 'verticalSide');
+                addDovetailTail(xEnd, topY - T / 2 - 0.001, z, step * 0.44, step * 0.66, 0.004, T * 1.0, slotMat, 'verticalSide');
               }
-            } else if (jt === 'box') {
-              const fingers = 7;
-              const fw = depthSpan / fingers;
+            } else if (jtTop === 'box') {
+              const fingers = 7, fw = depthSpan / fingers;
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
-                if (i % 2 === 0) {
-                  // Fingers projecting from top edge of side panel
-                  addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideTopY + T * 0.45, z, matPrimary);
-                } else {
-                  // Matching recessed finger sockets on underside of top panel
-                  addPartBox(T * 0.98, 0.004, fw * 0.92, xTopEnd, topY - T / 2 - 0.001, z, slotMat, false);
-                }
+                if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideTopY + T * 0.45, z, matPrimary);
+                else addPartBox(T * 0.98, 0.004, fw * 0.92, xEnd, topY - T / 2 - 0.001, z, slotMat, false);
               }
-            } else if (jt === 'dowels') {
+            } else if (jtTop === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
-                // Beech dowels projecting straight up from side panel top edge
                 addPinCylinder(xSide, sideTopY + 0.015, z, 'y', 0.0045, 0.032, beechMat);
-                // Matching dark pilot holes directly on underside of top panel
-                addPinCylinder(xTopEnd, topY - T / 2 - 0.001, z, 'y', 0.005, 0.003, slotMat);
+                addPinCylinder(xEnd, topY - T / 2 - 0.001, z, 'y', 0.005, 0.003, slotMat);
               });
-            } else if (jt === 'domino') {
+            } else if (jtTop === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideTopY + 0.012, z, 'y', beechMat);
-                addPartBox(0.009, 0.003, 0.026, xTopEnd, topY - T / 2 - 0.001, z, slotMat, false);
+                addPartBox(0.009, 0.003, 0.026, xEnd, topY - T / 2 - 0.001, z, slotMat, false);
               });
-            } else if (jt === 'mortise') {
+            } else if (jtTop === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
-                // Shouldered wood tenon extending from top of side panel
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideTopY + T * 0.44, z, matPrimary);
-                // Matching narrow dark mortise pocket on underside of top panel
-                addPartBox(T * 0.52, 0.004, 0.048, xTopEnd, topY - T / 2 - 0.001, z, slotMat, false);
+                addPartBox(T * 0.52, 0.004, 0.048, xEnd, topY - T / 2 - 0.001, z, slotMat, false);
               });
-            } else if (jt === 'dado') {
-              // Continuous recessed dado channel routed across inner face of left/right side panels at shelf height
-              addPartBox(0.004, T * 1.02, D * 0.96, xInnerFace, shelfY, 0, slotMat, false);
-              // Matching short tongue strip on shelf end
-              addPartBox(0.006, T * 0.85, D * 0.90, side * (W / 2 - T - 0.004), shelfY, 0, matPrimary);
+            } else if (jtTop === 'dado') {
+              addPartBox(T * 0.98, 0.004, D * 0.96, xEnd, topY - T / 2 - 0.001, 0, slotMat, false);
+              addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideTopY + 0.004, 0, matPrimary);
+            }
+
+            // --- ZONE 2: BOTTOM CORNERS (Side bottom edge <-> Bottom panel top surface) ---
+            if (jtBot === 'dovetail') {
+              const count = 4, step = depthSpan / count;
+              for (let i = 0; i < count; i++) {
+                const z = -depthSpan / 2 + (i + 0.5) * step;
+                const tMesh = addDovetailTail(xSide, sideBotY, z, step * 0.42, step * 0.64, T * 0.95, T * 0.98, matPrimary, 'verticalSide');
+                tMesh.rotation.z = Math.PI;
+                const sMesh = addDovetailTail(xEnd, botY + T / 2 + 0.001, z, step * 0.44, step * 0.66, 0.004, T * 1.0, slotMat, 'verticalSide');
+                sMesh.rotation.z = Math.PI;
+              }
+            } else if (jtBot === 'box') {
+              const fingers = 7, fw = depthSpan / fingers;
+              for (let i = 0; i < fingers; i++) {
+                const z = -depthSpan / 2 + (i + 0.5) * fw;
+                if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideBotY - T * 0.45, z, matPrimary);
+                else addPartBox(T * 0.98, 0.004, fw * 0.92, xEnd, botY + T / 2 + 0.001, z, slotMat, false);
+              }
+            } else if (jtBot === 'dowels') {
+              [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
+                addPinCylinder(xSide, sideBotY - 0.015, z, 'y', 0.0045, 0.032, beechMat);
+                addPinCylinder(xEnd, botY + T / 2 + 0.001, z, 'y', 0.005, 0.003, slotMat);
+              });
+            } else if (jtBot === 'domino') {
+              [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
+                addRealDomino(xSide, sideBotY - 0.012, z, 'y', beechMat);
+                addPartBox(0.009, 0.003, 0.026, xEnd, botY + T / 2 + 0.001, z, slotMat, false);
+              });
+            } else if (jtBot === 'mortise') {
+              [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
+                addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideBotY - T * 0.44, z, matPrimary);
+                addPartBox(T * 0.52, 0.004, 0.048, xEnd, botY + T / 2 + 0.001, z, slotMat, false);
+              });
+            } else if (jtBot === 'dado') {
+              addPartBox(T * 0.98, 0.004, D * 0.96, xEnd, botY + T / 2 + 0.001, 0, slotMat, false);
+              addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideBotY - 0.004, 0, matPrimary);
+            }
+
+            // --- ZONE 3: SHELVES (Side inner face <-> Both shelf ends) ---
+            if (jtShelf === 'dado') {
+              addPartBox(0.004, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
+              addPartBox(0.008, T * 0.76, D * 0.86, xShelfEnd + side * 0.004, shelfY, -0.005, matPrimary);
+            } else if (jtShelf === 'dowels') {
+              [-D * 0.28, D * 0.28].forEach(z => {
+                addPinCylinder(xShelfEnd + side * 0.014, shelfY, z, 'x', 0.004, 0.028, beechMat);
+                addPinCylinder(xInnerFace, shelfY, z, 'x', 0.005, 0.003, slotMat);
+              });
+            } else if (jtShelf === 'domino') {
+              [-D * 0.24, D * 0.24].forEach(z => {
+                addRealDomino(xShelfEnd + side * 0.012, shelfY, z, 'x', beechMat);
+                addPartBox(0.003, 0.009, 0.026, xInnerFace, shelfY, z, slotMat, false);
+              });
+            } else if (jtShelf === 'mortise') {
+              [-D * 0.22, D * 0.22].forEach(z => {
+                addPartBox(0.018, T * 0.56, 0.044, xShelfEnd + side * 0.009, shelfY, z, matPrimary);
+                addPartBox(0.004, T * 0.62, 0.048, xInnerFace, shelfY, z, slotMat, false);
+              });
+            } else if (jtShelf === 'dovetail') {
+              addPartBox(0.004, T * 0.98, D * 0.88, xInnerFace, shelfY, -0.005, slotMat, false);
+              addDovetailTail(xShelfEnd + side * 0.006, shelfY - T * 0.45, -0.005, T * 0.55, T * 0.85, 0.012, D * 0.82, matPrimary, 'horizontalEnd');
+            } else if (jtShelf === 'box') {
+              const fingers = 5, fw = (D * 0.82) / fingers;
+              for (let i = 0; i < fingers; i++) {
+                const z = -D * 0.41 + (i + 0.5) * fw;
+                if (i % 2 === 0) addPartBox(0.012, T * 0.86, fw * 0.9, xShelfEnd + side * 0.006, shelfY, z, matPrimary);
+                else addPartBox(0.004, T * 0.92, fw * 0.9, xInnerFace, shelfY, z, slotMat, false);
+              }
             }
           });
         } else if (state.presetId === 'diningTable' || state.presetId === 'bench' || state.presetId === 'workbench') {
@@ -4012,25 +4087,60 @@
       e.currentTarget.classList.toggle('text-white', state.exploded);
       document.getElementById('joineryBar').classList.toggle('hidden', !state.exploded);
       if (state.exploded) {
-        document.getElementById('jointMetaBadge').textContent = JOINT_META[state.jointType];
+        updateJoineryUI();
       }
       rebuild3DModel();
     });
 
-    document.querySelectorAll('.joint-btn').forEach(btn => {
+    const JOINT_SHORT = { none: 'None', dowels: 'Dowels', mortise: 'Mortise', dovetail: 'Dovetail', box: 'Box', dado: 'Dado', domino: 'Domino' };
+    function updateJoineryUI() {
+      const z = state.jointZone || 'all';
+      const jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
+      const shownJoint = z === 'all' ? state.jointType : (jMap[z] || 'none');
+      document.querySelectorAll('.joint-zone-btn').forEach(b => {
+        const active = b.dataset.zone === z;
+        b.className = active
+          ? 'joint-zone-btn rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian transition'
+          : 'joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition';
+      });
+      document.querySelectorAll('.joint-btn').forEach(b => {
+        const active = b.dataset.joint === shownJoint;
+        b.className = active
+          ? 'joint-btn rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white transition'
+          : 'joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition';
+      });
+      const badge = document.getElementById('jointMetaBadge');
+      if (badge) {
+        badge.textContent = `Top: ${JOINT_SHORT[jMap.top] || 'None'} · Bottom: ${JOINT_SHORT[jMap.bottom] || 'None'} · Shelves: ${JOINT_SHORT[jMap.shelf] || 'None'}`;
+      }
+    }
+
+    document.querySelectorAll('.joint-zone-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.jointType = btn.dataset.joint;
-        document.querySelectorAll('.joint-btn').forEach(b => {
-          const active = b.dataset.joint === state.jointType;
-          b.className = active
-            ? 'joint-btn rounded-md bg-crimson px-2 py-1 text-[11px] font-semibold text-white transition'
-            : 'joint-btn rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:text-white transition';
-        });
-        document.getElementById('jointMetaBadge').textContent = JOINT_META[state.jointType];
-        rebuild3DModel();
-        showToast(`Joinery preview: ${btn.textContent.trim()}`);
+        state.jointZone = btn.dataset.zone;
+        updateJoineryUI();
       });
     });
+
+    document.querySelectorAll('.joint-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const jt = btn.dataset.joint;
+        state.jointType = jt;
+        if (!state.joints) state.joints = { top: jt, bottom: jt, shelf: jt };
+        if (state.jointZone === 'all') {
+          state.joints.top = jt;
+          state.joints.bottom = jt;
+          state.joints.shelf = jt;
+        } else {
+          state.joints[state.jointZone] = jt;
+        }
+        updateJoineryUI();
+        rebuild3DModel();
+        const zoneName = state.jointZone === 'all' ? 'All zones' : (state.jointZone === 'top' ? 'Top corners' : state.jointZone === 'bottom' ? 'Bottom corners' : 'Shelves');
+        showToast(`${zoneName}: ${JOINT_SHORT[jt] || jt}`);
+      });
+    });
+    updateJoineryUI();
 
     document.getElementById('matModeToggleBtn').addEventListener('click', () => {
       state.importedUseWood = !state.importedUseWood;
