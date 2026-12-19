@@ -807,9 +807,30 @@
                   <option value="worker">Cloudflare Worker + Meshy</option>
                   <option value="meshy">Direct Meshy API Key</option>
                 </select>
-                <input id="aiApiKeyInput" type="password" placeholder="API Key (not needed for Worker)" class="hidden rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+                <input id="aiApiKeyInput" type="password" placeholder="Optional HF Read Token (hf_...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" />
               </div>
               <input id="aiCustomUrlInput" type="url" value="" placeholder="https://yourname-woodflow-3d.hf.space/image-to-3d" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] font-mono text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+              <!-- Optional Multi-View Angles (Front = main uploaded photo) -->
+              <div class="rounded-lg border border-borderline bg-surface/60 p-2 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] uppercase tracking-wider text-neutral-300 font-semibold">Optional Extra Angles (sharper 3D)</span>
+                  <button type="button" id="clearExtraViewsBtn" class="hidden text-[10px] text-crimson hover:underline">Clear</button>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
+                    <span id="mvLabelLeft">+ Left / Side</span>
+                    <input id="mvInputLeft" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
+                    <span id="mvLabelBack">+ Back</span>
+                    <input id="mvInputBack" type="file" accept="image/*" class="hidden" />
+                  </label>
+                  <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
+                    <span id="mvLabelRight">+ Right</span>
+                    <input id="mvInputRight" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="runCloud3DAiBtn" class="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">
                   <i data-lucide="cpu" class="h-3.5 w-3.5"></i> Generate 360° AI Mesh
@@ -1271,6 +1292,7 @@
       bridgeSourceFmt: 'studio',
       bridgeTargetFmt: 'rb',
       lastPhotoDataUrl: '',
+      extraViews: { left: '', back: '', right: '' },
       lastGlbUrl: '',
       wireframe: false,
       stockMode: 'mixed',      // 'mixed' | 'sheet' | 'solid'
@@ -2099,31 +2121,42 @@
           addBox(W, seatT, D, 0, legH + seatT / 2 + exp * 0.9, 0, 'primary');
         }
 
-        const tenonMat = new THREE.MeshStandardMaterial({ color: 0x3B2314, roughness: 0.7 });
+        const tenonMat = new THREE.MeshStandardMaterial({ color: 0x3B2314, roughness: 0.72 });
+        const mortiseMat = new THREE.MeshStandardMaterial({ color: 0x1A0F08, roughness: 0.9 });
         const tx = W * 0.31;
         const tz = D * 0.28;
+        // 4 visible end-grain mortise openings on top of the saddle seat (move UP with the seat)
         [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]].forEach(([px, pz]) => {
-          const tg = new THREE.BoxGeometry(legS * 0.92, 0.012, legS * 0.45);
-          const tm = new THREE.Mesh(tg, tenonMat);
-          tm.position.set(px, legH + seatT + (state.seatProfile === 'saddle' ? 0.006 : 0.002) + exp * 0.9, pz);
-          modelGroup.add(tm);
+          const mg = new THREE.BoxGeometry(legS * 0.94, 0.005, legS * 0.46);
+          const mm = new THREE.Mesh(mg, state.exploded ? mortiseMat : tenonMat);
+          mm.position.set(px, legH + seatT + (state.seatProfile === 'saddle' ? 0.004 : 0.001) + exp * 0.9, pz);
+          modelGroup.add(mm);
         });
 
+        // 4 splayed legs with real full-depth through-tenons rising from the leg tops
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-          const legGeo = new THREE.BoxGeometry(legS, legH + seatT * 0.25, legS);
-          const legMesh = new THREE.Mesh(legGeo, matAccent);
-          legMesh.position.set(
-            sx * (tx + splayX * 0.5 + exp * 0.35),
-            legH / 2,
-            sz * (tz + splayZ * 0.5 + exp * 0.35)
-          );
+          const lx = sx * (tx + splayX * 0.5 + exp * 0.35);
+          const lz = sz * (tz + splayZ * 0.5 + exp * 0.35);
+          const legGroup = new THREE.Group();
+          legGroup.position.set(lx, legH / 2, lz);
           if (isSplayed) {
-            legMesh.rotation.z = sx * 0.095;
-            legMesh.rotation.x = -sz * 0.085;
+            legGroup.rotation.z = sx * 0.095;
+            legGroup.rotation.x = -sz * 0.085;
           }
+          const legGeo = new THREE.BoxGeometry(legS, legH, legS);
+          const legMesh = new THREE.Mesh(legGeo, matAccent);
           legMesh.castShadow = true;
           legMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), edgeMat));
-          modelGroup.add(legMesh);
+          legGroup.add(legMesh);
+
+          // Rectangular through-tenon that extends cleanly through the seat when assembled
+          const tenonH = seatT + 0.008;
+          const tenonGeo = new THREE.BoxGeometry(legS * 0.90, tenonH, legS * 0.44);
+          const tenonMesh = new THREE.Mesh(tenonGeo, tenonMat);
+          tenonMesh.position.set(0, legH / 2 + tenonH / 2 - 0.002, 0);
+          tenonMesh.castShadow = true;
+          legGroup.add(tenonMesh);
+          modelGroup.add(legGroup);
         });
 
         if (state.stretcherLayout !== 'none') {
@@ -3018,7 +3051,44 @@ ${names}
       const btn = e.currentTarget;
       btn.className = `flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium transition ${state.lockRatio ? 'border-crimson bg-crimson/20 text-white' : 'border-borderline text-neutral-400 hover:text-white'}`;
       btn.innerHTML = `<i data-lucide="${state.lockRatio ? 'lock' : 'unlock'}" class="h-3 w-3"></i> Ratio`;
-      if (window.lucide) lucide.createIcons();
+      // Wire optional multi-view photo angle inputs
+    [
+      ['mvInputLeft', 'mvLabelLeft', 'left', '+ Left / Side', 'Left ✓'],
+      ['mvInputBack', 'mvLabelBack', 'back', '+ Back', 'Back ✓'],
+      ['mvInputRight', 'mvLabelRight', 'right', '+ Right', 'Right ✓'],
+    ].forEach(([inputId, labelId, key, emptyText, filledText]) => {
+      const inp = document.getElementById(inputId);
+      const lbl = document.getElementById(labelId);
+      if (!inp || !lbl) return;
+      inp.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.extraViews[key] = ev.target.result;
+          lbl.textContent = filledText;
+          lbl.classList.add('text-crimson', 'font-semibold');
+          const clr = document.getElementById('clearExtraViewsBtn');
+          if (clr) clr.classList.remove('hidden');
+          showToast(`Added ${key} view photo`);
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+    const _clrMv = document.getElementById('clearExtraViewsBtn');
+    if (_clrMv) {
+      _clrMv.addEventListener('click', () => {
+        state.extraViews = { left: '', back: '', right: '' };
+        [['mvInputLeft','mvLabelLeft','+ Left / Side'],['mvInputBack','mvLabelBack','+ Back'],['mvInputRight','mvLabelRight','+ Right']].forEach(([iId,lId,txt]) => {
+          const inp = document.getElementById(iId); if (inp) inp.value = '';
+          const lbl = document.getElementById(lId); if (lbl) { lbl.textContent = txt; lbl.classList.remove('text-crimson','font-semibold'); }
+        });
+        _clrMv.classList.add('hidden');
+        showToast('Extra angles cleared');
+      });
+    }
+
+    if (window.lucide) lucide.createIcons();
     });
 
     document.getElementById('resetDimsBtn').addEventListener('click', () => {
@@ -3739,10 +3809,19 @@ ${names}
           setAiProgress('Sending photo to custom GPU endpoint…', 20);
           const headers = { 'Content-Type': 'application/json' };
           if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+          const payload = { image: state.lastPhotoDataUrl, format: 'glb' };
+          const hasExtra = state.extraViews && (state.extraViews.left || state.extraViews.back || state.extraViews.right);
+          if (hasExtra) {
+            payload.views = { front: state.lastPhotoDataUrl };
+            if (state.extraViews.left) payload.views.left = state.extraViews.left;
+            if (state.extraViews.back) payload.views.back = state.extraViews.back;
+            if (state.extraViews.right) payload.views.right = state.extraViews.right;
+            setAiProgress('Sending multi-view photos to GPU endpoint…', 20);
+          }
           const res = await fetch(customUrl, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ image: state.lastPhotoDataUrl, format: 'glb' }),
+            body: JSON.stringify(payload),
           });
           if (!res.ok) {
             let detail = '';
