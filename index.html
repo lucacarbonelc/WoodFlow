@@ -312,6 +312,7 @@
               <button data-cam="front" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Front</button>
               <button data-cam="side" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Side</button>
               <button data-cam="top" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Top</button>
+              <button data-cam="bottom" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Bot</button>
               <div class="mx-1 h-4 w-px bg-borderline"></div>
               <button id="explodeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
@@ -553,10 +554,14 @@
                 <i data-lucide="book-open" class="h-4 w-4 text-crimson"></i>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-white">Materials, Finishes &amp; Hardware Specs</h3>
               </div>
-              <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[10px]">
-                <button type="button" data-spec-tab="sheets" class="spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">Sheets</button>
-                <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Finishes</button>
-                <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[10px]">
+                  <button type="button" data-spec-tab="sheets" class="spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">Sheets</button>
+                  <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Finishes</button>
+                  <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
+                </div>
+                <button type="button" id="addSpecItemBtn" class="rounded-lg bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">+ Add</button>
+                <button type="button" id="resetSpecsBtn" class="text-[10px] text-neutral-500 hover:text-white" title="Restore default catalog">Reset</button>
               </div>
             </div>
             <div id="specSheetsPanel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
@@ -577,7 +582,7 @@
                 <div class="mt-0.5 text-[10px] text-neutral-400">19 mm · 2440×1220 · Quarter-sawn A/B · MDF core</div>
               </button>
             </div>
-            <div id="specFinishesPanel" class="hidden grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+            <div id="specFinishesPanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
               <div class="rounded-xl border border-borderline bg-obsidian p-3">
                 <div class="font-semibold text-white">Hardwax Oil (Matte)</div>
                 <div class="mt-0.5 text-[10px] text-neutral-400">Zero-VOC · 10–15% sheen · 2 coats · 24h dry</div>
@@ -595,7 +600,7 @@
                 <div class="mt-0.5 text-[10px] text-neutral-400">Natural raw look · oak/ash · easy spot repair</div>
               </div>
             </div>
-            <div id="specHardwarePanel" class="hidden grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+            <div id="specHardwarePanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
               <div class="rounded-xl border border-borderline bg-obsidian p-3">
                 <div class="font-semibold text-white">110° Soft-Close Euro Hinge</div>
                 <div class="mt-0.5 text-[10px] text-neutral-400">35 mm cup · 11.5 mm depth · 32 mm plate pitch</div>
@@ -1877,6 +1882,9 @@
         const fill = new THREE.DirectionalLight(0xe8e8e8, 0.30);
         fill.position.set(-3.2, 2.8, 2.6);
         scene.add(fill);
+        const under = new THREE.DirectionalLight(0xf0f0f0, 0.42);
+        under.position.set(0.5, -4.0, 1.5);
+        scene.add(under);
         const rim = new THREE.DirectionalLight(0xe11d2e, 0.18);
         rim.position.set(-2.5, 2.2, -3.2);
         scene.add(rim);
@@ -1912,7 +1920,7 @@
           orbit.lastX = e.clientX;
           orbit.lastY = e.clientY;
           orbit.theta -= dx * 0.009;
-          orbit.phi = Math.max(0.20, Math.min(Math.PI / 2 - 0.03, orbit.phi - dy * 0.009));
+          orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.009));
           updateCameraPosition();
         }, { passive: false });
         window.addEventListener('pointerup', () => { orbit.dragging = false; });
@@ -1946,7 +1954,7 @@
             orbit.lastX = e.touches[0].clientX;
             orbit.lastY = e.touches[0].clientY;
             orbit.theta -= dx * 0.011;
-            orbit.phi = Math.max(0.20, Math.min(Math.PI / 2 - 0.03, orbit.phi - dy * 0.011));
+            orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.011));
             updateCameraPosition();
           } else if (e.touches.length === 2) {
             const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -2004,7 +2012,7 @@
       const targetY = (state.H / 1000) * 0.52;
       camera.position.set(
         orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
-        targetY + orbit.radius * Math.cos(orbit.phi) * 0.78,
+        targetY + orbit.radius * Math.cos(orbit.phi),
         orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
       );
       camera.lookAt(0, targetY, 0);
@@ -2449,106 +2457,189 @@
         addBox(innerW, 0.09, 0.012, 0, H * 0.25, -D/2 + 0.006 - exp, 'accent');
       }
 
-      // Render 3D joinery details when Explode view is active (unless set to 'none')
-      if (state.exploded && state.jointType !== 'none') {
-        const jMat = new THREE.MeshStandardMaterial({
-          color: state.jointType === 'dado' ? 0xE11D2E : (state.jointType === 'dovetail' || state.jointType === 'box' ? 0xD8A878 : 0xE11D2E),
-          roughness: 0.45,
-          metalness: 0.12,
-        });
-        const jAltMat = new THREE.MeshStandardMaterial({
-          color: 0xFFFFFF,
-          roughness: 0.5,
-          metalness: 0.1,
-        });
+      // Render physically accurate 3D joinery details flush on mating wood edges
+      if (state.exploded && state.jointType !== 'none' && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+        const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
+        const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
+        const jt = state.jointType;
 
-        function addJointBox(w, h, d, x, y, z, mat = jMat) {
-          const g = new THREE.BoxGeometry(Math.max(0.004, w), Math.max(0.004, h), Math.max(0.004, d));
+        function addPartBox(w, h, d, x, y, z, mat, withEdges = true) {
+          const g = new THREE.BoxGeometry(Math.max(0.002, w), Math.max(0.002, h), Math.max(0.002, d));
           const m = new THREE.Mesh(g, mat);
           m.position.set(x, y, z);
+          if (withEdges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat));
+          m.castShadow = true;
           modelGroup.add(m);
+          return m;
         }
 
-        function addDowel(x, y, z, rotAxis = 'z', r = 0.0055, len = 0.055) {
+        function addPinCylinder(x, y, z, axis = 'x', r = 0.004, len = 0.032, mat = beechMat) {
           const g = new THREE.CylinderGeometry(r, r, len, 12);
-          const m = new THREE.Mesh(g, jMat);
-          if (rotAxis === 'z') m.rotation.z = Math.PI / 2;
-          else if (rotAxis === 'x') m.rotation.x = Math.PI / 2;
+          const m = new THREE.Mesh(g, mat);
+          if (axis === 'x') m.rotation.z = Math.PI / 2;
+          else if (axis === 'z') m.rotation.x = Math.PI / 2;
+          m.position.set(x, y, z);
+          modelGroup.add(m);
+          return m;
+        }
+
+        // True tapered dovetail trapezoid prism (ExtrudeGeometry) flush with panel thickness
+        function addDovetailTail(x, y, z, baseW, flareW, height, thick, mat, orient = 'verticalSide') {
+          const shape = new THREE.Shape();
+          const b = baseW / 2, f = flareW / 2;
+          shape.moveTo(-b, 0);
+          shape.lineTo(b, 0);
+          shape.lineTo(f, height);
+          shape.lineTo(-f, height);
+          shape.closePath();
+          const g = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+          g.translate(0, 0, -thick / 2);
+          const m = new THREE.Mesh(g, mat);
+          if (orient === 'verticalSide') {
+            m.rotation.y = Math.PI / 2;
+          } else if (orient === 'horizontalEnd') {
+            m.rotation.z = Math.PI / 2;
+            m.rotation.y = Math.PI / 2;
+          }
+          m.position.set(x, y, z);
+          m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat));
+          m.castShadow = true;
+          modelGroup.add(m);
+          return m;
+        }
+
+        // Rounded beech Domino floating tenon
+        function addRealDomino(x, y, z, axis = 'x', mat = beechMat) {
+          const w = 0.022, h = 0.008, l = 0.044;
+          const shape = new THREE.Shape();
+          const r = w / 2;
+          shape.absarc(0, l / 2 - r, r, 0, Math.PI, false);
+          shape.absarc(0, -l / 2 + r, r, Math.PI, Math.PI * 2, false);
+          shape.closePath();
+          const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false });
+          g.translate(0, 0, -h / 2);
+          const m = new THREE.Mesh(g, mat);
+          if (axis === 'y') m.rotation.x = Math.PI / 2;
+          else if (axis === 'x') { m.rotation.z = Math.PI / 2; m.rotation.x = Math.PI / 2; }
           m.position.set(x, y, z);
           modelGroup.add(m);
         }
 
-        function addDomino(x, y, z, axis = 'x') {
-          if (axis === 'x') addJointBox(0.048, 0.011, 0.026, x, y, z, jMat);
-          else addJointBox(0.026, 0.048, 0.011, x, y, z, jMat);
-        }
-
-        const jt = state.jointType;
-        if (state.presetId === 'credenza') {
-          const legH = H * 0.24;
+        if (state.presetId === 'credenza' || state.presetId === 'cabinet') {
+          const isCred = state.presetId === 'credenza';
+          const legH = isCred ? H * 0.24 : H * 0.18;
           const bodyH = H - legH;
-          const cornerY = bodyH + legH - T / 2 + exp * 0.5;
-          const lx = W / 2 - T / 2 - exp * 0.45;
-          const zPts = [-D * 0.34, 0, D * 0.34];
+          const topY = legH + bodyH - T / 2 + exp;       // raised top panel center
+          const sideTopY = legH + bodyH - T;             // top edge of side panel
+          const shelfY = legH + bodyH * 0.5;
+          const sideX = W / 2 - T / 2;
+          const sideExpX = sideX + (isCred ? exp * 0.9 : exp * 0.7);
+          const depthSpan = D * 0.88;
 
           [-1, 1].forEach(side => {
-            const xEdge = side * lx;
-            if (jt === 'dowels') {
-              zPts.forEach(z => {
-                addDowel(xEdge, cornerY, z, 'y', 0.006, 0.06);
-                addDowel(xEdge, legH + bodyH * 0.5, z, 'z', 0.005, 0.05);
-              });
-            } else if (jt === 'domino') {
-              [-D * 0.28, D * 0.28].forEach(z => {
-                addDomino(xEdge, cornerY, z, 'y');
-                addDomino(xEdge, legH + T * 0.6, z, 'y');
-              });
-            } else if (jt === 'mortise') {
-              [-D * 0.25, D * 0.25].forEach(z => {
-                addJointBox(T * 1.1, 0.042, 0.048, xEdge, cornerY, z, jMat);
-                addJointBox(T * 0.7, 0.055, 0.056, xEdge, legH + bodyH * 0.85, z, jAltMat);
-              });
-            } else if (jt === 'dovetail') {
-              const pins = 4;
-              for (let i = 0; i < pins; i++) {
-                const z = -D / 2 + (i + 0.5) * (D / pins);
-                addJointBox(T * 1.35, T * 0.9, (D / pins) * 0.48, xEdge, cornerY, z, jMat);
-                addJointBox(T * 1.35, T * 0.9, (D / pins) * 0.34, xEdge, legH + T * 0.5, z, jAltMat);
+            const xSide = side * sideExpX;
+            const xInnerFace = xSide - side * (T / 2 + 0.001);
+            const xTopEnd = side * (W / 2 - T / 2);
+
+            if (jt === 'dovetail') {
+              const count = 4;
+              const step = depthSpan / count;
+              for (let i = 0; i < count; i++) {
+                const z = -depthSpan / 2 + (i + 0.5) * step;
+                // Tapered wood tails extending directly up out of the side panel edge
+                addDovetailTail(xSide, sideTopY, z, step * 0.42, step * 0.64, T * 0.95, T * 0.98, matPrimary, 'verticalSide');
+                // Matching dark recessed dovetail sockets flush on the underside of the top panel
+                addDovetailTail(xTopEnd, topY - T / 2 - 0.001, z, step * 0.44, step * 0.66, 0.004, T * 1.0, slotMat, 'verticalSide');
               }
             } else if (jt === 'box') {
-              const teeth = 6;
-              for (let i = 0; i < teeth; i++) {
-                const z = -D / 2 + (i + 0.5) * (D / teeth);
-                addJointBox(T * 1.4, T * 0.95, (D / teeth) * 0.52, xEdge, cornerY, z, i % 2 === 0 ? jMat : jAltMat);
-                addJointBox(T * 1.4, T * 0.95, (D / teeth) * 0.52, xEdge, legH + T * 0.5, z, i % 2 === 0 ? jAltMat : jMat);
+              const fingers = 7;
+              const fw = depthSpan / fingers;
+              for (let i = 0; i < fingers; i++) {
+                const z = -depthSpan / 2 + (i + 0.5) * fw;
+                if (i % 2 === 0) {
+                  // Fingers projecting from top edge of side panel
+                  addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideTopY + T * 0.45, z, matPrimary);
+                } else {
+                  // Matching recessed finger sockets on underside of top panel
+                  addPartBox(T * 0.98, 0.004, fw * 0.92, xTopEnd, topY - T / 2 - 0.001, z, slotMat, false);
+                }
+              }
+            } else if (jt === 'dowels') {
+              [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
+                // Beech dowels projecting straight up from side panel top edge
+                addPinCylinder(xSide, sideTopY + 0.015, z, 'y', 0.0045, 0.032, beechMat);
+                // Matching dark pilot holes directly on underside of top panel
+                addPinCylinder(xTopEnd, topY - T / 2 - 0.001, z, 'y', 0.005, 0.003, slotMat);
+              });
+            } else if (jt === 'domino') {
+              [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
+                addRealDomino(xSide, sideTopY + 0.012, z, 'y', beechMat);
+                addPartBox(0.009, 0.003, 0.026, xTopEnd, topY - T / 2 - 0.001, z, slotMat, false);
+              });
+            } else if (jt === 'mortise') {
+              [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
+                // Shouldered wood tenon extending from top of side panel
+                addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideTopY + T * 0.44, z, matPrimary);
+                // Matching narrow dark mortise pocket on underside of top panel
+                addPartBox(T * 0.52, 0.004, 0.048, xTopEnd, topY - T / 2 - 0.001, z, slotMat, false);
+              });
+            } else if (jt === 'dado') {
+              // Continuous recessed dado channel routed across inner face of left/right side panels at shelf height
+              addPartBox(0.004, T * 1.02, D * 0.96, xInnerFace, shelfY, 0, slotMat, false);
+              // Matching short tongue strip on shelf end
+              addPartBox(0.006, T * 0.85, D * 0.90, side * (W / 2 - T - 0.004), shelfY, 0, matPrimary);
+            }
+          });
+        } else if (state.presetId === 'diningTable' || state.presetId === 'bench' || state.presetId === 'workbench') {
+          const lx = W / 2 - (state.presetId === 'diningTable' ? 0.11 : 0.09);
+          const lz = D / 2 - (state.presetId === 'diningTable' ? 0.09 : 0.06);
+          const railY = H - T - 0.05;
+          [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+            const sx = px < 0 ? -1 : 1;
+            if (jt === 'mortise') {
+              // Wood tenon entering leg post from apron end + dark mortise slot on leg face
+              addPartBox(0.028, 0.048, 0.014, px - sx * 0.032, railY, pz, matAccent);
+              addPartBox(0.004, 0.052, 0.016, px - sx * 0.024, railY, pz, slotMat, false);
+            } else if (jt === 'dowels') {
+              addPinCylinder(px - sx * 0.032, railY + 0.014, pz, 'x', 0.0045, 0.034, beechMat);
+              addPinCylinder(px - sx * 0.032, railY - 0.014, pz, 'x', 0.0045, 0.034, beechMat);
+            } else if (jt === 'domino') {
+              addRealDomino(px - sx * 0.030, railY, pz, 'x', beechMat);
+            } else if (jt === 'dovetail') {
+              addDovetailTail(px, H - T, pz, 0.026, 0.042, T * 0.9, 0.024, matAccent, 'verticalSide');
+            } else if (jt === 'box') {
+              for (let i = 0; i < 3; i++) {
+                addPartBox(0.018, 0.014, 0.016, px - sx * 0.03, railY - 0.018 + i * 0.018, pz, i % 2 === 0 ? matAccent : slotMat, i % 2 === 0);
               }
             } else if (jt === 'dado') {
-              // Full-depth dado groove rails on side panels for shelf seating
-              addJointBox(T * 0.8, 0.022, D * 0.92, side * (W / 2 - T / 2 - exp * 0.9), legH + bodyH * 0.5, -0.005, jMat);
-              addJointBox(T * 0.8, 0.022, D * 0.92, 0, legH + bodyH * 0.5, -0.005, jMat);
+              addPartBox(0.004, 0.06, 0.028, px - sx * 0.024, railY, pz, slotMat, false);
             }
           });
         } else {
-          // Table / Workbench / Shelf joint highlights
-          const jx = W * 0.36;
-          const jz = D * 0.36;
-          const jy = state.presetId === 'wallShelf' ? H * 0.5 : H - T - 0.06;
-          [[-jx, -jz], [jx, -jz], [-jx, jz], [jx, jz]].forEach(([px, pz]) => {
-            if (jt === 'dowels') {
-              addDowel(px, jy, pz, 'z', 0.007, 0.075);
-              addDowel(px, jy - 0.03, pz, 'x', 0.007, 0.075);
-            } else if (jt === 'mortise') {
-              addJointBox(0.065, 0.055, 0.024, px, jy, pz, jMat);
-              addJointBox(0.024, 0.055, 0.065, px, jy, pz, jAltMat);
-            } else if (jt === 'domino') {
-              addDomino(px, jy, pz, 'x');
-            } else if (jt === 'dovetail') {
-              addJointBox(0.05, 0.04, 0.07, px, jy + 0.03, pz, jMat);
-            } else if (jt === 'box') {
-              addJointBox(0.045, 0.045, 0.045, px, jy, pz, jMat);
-              addJointBox(0.045, 0.045, 0.045, px, jy + 0.05, pz, jAltMat);
-            } else if (jt === 'dado') {
-              addJointBox(0.08, 0.022, 0.14, px, jy, pz, jMat);
+          // Shelving / default unit: accurate flush joints along upright-to-shelf interfaces
+          const shelfCount = Math.max(3, Math.round(H / 340));
+          [-1, 1].forEach(side => {
+            const xInner = side * (W / 2 - T - exp * 0.8 + 0.002);
+            for (let i = 0; i < shelfCount; i++) {
+              const sy = (H - T) * (i / Math.max(1, shelfCount - 1)) + T / 2;
+              if (jt === 'dado') {
+                addPartBox(0.004, T * 1.02, D * 0.92, xInner, sy, 0, slotMat, false);
+              } else if (jt === 'dowels') {
+                addPinCylinder(xInner - side * 0.014, sy, -D * 0.25, 'x', 0.004, 0.028, beechMat);
+                addPinCylinder(xInner - side * 0.014, sy, D * 0.25, 'x', 0.004, 0.028, beechMat);
+              } else if (jt === 'domino') {
+                addRealDomino(xInner - side * 0.012, sy, 0, 'x', beechMat);
+              } else if (jt === 'dovetail') {
+                addDovetailTail(xInner - side * 0.01, sy - T * 0.5, 0, D * 0.22, D * 0.34, T * 0.9, 0.016, matPrimary, 'horizontalEnd');
+              } else if (jt === 'box') {
+                for (let k = 0; k < 5; k++) {
+                  const z = -D * 0.36 + k * (D * 0.18);
+                  addPartBox(0.018, T * 0.92, D * 0.09, xInner - side * 0.01, sy, z, k % 2 === 0 ? matPrimary : slotMat, k % 2 === 0);
+                }
+              } else if (jt === 'mortise') {
+                addPartBox(0.024, T * 0.72, D * 0.55, xInner - side * 0.014, sy, 0, matPrimary);
+                addPartBox(0.004, T * 0.76, D * 0.58, xInner, sy, 0, slotMat, false);
+              }
             }
           });
         }
@@ -2618,27 +2709,61 @@
       const canvas = document.getElementById('nestingCanvas');
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssW = Math.max(300, canvas.parentElement.clientWidth || 720);
-      const cssH = Math.max(240, Math.min(420, Math.round(cssW * (nested.sheetH / nested.sheetW)) + 48));
+      const cssW = Math.max(320, canvas.parentElement.clientWidth || 720);
+      const aspect = nested.sheetH / nested.sheetW;
+      const cssH = Math.max(250, Math.min(430, Math.round(cssW * aspect) + 74));
       canvas.style.height = cssH + 'px';
       canvas.width = cssW * dpr;
       canvas.height = cssH * dpr;
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
 
-      ctx.fillStyle = '#111111';
+      ctx.fillStyle = '#0D0D0D';
       ctx.fillRect(0, 0, cssW, cssH);
 
-      const pad = 24;
-      const scale = Math.min((cssW - pad * 2) / nested.sheetW, (cssH - pad * 2) / nested.sheetH);
+      const padL = 48, padR = 20, padT = 32, padB = 22;
+      const scale = Math.min((cssW - padL - padR) / nested.sheetW, (cssH - padT - padB) / nested.sheetH);
       const drawW = nested.sheetW * scale;
       const drawH = nested.sheetH * scale;
-      const ox = (cssW - drawW) / 2;
-      const oy = (cssH - drawH) / 2;
+      const ox = padL + (cssW - padL - padR - drawW) / 2;
+      const oy = padT + (cssH - padT - padB - drawH) / 2;
 
-      // Sheet waste background (subtle red tint)
-      ctx.fillStyle = 'rgba(225, 29, 46, 0.14)';
-      ctx.fillRect(ox, oy, drawW, drawH);
+      // Top & left sheet dimension rulers (instant scale clarity)
+      ctx.strokeStyle = '#525252';
+      ctx.fillStyle = '#A3A3A3';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(fmtDim(nested.sheetW) + ' stock length', ox + drawW / 2, oy - 12);
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - 6); ctx.lineTo(ox + drawW, oy - 6);
+      ctx.moveTo(ox, oy - 10); ctx.lineTo(ox, oy - 2);
+      ctx.moveTo(ox + drawW, oy - 10); ctx.lineTo(ox + drawW, oy - 2);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(ox - 14, oy + drawH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(fmtDim(nested.sheetH), 0, 0);
+      ctx.restore();
+
+      // Hatched red offcut/waste background
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(ox, oy, drawW, drawH);
+      ctx.fillStyle = '#1B0E10';
+      ctx.fill();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(225, 29, 46, 0.25)';
+      ctx.lineWidth = 1;
+      for (let hx = -drawH; hx < drawW + drawH; hx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(ox + hx, oy);
+        ctx.lineTo(ox + hx - drawH, oy + drawH);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Sheet outer border
       ctx.strokeStyle = '#E11D2E';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(ox, oy, drawW, drawH);
@@ -2646,157 +2771,81 @@
       const idx = Math.min(state.selectedSheetIdx, nested.sheets.length - 1);
       const sheet = nested.sheets[idx] || nested.sheets[0];
 
-      if (!sheet.placements.length) {
+      if (!sheet || !sheet.placements.length) {
         ctx.fillStyle = '#A3A3A3';
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(
           state.nestingView === 'solid'
-            ? 'No Solid Wood pieces assigned — click a row badge or choose Mixed/All Solid.'
-            : 'No Sheet pieces assigned — click a row badge or choose Mixed/All Sheet.',
-          cssW / 2, cssH / 2
+            ? 'No Solid Wood parts in this view — switch to Sheets or toggle part type.'
+            : 'No Sheet Good parts in this view — switch to Solid Boards or toggle part type.',
+          ox + drawW / 2, oy + drawH / 2
         );
         ctx.textAlign = 'start';
+        return;
       }
 
+      // Draw each placed piece with centered ID, Name, L×W dims & grain arrow
       sheet.placements.forEach(pl => {
         const px = ox + pl.x * scale;
         const py = oy + pl.y * scale;
-        const pw = Math.max(4, pl.w * scale);
-        const ph = Math.max(4, pl.h * scale);
+        const pw = Math.max(6, pl.w * scale);
+        const ph = Math.max(6, pl.h * scale);
+        const isPrimary = pl.role === 'primary';
 
-        ctx.fillStyle = pl.role === 'primary' ? '#F5F5F5' : '#525252';
+        ctx.fillStyle = isPrimary ? '#F5F5F5' : '#404040';
         ctx.fillRect(px, py, pw, ph);
         ctx.strokeStyle = '#0A0A0A';
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.25;
         ctx.strokeRect(px, py, pw, ph);
 
-        if (pw > 38 && ph > 20) {
-          ctx.fillStyle = pl.role === 'primary' ? '#0A0A0A' : '#FFFFFF';
-          ctx.font = 'bold 10px monospace';
-          ctx.fillText(pl.label, px + 5, py + 13);
-          if (pw > 70 && ph > 34) {
-            ctx.font = '9px sans-serif';
-            ctx.fillText(pl.name.slice(0, 14), px + 5, py + 25);
-          }
+        const fg = isPrimary ? '#0A0A0A' : '#FFFFFF';
+        const sub = isPrimary ? '#525252' : '#D4D4D4';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const cx = px + pw / 2;
+        const cy = py + ph / 2;
+
+        if (pw >= 58 && ph >= 42) {
+          ctx.fillStyle = fg;
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText(pl.label, cx, cy - 11);
+          ctx.font = '600 10px sans-serif';
+          ctx.fillText(pl.name.slice(0, Math.max(6, Math.floor(pw / 7))), cx, cy + 2);
+          ctx.fillStyle = sub;
+          ctx.font = '9px monospace';
+          ctx.fillText(`${Math.round(pl.w)}×${Math.round(pl.h)}`, cx, cy + 14);
+          // Subtle grain direction arrow along length
+          ctx.fillStyle = 'rgba(225,29,46,0.65)';
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText('↔', px + pw - 10, py + 9);
+        } else if (pw >= 28 && ph >= 18) {
+          ctx.fillStyle = fg;
+          ctx.font = 'bold 9px monospace';
+          ctx.fillText(pl.label, cx, cy);
         }
       });
 
-      const utilPct = Math.min(100, Math.round((sheet.usedArea / (nested.sheetW * nested.sheetH)) * 100));
-      document.getElementById('sheetUtilBadge').textContent = `${utilPct}% used`;
-      const kindLbl = state.nestingView === 'solid' ? 'Board' : 'Sheet';
-      document.getElementById('nestingKerfLabel').textContent =
-        `Kerf: ${fmtDim(state.kerf)} · ${kindLbl}: ${fmtDim(nested.sheetW)} × ${fmtDim(nested.sheetH)}`;
-    }
+      // Reset alignment & draw footer utilization note
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'center';
+      const usedPct = Math.round(((sheet.usedArea || 0) / (nested.sheetW * nested.sheetH)) * 100);
+      ctx.fillStyle = '#A3A3A3';
+      ctx.font = '10px monospace';
+      ctx.fillText(`${sheet.placements.length} pieces · ${usedPct}% used · ${100 - usedPct}% hatched offcut · Kerf ${fmtDim(state.kerf)}`, ox + drawW / 2, oy + drawH + 15);
+      ctx.textAlign = 'start';
 
-    // =========================================================================
-    // CAD & SKETCHUP CODE GENERATORS (Real downloadable files)
-    // =========================================================================
-    function generateSketchUpRuby(parts) {
-      const unitScale = 'mm';
-      const lines = [
-        `# Generated by WoodFlow Studio — SketchUp Ruby Script`,
-        `# Model: ${PRESETS[state.presetId].name} (${Math.round(state.W)}x${Math.round(state.D)}x${Math.round(state.H)} mm)`,
-        `model = Sketchup.active_model`,
-        `model.start_operation('WoodFlow Import', true)`,
-        `ents = model.active_entities`,
-        `mat_p = model.materials.add('${WOODS[state.primaryWood].name}')`,
-        `mat_p.color = '${WOODS[state.primaryWood].baseHex}'`,
-        `mat_a = model.materials.add('${WOODS[state.accentWood].name}')`,
-        `mat_a.color = '${WOODS[state.accentWood].baseHex}'`,
-        ``,
-      ];
-      let zOffset = 0;
-      parts.forEach((p) => {
-        const safe = p.name.replace(/[^a-zA-Z0-9_]/g, '_');
-        lines.push(`# ${p.id}: ${p.name} (qty ${p.qty}) — ${Math.round(p.displayL)}x${Math.round(p.displayW)}x${Math.round(p.displayT)}${unitScale}`);
-        lines.push(`grp_${safe} = ents.add_group`);
-        lines.push(`grp_${safe}.name = '${p.id}_${safe}'`);
-        lines.push(`f = grp_${safe}.entities.add_face([0,0,${zOffset}.mm],[${p.displayL.toFixed(1)}.mm,0,${zOffset}.mm],[${p.displayL.toFixed(1)}.mm,${p.displayW.toFixed(1)}.mm,${zOffset}.mm],[0,${p.displayW.toFixed(1)}.mm,${zOffset}.mm])`);
-        lines.push(`f.pushpull(${p.displayT.toFixed(1)}.mm)`);
-        lines.push(`grp_${safe}.material = ${p.role === 'primary' ? 'mat_p' : 'mat_a'}`);
-        zOffset += Math.round(p.displayT + 30);
-      });
-      lines.push(`model.commit_operation`);
-      return lines.join('\n');
-    }
-
-    function generateAutoCadDXF(parts) {
-      const out = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1015', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES'];
-      let yCursor = 0;
-      parts.forEach((p) => {
-        const layer = p.role === 'primary' ? state.layers[0].acad : state.layers[1].acad;
-        const x1 = 0, y1 = yCursor;
-        const x2 = p.displayL, y2 = yCursor + p.displayW;
-        out.push('0', 'LWPOLYLINE', '8', layer, '90', '4', '70', '1',
-          '10', x1.toFixed(2), '20', y1.toFixed(2),
-          '10', x2.toFixed(2), '20', y1.toFixed(2),
-          '10', x2.toFixed(2), '20', y2.toFixed(2),
-          '10', x1.toFixed(2), '20', y2.toFixed(2));
-        yCursor += p.displayW + state.kerf + 40;
-      });
-      out.push('0', 'ENDSEC', '0', 'EOF');
-      return out.join('\n');
-    }
-
-    function generateColladaDAE(parts) {
-      const names = parts.map(p => `      <node id="${p.id}" name="${p.name.replace(/[<>&"]/g, '')}"><extra><technique profile="WoodFlow"><dim>${p.displayL.toFixed(1)}x${p.displayW.toFixed(1)}x${p.displayT.toFixed(1)}mm</dim><qty>${p.qty}</qty></technique></extra></node>`).join('\n');
-      return `<?xml version="1.0" encoding="utf-8"?>
-<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
-  <asset><unit name="millimeter" meter="0.001"/><up_axis>Z_UP</up_axis></asset>
-  <library_visual_scenes>
-    <visual_scene id="WoodFlowScene" name="${PRESETS[state.presetId].name}">
-${names}
-    </visual_scene>
-  </library_visual_scenes>
-  <scene><instance_visual_scene url="#WoodFlowScene"/></scene>
-</COLLADA>`;
-    }
-
-    function generateOBJ(parts) {
-      const lines = [`# WoodFlow Studio OBJ Export`, `# Model: ${PRESETS[state.presetId].name}`];
-      let vIdx = 1, yOff = 0;
-      parts.forEach(p => {
-        const L = (p.displayL / 1000).toFixed(4);
-        const W = (p.displayW / 1000).toFixed(4);
-        const T = (p.displayT / 1000).toFixed(4);
-        const y0 = (yOff / 1000).toFixed(4);
-        const y1 = ((yOff + p.displayW) / 1000).toFixed(4);
-        lines.push(`o ${p.id}_${p.name.replace(/\s+/g, '_')}`);
-        lines.push(`v 0 ${y0} 0`, `v ${L} ${y0} 0`, `v ${L} ${y1} 0`, `v 0 ${y1} 0`);
-        lines.push(`v 0 ${y0} ${T}`, `v ${L} ${y0} ${T}`, `v ${L} ${y1} ${T}`, `v 0 ${y1} ${T}`);
-        lines.push(`f ${vIdx} ${vIdx+1} ${vIdx+2} ${vIdx+3}`, `f ${vIdx+4} ${vIdx+5} ${vIdx+6} ${vIdx+7}`);
-        vIdx += 8; yOff += p.displayW + 40;
-      });
-      return lines.join('\n');
-    }
-
-    function downloadTextFile(filename, content, mime = 'text/plain') {
-      const blob = new Blob([content], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`Downloaded ${filename}`);
-    }
-
-    function exportCsv() {
-      const parts = generateParts();
-      const unitLbl = state.unit === 'metric' ? 'mm' : 'in';
-      const header = ['ID', 'Component', 'Type', 'Qty', `Length (${unitLbl})`, `Width (${unitLbl})`, `Thickness (${unitLbl})`, 'Standard Stock', 'Wood', 'Grain'];
-      const rows = parts.map(p => [
-        p.id, `"${p.name}"`, p.stockType === 'solid' ? 'Solid Wood' : 'Sheet', p.qty,
-        fmtDimBare(p.displayL), fmtDimBare(p.displayW), fmtDimBare(p.displayT),
-        `"${p.stdLabel}"`,
-        `"${WOODS[p.role === 'primary' ? state.primaryWood : state.accentWood].name}"`,
-        p.grain,
-      ]);
-      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
-      downloadTextFile(`woodflow-${state.presetId}-cutlist.csv`, csv, 'text/csv');
+      // Sync Sheet Selector dropdown & badge
+      const sel = document.getElementById('sheetSelector');
+      if (sel) {
+        const curIdx = Math.min(state.selectedSheetIdx, nested.sheets.length - 1);
+        sel.innerHTML = nested.sheets.map((_, i) => `<option value="${i}" ${i === curIdx ? 'selected' : ''}>${state.nestingView === 'solid' ? 'Board' : 'Sheet'} ${i + 1} of ${nested.sheets.length}</option>`).join('');
+      }
+      const uBadge = document.getElementById('sheetUtilBadge');
+      if (uBadge) uBadge.textContent = `${usedPct}% used`;
+      const kLbl = document.getElementById('nestingKerfLabel');
+      if (kLbl) kLbl.textContent = `Kerf: ${fmtDim(state.kerf)} · ${state.nestingView === 'solid' ? 'Board' : 'Sheet'}: ${fmtDim(nested.sheetW)} × ${fmtDim(nested.sheetH)}`;
     }
 
     // =========================================================================
@@ -3351,6 +3400,9 @@ ${names}
       const btn = e.currentTarget;
       btn.className = `flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-medium transition ${state.lockRatio ? 'border-crimson bg-crimson/20 text-white' : 'border-borderline text-neutral-400 hover:text-white'}`;
       btn.innerHTML = `<i data-lucide="${state.lockRatio ? 'lock' : 'unlock'}" class="h-3 w-3"></i> Ratio`;
+      if (window.lucide) lucide.createIcons();
+    });
+
       // Wire optional multi-view photo angle inputs
     [
       ['mvInputLeft', 'mvLabelLeft', 'left', '+ Left / Side', 'Left ✓'],
@@ -3449,15 +3501,20 @@ ${names}
           const removed = list2.splice(idx, 1)[0];
           saveLibraryList(list2);
           renderLibrary();
+          showToast(`Deleted "${removed ? removed.name : 'design'}"`);
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
 
-    // Wire Cabinetmaker Shop Strip controls & persist pricing
+    // Wire Cabinetmaker Shop Strip controls & persist pricing (top-level!)
     try {
       const sp = localStorage.getItem('wf_sheet_price');
       const wp = localStorage.getItem('wf_solid_price');
       const hm = localStorage.getItem('wf_hw_markup');
-      if (sp !== null) { state.sheetPrice = Number(sp); document.getElementById('sheetPriceInput').value = sp; }
-      if (wp !== null) { state.solidPriceM3 = Number(wp); document.getElementById('solidPriceInput').value = wp; }
-      if (hm !== null) { state.hwMarkupPct = Number(hm); document.getElementById('hwMarkupInput').value = hm; }
+      if (sp !== null) { state.sheetPrice = Number(sp); const el = document.getElementById('sheetPriceInput'); if (el) el.value = sp; }
+      if (wp !== null) { state.solidPriceM3 = Number(wp); const el = document.getElementById('solidPriceInput'); if (el) el.value = wp; }
+      if (hm !== null) { state.hwMarkupPct = Number(hm); const el = document.getElementById('hwMarkupInput'); if (el) el.value = hm; }
     } catch (_) {}
 
     const _rmToggle = document.getElementById('roughMillingToggle');
@@ -3489,10 +3546,8 @@ ${names}
         renderAll();
       });
     });
-          showToast(`Deleted "${removed ? removed.name : 'design'}"`);
-        });
-      });
-      // --- Pro Cabinet Templates, Specs Library, Notes & Share Link ---
+
+    // --- Pro Cabinet Templates, Specs Library, Notes & Share Link ---
     const CAB_TEMPLATES = {
       base600: { name: 'Base Cabinet 600', W: 600, D: 560, H: 870, T: 18 },
       base800: { name: 'Base Cabinet 800', W: 800, D: 560, H: 870, T: 18 },
@@ -3511,39 +3566,186 @@ ${names}
         if (sel) sel.value = 'cabinet';
         renderAll();
         showToast(`Loaded ${tpl.name} (${tpl.W}×${tpl.D}×${tpl.H} mm)`);
+        const vp = document.getElementById('viewportWrap');
+        if (vp) vp.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     });
 
-    document.querySelectorAll('.spec-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.specTab;
-        document.querySelectorAll('.spec-tab-btn').forEach(b => {
-          const on = b.dataset.specTab === tab;
-          b.className = on
-            ? 'spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian'
-            : 'spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+    // Editable Materials, Finishes & Hardware Specs Catalog (localStorage persisted)
+    const SPECS_KEY = 'woodflow_specs_v1';
+    const DEFAULT_SPECS = {
+      sheets: [
+        { name: 'Baltic Birch Ply', detail: '18 mm · 1220×2440 · B/BB grade · 13-ply core', price: 92, thick: 18 },
+        { name: 'Melamine Chipboard', detail: '18 mm · 2800×2070 · E1 carcass · ABS 0.8/2 mm', price: 52, thick: 18 },
+        { name: 'MDF Lacquer Grade', detail: '18 mm · 2440×1220 · 720 kg/m³ · smooth spray', price: 46, thick: 18 },
+        { name: 'White Oak Veneer Ply', detail: '19 mm · 2440×1220 · Quarter-sawn A/B · MDF core', price: 135, thick: 19 },
+      ],
+      finishes: [
+        { name: 'Hardwax Oil (Matte)', detail: 'Zero-VOC · 10–15% sheen · 2 coats · 24h dry', price: 38, thick: 0 },
+        { name: '2K Waterborne PU', detail: 'Kitchen-grade · 20% satin · high chem/water resist', price: 64, thick: 0 },
+        { name: 'Conversion Lacquer', detail: 'Fast spray · 15–30% sheen · recoat 30 min', price: 55, thick: 0 },
+        { name: 'White Pigmented Soap', detail: 'Natural raw look · oak/ash · easy spot repair', price: 24, thick: 0 },
+      ],
+      hardware: [
+        { name: '110° Soft-Close Euro Hinge', detail: '35 mm cup · 11.5 mm depth · 32 mm plate pitch', price: 4, thick: 0 },
+        { name: 'Undermount Drawer Slide', detail: 'Full ext. · 30–40 kg load · 500 mm nominal', price: 28, thick: 0 },
+        { name: 'System 32 Shelf Pins', detail: '5 mm bore · 37 mm front setback · nickel/steel', price: 1, thick: 0 },
+        { name: 'Adjustable Plinth Legs', detail: '100–150 mm range · clip-on toe kick', price: 3, thick: 0 },
+      ],
+    };
+    let activeSpecTab = 'sheets';
+    function getSpecs() {
+      try {
+        const raw = localStorage.getItem(SPECS_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SPECS));
+        const parsed = JSON.parse(raw);
+        return {
+          sheets: Array.isArray(parsed.sheets) ? parsed.sheets : DEFAULT_SPECS.sheets,
+          finishes: Array.isArray(parsed.finishes) ? parsed.finishes : DEFAULT_SPECS.finishes,
+          hardware: Array.isArray(parsed.hardware) ? parsed.hardware : DEFAULT_SPECS.hardware,
+        };
+      } catch (_) { return JSON.parse(JSON.stringify(DEFAULT_SPECS)); }
+    }
+    function saveSpecs(obj) {
+      try { localStorage.setItem(SPECS_KEY, JSON.stringify(obj)); } catch (_) {}
+    }
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    }
+    function renderSpecPanel(tabKey, panelId) {
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      const items = getSpecs()[tabKey] || [];
+      if (!items.length) {
+        panel.innerHTML = `<div class="sm:col-span-2 rounded-xl border border-dashed border-borderline bg-obsidian px-3 py-4 text-center text-[11px] text-neutral-500">No items in ${tabKey} yet — click <span class="text-crimson font-semibold">+ Add</span> above.</div>`;
+        return;
+      }
+      panel.innerHTML = items.map((item, idx) => `
+        <div class="rounded-xl border border-borderline bg-obsidian p-3 flex flex-col justify-between gap-2 hover:border-white/30 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1 ${tabKey === 'sheets' ? 'cursor-pointer apply-spec-card' : ''}" data-spec-idx="${idx}">
+              <div class="font-semibold text-white truncate">${escHtml(item.name)}</div>
+              <div class="mt-0.5 text-[10px] text-neutral-400 leading-snug">${escHtml(item.detail)}</div>
+            </div>
+            <span class="font-mono text-[11px] font-bold text-crimson shrink-0">€${Number(item.price || 0)}</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-borderline/60 pt-1.5 text-[10px]">
+            ${tabKey === 'sheets' ? `<button type="button" data-apply-idx="${idx}" class="apply-spec-btn text-white hover:text-crimson font-medium">Use in Cost/T</button>` : `<span class="text-neutral-600">${tabKey}</span>`}
+            <div class="flex items-center gap-2">
+              <button type="button" data-edit-tab="${tabKey}" data-edit-idx="${idx}" class="edit-spec-btn text-neutral-400 hover:text-white">Edit</button>
+              <button type="button" data-del-tab="${tabKey}" data-del-idx="${idx}" class="del-spec-btn text-neutral-500 hover:text-crimson">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      panel.querySelectorAll('.apply-spec-btn, .apply-spec-card').forEach(el => {
+        el.addEventListener('click', () => {
+          const i = parseInt(el.dataset.applyIdx ?? el.dataset.specIdx, 10);
+          const item = (getSpecs().sheets || [])[i];
+          if (!item) return;
+          if (item.price) {
+            state.sheetPrice = Number(item.price);
+            const sp = document.getElementById('sheetPriceInput');
+            if (sp) sp.value = String(item.price);
+            try { localStorage.setItem('wf_sheet_price', String(item.price)); } catch (_) {}
+          }
+          if (item.thick) state.T = Number(item.thick);
+          renderAll();
+          showToast(`Applied ${item.name} (€${item.price}/sheet${item.thick ? ', ' + item.thick + ' mm' : ''})`);
         });
-        document.getElementById('specSheetsPanel').classList.toggle('hidden', tab !== 'sheets');
-        document.getElementById('specFinishesPanel').classList.toggle('hidden', tab !== 'finishes');
-        document.getElementById('specHardwarePanel').classList.toggle('hidden', tab !== 'hardware');
       });
-    });
 
-    document.querySelectorAll('.apply-spec-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const price = Number(btn.dataset.applySheet);
-        const thick = Number(btn.dataset.applyT);
-        if (price) {
-          state.sheetPrice = price;
-          const sp = document.getElementById('sheetPriceInput');
-          if (sp) sp.value = String(price);
-          try { localStorage.setItem('wf_sheet_price', String(price)); } catch (_) {}
-        }
-        if (thick) state.T = thick;
-        renderAll();
-        showToast(`Applied sheet spec (€${price}/sheet, ${thick} mm)`);
+      panel.querySelectorAll('.edit-spec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.editTab;
+          const i = parseInt(btn.dataset.editIdx, 10);
+          const all = getSpecs();
+          const cur = all[t][i];
+          if (!cur) return;
+          const name = window.prompt('Name:', cur.name);
+          if (name === null || !name.trim()) return;
+          const detail = window.prompt('Specs / notes:', cur.detail || '');
+          if (detail === null) return;
+          const priceStr = window.prompt('Price (€):', String(cur.price ?? 0));
+          if (priceStr === null) return;
+          let thick = cur.thick || 0;
+          if (t === 'sheets') {
+            const tStr = window.prompt('Thickness (mm):', String(cur.thick || 18));
+            if (tStr !== null) thick = Math.max(0, Number(tStr) || 18);
+          }
+          all[t][i] = { name: name.trim(), detail: detail.trim(), price: Math.max(0, Number(priceStr) || 0), thick };
+          saveSpecs(all);
+          renderAllSpecPanels();
+          showToast(`Updated "${name.trim()}"`);
+        });
       });
+
+      panel.querySelectorAll('.del-spec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.delTab;
+          const i = parseInt(btn.dataset.delIdx, 10);
+          const all = getSpecs();
+          const rem = all[t].splice(i, 1)[0];
+          saveSpecs(all);
+          renderAllSpecPanels();
+          showToast(`Removed "${rem ? rem.name : 'item'}"`);
+        });
+      });
+    }
+    function renderAllSpecPanels() {
+      renderSpecPanel('sheets', 'specSheetsPanel');
+      renderSpecPanel('finishes', 'specFinishesPanel');
+      renderSpecPanel('hardware', 'specHardwarePanel');
+    }
+    function switchSpecTab(tab) {
+      activeSpecTab = tab;
+      document.querySelectorAll('.spec-tab-btn').forEach(b => {
+        const on = b.dataset.specTab === tab;
+        b.className = on
+          ? 'spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian'
+          : 'spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+      });
+      [['specSheetsPanel', 'sheets'], ['specFinishesPanel', 'finishes'], ['specHardwarePanel', 'hardware']].forEach(([pid, key]) => {
+        const el = document.getElementById(pid);
+        if (!el) return;
+        const active = tab === key;
+        el.classList.toggle('hidden', !active);
+        el.classList.toggle('grid', active);
+      });
+    }
+    document.querySelectorAll('.spec-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchSpecTab(btn.dataset.specTab));
     });
+    const _addSpecBtn = document.getElementById('addSpecItemBtn');
+    if (_addSpecBtn) {
+      _addSpecBtn.addEventListener('click', () => {
+        const label = activeSpecTab === 'sheets' ? 'sheet material' : (activeSpecTab === 'finishes' ? 'finish' : 'hardware item');
+        const name = (window.prompt(`New ${label} name:`) || '').trim();
+        if (!name) return;
+        const detail = (window.prompt('Specs / dimensions / notes:', '') || '').trim();
+        const price = Math.max(0, Number(window.prompt('Price (€):', '0')) || 0);
+        let thick = 0;
+        if (activeSpecTab === 'sheets') thick = Math.max(0, Number(window.prompt('Thickness (mm):', '18')) || 18);
+        const all = getSpecs();
+        all[activeSpecTab].push({ name, detail, price, thick });
+        saveSpecs(all);
+        renderAllSpecPanels();
+        switchSpecTab(activeSpecTab);
+        showToast(`Added "${name}" to ${activeSpecTab}`);
+      });
+    }
+    const _resetSpecsBtn = document.getElementById('resetSpecsBtn');
+    if (_resetSpecsBtn) {
+      _resetSpecsBtn.addEventListener('click', () => {
+        if (!window.confirm('Restore default Sheets, Finishes & Hardware specs?')) return;
+        saveSpecs(DEFAULT_SPECS);
+        renderAllSpecPanels();
+        showToast('Specs restored to defaults');
+      });
+    }
+    renderAllSpecPanels();
+    switchSpecTab('sheets');
 
     // Project Annotations & Notes (localStorage)
     const NOTES_KEY = 'woodflow_notes_v1';
@@ -3650,8 +3852,6 @@ ${names}
       } catch (_) {}
     }
 
-    if (window.lucide) lucide.createIcons();
-    }
 
     const _saveLibBtn = document.getElementById('saveToLibraryBtn');
     if (_saveLibBtn) {
@@ -3682,7 +3882,6 @@ ${names}
     renderLibrary();
 
     if (window.lucide) lucide.createIcons();
-    });
 
     document.getElementById('resetDimsBtn').addEventListener('click', () => {
       const p = PRESETS[state.presetId];
@@ -3702,7 +3901,8 @@ ${names}
         if (mode === 'iso') { orbit.theta = 0.72; orbit.phi = 1.14; orbit.radius = 2.6; }
         if (mode === 'front') { orbit.theta = 0; orbit.phi = Math.PI / 2 - 0.05; orbit.radius = 2.7; }
         if (mode === 'side') { orbit.theta = Math.PI / 2; orbit.phi = Math.PI / 2 - 0.05; orbit.radius = 2.6; }
-        if (mode === 'top') { orbit.theta = 0; orbit.phi = 0.14; orbit.radius = 2.8; }
+        if (mode === 'top') { orbit.theta = 0; orbit.phi = 0.12; orbit.radius = 2.8; }
+        if (mode === 'bottom') { orbit.theta = 0; orbit.phi = Math.PI - 0.12; orbit.radius = 2.8; }
         updateCameraPosition();
       });
     });
