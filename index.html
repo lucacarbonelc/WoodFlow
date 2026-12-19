@@ -3745,7 +3745,14 @@ ${names}
             body: JSON.stringify({ image: state.lastPhotoDataUrl, format: 'glb' }),
           });
           if (!res.ok) {
-            showAiError(`Endpoint returned HTTP ${res.status}.`);
+            let detail = '';
+            try {
+              const errBody = await res.json();
+              detail = errBody.detail || errBody.error || '';
+            } catch (_) {
+              try { detail = (await res.text()).slice(0, 180); } catch (__) {}
+            }
+            showAiError(`HTTP ${res.status}${detail ? ': ' + detail : '.'}`);
             return;
           }
           const ct = res.headers.get('content-type') || '';
