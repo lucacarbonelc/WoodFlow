@@ -262,7 +262,7 @@
         <div id="kpiVolumeUnit" class="text-[11px] text-neutral-400">Board Feet (BF)</div>
       </div>
       <div class="rounded-xl border border-borderline bg-surface px-4 py-3">
-        <div class="text-[11px] uppercase tracking-wider text-neutral-400">Sheets Required</div>
+        <div id="kpiSheetsTitle" class="text-[11px] uppercase tracking-wider text-neutral-400">Sheets Required</div>
         <div class="mt-1 flex items-baseline gap-2">
           <span id="kpiSheets" class="font-mono text-2xl font-bold tabular-nums text-white">2</span>
           <span id="kpiWasteBadge" class="rounded bg-crimson/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-crimson tabular-nums">14% waste</span>
@@ -505,6 +505,9 @@
             <button id="goToCutListBtn" class="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-obsidian hover:bg-neutral-200 transition">
               <i data-lucide="scissors" class="h-4 w-4"></i> Jump to Cut List &amp; Map
             </button>
+            <button id="saveToLibraryBtn" type="button" class="flex w-full items-center justify-center gap-2 rounded-xl border border-crimson/50 bg-crimson/15 px-4 py-2 text-xs font-semibold text-white hover:bg-crimson transition">
+              <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i> Save Design to Library
+            </button>
             <div class="grid grid-cols-2 gap-2">
               <button id="quickExportCsvBtn" class="flex items-center justify-center gap-1.5 rounded-lg border border-borderline bg-elevated px-3 py-2 text-xs font-medium text-white hover:border-white transition">
                 <i data-lucide="file-spreadsheet" class="h-3.5 w-3.5 text-crimson"></i> Export CSV
@@ -513,6 +516,23 @@
                 <i data-lucide="download" class="h-3.5 w-3.5 text-crimson"></i> SketchUp .RB
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Saved Designs Library -->
+      <div id="myLibrarySection" class="rounded-2xl border border-borderline bg-surface p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="library" class="h-4 w-4 text-crimson"></i>
+            <h3 class="text-sm font-semibold">My Saved Designs Library</h3>
+            <span id="libraryCountBadge" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">0</span>
+          </div>
+          <span class="text-[11px] text-neutral-400">Stored locally on this device</span>
+        </div>
+        <div id="myLibraryGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="rounded-xl border border-dashed border-borderline bg-obsidian px-4 py-5 text-center text-xs text-neutral-500 sm:col-span-2 lg:col-span-3">
+            No saved designs yet. Import a photo/drawing or customize a piece, then click <span class="text-white font-semibold">Save Design to Library</span>.
           </div>
         </div>
       </div>
@@ -564,9 +584,10 @@
             <span id="fullCutModeBadge" class="rounded bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-crimson uppercase">Exact Design</span>
           </div>
           <div id="importedCutTemplateWrap" class="hidden flex items-center gap-2">
-            <span class="text-[11px] text-crimson font-semibold">Match template:</span>
+            <span class="text-[11px] text-crimson font-semibold">Cut list source:</span>
             <select id="importedCutTemplateSelect" class="rounded-lg border border-crimson/40 bg-obsidian px-2.5 py-1 text-[11px] text-white outline-none focus:border-crimson">
-              <option value="diningTable">Dining / Work Table</option>
+              <option value="actual">Actual Design (No Preset)</option>
+              <option value="diningTable">Match: Dining / Work Table</option>
               <option value="credenza">Credenza / Sideboard</option>
               <option value="cabinet">Compact Cabinet</option>
               <option value="stool">Saddle Bar Stool</option>
@@ -1287,7 +1308,8 @@
       imported3DObject: null,
       imported3DMeshStats: null,
       imported3DName: '',
-      importedCutListTemplate: 'diningTable',
+      importedCutListTemplate: 'actual',
+      extractedParts: [],
       importedUseWood: true,
       bridgeSourceFmt: 'studio',
       bridgeTargetFmt: 'rb',
@@ -1382,14 +1404,17 @@
     // =========================================================================
     function generateParts() {
       const { W, D, H, T } = state;
-      const presetId = state.presetId === 'imported3D' ? (state.importedCutListTemplate || 'diningTable') : state.presetId;
+      const useActualImported = state.presetId === 'imported3D' && (!state.importedCutListTemplate || state.importedCutListTemplate === 'actual');
+      const presetId = state.presetId === 'imported3D' ? (useActualImported ? '__actual__' : state.importedCutListTemplate) : state.presetId;
       const parts = [];
       let idx = 1;
       const add = (name, qty, L, width, thick, role, grain, boxFn) => {
         const lower = name.toLowerCase();
         const defaultSolid = lower.includes('leg') || lower.includes('rail') || lower.includes('stretcher') ||
           lower.includes('plank') || lower.includes('apron') || lower.includes('cleat') ||
-          lower.includes('jaw') || lower.includes('brace') || lower.includes('benchtop');
+          lower.includes('jaw') || lower.includes('brace') || lower.includes('benchtop') ||
+          lower.includes('seat') || lower.includes('slab') || lower.includes('post') ||
+          ((lower.includes('top') || lower.includes('blank')) && thick >= 25);
         const pid = 'P-' + String(idx++).padStart(2, '0');
         let stockType = defaultSolid ? 'solid' : 'sheet';
         if (state.stockMode === 'sheet') stockType = 'sheet';
@@ -1408,7 +1433,15 @@
         });
       };
 
-      if (presetId === 'credenza') {
+      if (presetId === '__actual__') {
+        if (state.extractedParts && state.extractedParts.length > 0) {
+          state.extractedParts.forEach(ep => {
+            add(ep.name || 'Imported Part', ep.qty || 1, ep.L || W, ep.W || D, ep.T || T, ep.role || 'primary', ep.grain || 'Length');
+          });
+        } else if (state.customParts.length === 0) {
+          add('Measured Outer Envelope (Add real parts below)', 1, W, D, Math.max(19, T), 'primary', 'Length');
+        }
+      } else if (presetId === 'credenza') {
         const legH = Math.round(H * 0.24);
         const bodyH = H - legH;
         const innerW = W - 2 * T;
@@ -2852,21 +2885,28 @@ ${names}
       const density = WOODS[state.primaryWood].densityKgM3;
       const weightKg = totalVolM3 * density;
       const weightLbs = weightKg * 2.20462;
-      const totalSheetArea = nested.sheets.length * nested.sheetW * nested.sheetH;
-      const totalUsedArea = nested.sheets.reduce((acc, s) => acc + s.usedArea, 0);
-      const wastePct = Math.max(0, Math.min(99, Math.round((1 - totalUsedArea / totalSheetArea) * 100)));
+      const sheetCount = parts.some(p => p.stockType === 'sheet') ? nestedSheets.sheets.length : 0;
+      const boardCount = parts.some(p => p.stockType === 'solid') ? nestedBoards.sheets.length : 0;
+      const activeNestForStats = sheetCount > 0 ? nestedSheets : (boardCount > 0 ? nestedBoards : nested);
+      const totalStockArea = Math.max(1, activeNestForStats.sheets.length * activeNestForStats.sheetW * activeNestForStats.sheetH);
+      const totalUsedArea = activeNestForStats.sheets.reduce((acc, s) => acc + s.usedArea, 0);
+      const wastePct = Math.max(0, Math.min(99, Math.round((1 - totalUsedArea / totalStockArea) * 100)));
 
-      document.getElementById('kpiModelName').textContent = PRESETS[state.presetId].name;
+      document.getElementById('kpiModelName').textContent = (state.presetId === 'imported3D' && state.imported3DName) ? state.imported3DName : PRESETS[state.presetId].name;
       document.getElementById('kpiOuterDims').textContent = `${fmtDim(state.W)} × ${fmtDim(state.D)} × ${fmtDim(state.H)}`;
       document.getElementById('kpiParts').textContent = totalParts;
       document.getElementById('kpiModeLabel').textContent = state.mode === 'exact' ? 'Exact Design' : 'Standard Stock';
       document.getElementById('kpiVolume').textContent = state.unit === 'metric' ? totalVolM3.toFixed(3) : boardFeet.toFixed(1);
       document.getElementById('kpiVolumeUnit').textContent = state.unit === 'metric' ? 'Cubic Meters (m³)' : 'Board Feet (BF)';
-      const sheetCount = parts.some(p => p.stockType === 'sheet') ? nestedSheets.sheets.length : 0;
-      const boardCount = parts.some(p => p.stockType === 'solid') ? nestedBoards.sheets.length : 0;
+      const stTitle = document.getElementById('kpiSheetsTitle');
+      if (stTitle) stTitle.textContent = sheetCount > 0 ? 'Sheets Required' : 'Boards Required';
       document.getElementById('kpiSheets').textContent = sheetCount > 0 ? sheetCount : boardCount;
       document.getElementById('kpiWasteBadge').textContent = `${wastePct}% waste`;
-      document.getElementById('kpiSheetSize').textContent = `${sheetCount} ply sheet${sheetCount===1?'':'s'} · ${boardCount} solid board${boardCount===1?'':'s'}`;
+      document.getElementById('kpiSheetSize').textContent = sheetCount === 0
+        ? `${boardCount} solid board${boardCount===1?'':'s'} (0 ply sheets)`
+        : boardCount === 0
+          ? `${sheetCount} ply sheet${sheetCount===1?'':'s'} (0 solid boards)`
+          : `${sheetCount} ply sheet${sheetCount===1?'':'s'} · ${boardCount} solid board${boardCount===1?'':'s'}`;
       document.getElementById('kpiWeight').textContent = state.unit === 'metric' ? `${Math.round(weightKg)} kg` : `${Math.round(weightLbs)} lb`;
       document.getElementById('kpiWoodLabel').textContent = WOODS[state.primaryWood].name;
 
@@ -2893,7 +2933,7 @@ ${names}
       const tplWrap = document.getElementById('importedCutTemplateWrap');
       const tplSel = document.getElementById('importedCutTemplateSelect');
       if (tplWrap) tplWrap.classList.toggle('hidden', state.presetId !== 'imported3D');
-      if (tplSel) tplSel.value = state.importedCutListTemplate || 'diningTable';
+      if (tplSel) tplSel.value = state.importedCutListTemplate || 'actual';
 
       // Full Cut List table with search & filter
       const q = (document.getElementById('cutSearchInput').value || '').toLowerCase();
@@ -3087,6 +3127,101 @@ ${names}
         showToast('Extra angles cleared');
       });
     }
+
+    // Dedicated Saved Designs Library (localStorage)
+    const LIB_KEY = 'woodflow_library_v1';
+    function getSavedLibrary() {
+      try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch (_) { return []; }
+    }
+    function saveLibraryList(list) {
+      try { localStorage.setItem(LIB_KEY, JSON.stringify(list)); } catch (_) { showToast('Storage full — delete an older design first'); }
+    }
+    function renderLibrary() {
+      const grid = document.getElementById('myLibraryGrid');
+      const badge = document.getElementById('libraryCountBadge');
+      if (!grid) return;
+      const list = getSavedLibrary();
+      if (badge) badge.textContent = String(list.length);
+      if (!list.length) {
+        grid.innerHTML = `<div class="rounded-xl border border-dashed border-borderline bg-obsidian px-4 py-5 text-center text-xs text-neutral-500 sm:col-span-2 lg:col-span-3">No saved designs yet. Import a photo/drawing or customize a piece, then click <span class="text-white font-semibold">Save Design to Library</span>.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map((item, idx) => `
+        <div class="flex flex-col justify-between gap-2 rounded-xl border border-borderline bg-obsidian p-3">
+          <div class="flex items-start gap-2.5">
+            ${item.thumb ? `<img src="${item.thumb}" alt="" class="h-12 w-12 rounded-lg object-cover border border-white/10 shrink-0" />` : `<div class="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-surface text-crimson shrink-0"><i data-lucide="box" class="h-5 w-5"></i></div>`}
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-xs font-semibold text-white">${item.name}</div>
+              <div class="font-mono text-[10px] text-neutral-400">${item.W} × ${item.D} × ${item.H} mm</div>
+              <div class="mt-0.5 text-[10px] text-neutral-500">${item.primaryWood} · ${item.customParts?.length || 0} custom part${(item.customParts?.length||0)===1?'':'s'}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 pt-1">
+            <button type="button" data-lib-load="${idx}" class="lib-load-btn flex-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">Load</button>
+            <button type="button" data-lib-del="${idx}" class="lib-del-btn rounded-lg border border-borderline px-2.5 py-1 text-[11px] text-neutral-400 hover:border-crimson hover:text-crimson transition">Delete</button>
+          </div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.lib-load-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = getSavedLibrary()[parseInt(btn.dataset.libLoad, 10)];
+          if (!item) return;
+          state.presetId = item.presetId === 'imported3D' ? 'photoMesh' : item.presetId;
+          state.W = item.W; state.D = item.D; state.H = item.H; state.T = item.T;
+          state.kerf = item.kerf || state.kerf;
+          state.primaryWood = item.primaryWood || state.primaryWood;
+          state.accentWood = item.accentWood || state.accentWood;
+          state.importedCutListTemplate = item.importedCutListTemplate || 'actual';
+          state.customParts = Array.isArray(item.customParts) ? item.customParts : [];
+          state.extractedParts = Array.isArray(item.extractedParts) ? item.extractedParts : [];
+          state.partStockOverrides = item.partStockOverrides || {};
+          if (item.thumb) {
+            state.lastPhotoDataUrl = item.thumb;
+          }
+          renderAll();
+          showToast(`Loaded "${item.name}" from Library`);
+        });
+      });
+      grid.querySelectorAll('.lib-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const list2 = getSavedLibrary();
+          const idx = parseInt(btn.dataset.libDel, 10);
+          const removed = list2.splice(idx, 1)[0];
+          saveLibraryList(list2);
+          renderLibrary();
+          showToast(`Deleted "${removed ? removed.name : 'design'}"`);
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const _saveLibBtn = document.getElementById('saveToLibraryBtn');
+    if (_saveLibBtn) {
+      _saveLibBtn.addEventListener('click', () => {
+        const defaultName = state.imported3DName || state.sourceName || (PRESETS[state.presetId] && PRESETS[state.presetId].name) || 'Custom Design';
+        const name = (window.prompt('Name this design for your Library:', defaultName) || '').trim();
+        if (!name) return;
+        const list = getSavedLibrary();
+        list.unshift({
+          id: Date.now().toString(36),
+          name,
+          presetId: state.presetId,
+          W: state.W, D: state.D, H: state.H, T: state.T, kerf: state.kerf,
+          primaryWood: state.primaryWood,
+          accentWood: state.accentWood,
+          importedCutListTemplate: state.importedCutListTemplate || 'actual',
+          customParts: state.customParts || [],
+          extractedParts: state.extractedParts || [],
+          partStockOverrides: state.partStockOverrides || {},
+          thumb: (state.lastPhotoDataUrl && state.lastPhotoDataUrl.length < 180000) ? state.lastPhotoDataUrl : '',
+          savedAt: new Date().toISOString(),
+        });
+        saveLibraryList(list.slice(0, 20));
+        renderLibrary();
+        showToast(`Saved "${name}" to Library`);
+      });
+    }
+    renderLibrary();
 
     if (window.lucide) lucide.createIcons();
     });
