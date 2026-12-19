@@ -3009,6 +3009,105 @@
       });
     }
 
+    function generateSketchUpRuby(parts) {
+      const name = (PRESETS[state.presetId]?.name || state.presetId).replace(/'/g, "");
+      const lines = [
+        `# WoodFlow SketchUp Ruby Script — ${name}`,
+        `# Generated in Metric (mm). Paste into Window -> Ruby Console or Extensions -> Install.`,
+        `model = Sketchup.active_model`,
+        `ents = model.active_entities`,
+        `model.start_operation('WoodFlow ${name}', true)`,
+        `x_cursor = 0.0`,
+      ];
+      parts.forEach((p, idx) => {
+        const qty = Math.max(1, p.qty || 1);
+        const label = String(p.name || ('Part_' + (idx + 1))).replace(/'/g, "");
+        for (let q = 0; q < qty; q++) {
+          lines.push(
+            `grp = ents.add_group`,
+            `grp.name = '${label}${qty > 1 ? ' #' + (q + 1) : ''}'`,
+            `face = grp.entities.add_face([x_cursor.mm, 0, 0], [(x_cursor + ${(p.L || 100).toFixed(1)}).mm, 0, 0], [(x_cursor + ${(p.L || 100).toFixed(1)}).mm, ${(p.W || 100).toFixed(1)}.mm, 0], [x_cursor.mm, ${(p.W || 100).toFixed(1)}.mm, 0])`,
+            `face.pushpull(${(p.T || 18).toFixed(1)}.mm)`,
+            `x_cursor += ${((p.L || 100) + 40).toFixed(1)}`
+          );
+        }
+      });
+      lines.push(`model.commit_operation`);
+      return lines.join('\n');
+    }
+
+    function generateAutoCadDXF(parts) {
+      const out = ['0','SECTION','2','ENTITIES'];
+      let x = 0;
+      parts.forEach((p) => {
+        const qty = Math.max(1, p.qty || 1);
+        const L = +(p.L || 100).toFixed(2);
+        const W = +(p.W || 100).toFixed(2);
+        for (let q = 0; q < qty; q++) {
+          const pts = [[x,0],[x+L,0],[x+L,W],[x,W],[x,0]];
+          for (let i = 0; i < 4; i++) {
+            out.push('0','LINE','8','CUT_PARTS',
+              '10',String(pts[i][0]),'20',String(pts[i][1]),'30','0',
+              '11',String(pts[i+1][0]),'21',String(pts[i+1][1]),'31','0');
+          }
+          x += L + 25;
+        }
+      });
+      out.push('0','ENDSEC','0','EOF');
+      return out.join('\n');
+    }
+
+    function generateColladaDAE(parts) {
+      const geos = [], nodes = [];
+      let x = 0;
+      parts.forEach((p, idx) => {
+        const L = ((p.L || 100) / 1000).toFixed(4);
+        const W = ((p.W || 100) / 1000).toFixed(4);
+        const T = ((p.T || 18) / 1000).toFixed(4);
+        const id = `part_${idx}`;
+        const pos = `0 0 0 ${L} 0 0 ${L} ${W} 0 0 ${W} 0 0 0 ${T} ${L} 0 ${T} ${L} ${W} ${T} 0 ${W} ${T}`;
+        geos.push(
+          `    <geometry id="${id}" name="${(p.name || id).replace(/["&<>]/g,'')}">`,
+          `      <mesh><source id="${id}_p"><float_array id="${id}_pa" count="24">${pos}</float_array></source>`,
+          `      <triangles count="12"><p>0 2 1 0 3 2 4 5 6 4 6 7 0 1 5 0 5 4 2 3 7 2 7 6 1 2 6 1 6 5 3 0 4 3 4 7</p></triangles></mesh>`,
+          `    </geometry>`
+        );
+        nodes.push(`      <node id="n_${idx}"><translate>${(x/1000).toFixed(4)} 0 0</translate><instance_geometry url="#${id}"/></node>`);
+        x += (p.L || 100) + 40;
+      });
+      return [
+        `<?xml version="1.0" encoding="utf-8"?>`,
+        `<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">`,
+        `  <asset><unit name="meter" meter="1.0"/><up_axis>Z_UP</up_axis></asset>`,
+        `  <library_geometries>`, ...geos, `  </library_geometries>`,
+        `  <library_visual_scenes><visual_scene id="Scene">`, ...nodes, `  </visual_scene></library_visual_scenes>`,
+        `  <scene><instance_visual_scene url="#Scene"/></scene>`,
+        `</COLLADA>`
+      ].join('\n');
+    }
+
+    function generateOBJ(parts) {
+      const lines = [`# WoodFlow OBJ Export — ${PRESETS[state.presetId]?.name || state.presetId}`];
+      let vOff = 1, x = 0;
+      parts.forEach((p, idx) => {
+        const qty = Math.max(1, p.qty || 1);
+        const L = +(p.L || 100), W = +(p.W || 100), T = +(p.T || 18);
+        for (let q = 0; q < qty; q++) {
+          lines.push(`o ${String(p.name || 'Part').replace(/\s+/g,'_')}_${idx}_${q+1}`);
+          const verts = [
+            [x,0,0],[x+L,0,0],[x+L,W,0],[x,W,0],
+            [x,0,T],[x+L,0,T],[x+L,W,T],[x,W,T]
+          ];
+          verts.forEach(v => lines.push(`v ${v[0].toFixed(2)} ${v[1].toFixed(2)} ${v[2].toFixed(2)}`));
+          const faces = [[1,3,2],[1,4,3],[5,6,7],[5,7,8],[1,2,6],[1,6,5],[3,4,8],[3,8,7],[2,3,7],[2,7,6],[4,1,5],[4,5,8]];
+          faces.forEach(f => lines.push(`f ${f[0]+vOff-1} ${f[1]+vOff-1} ${f[2]+vOff-1}`));
+          vOff += 8;
+          x += L + 40;
+        }
+      });
+      return lines.join('\n');
+    }
+
     function generateCNC_SVG(parts) {
       let x = 20, y = 20, maxH = 0;
       const scale = 0.25;
@@ -3979,6 +4078,22 @@
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     document.getElementById('importSkpQuickBtn').addEventListener('click', () => switchTab('transform'));
+    function downloadTextFile(filename, content, mime = 'text/plain') {
+      const blob = new Blob([content], { type: mime + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${filename}`);
+    }
+    function exportCsv() {
+      const parts = generateParts();
+      downloadTextFile(`woodflow-${state.presetId}-cutlist.csv`, generateCSVText(parts), 'text/csv');
+    }
     document.getElementById('quickExportCsvBtn').addEventListener('click', exportCsv);
     document.getElementById('quickExportSkpBtn').addEventListener('click', () => downloadTextFile(`woodflow-${state.presetId}.rb`, generateSketchUpRuby(generateParts())));
 
