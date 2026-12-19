@@ -302,7 +302,10 @@
               <label for="presetSelect" class="sr-only">SketchUp Design Preset</label>
               <select id="presetSelect" class="rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-medium text-white outline-none focus:border-crimson">
                 <option value="credenza">Mid-Century Credenza (.skp)</option>
+                <option value="stool">Saddle Bar Stool (.skp)</option>
                 <option value="diningTable">White Oak Dining Table (.skp)</option>
+                <option value="bench">Solid Wood Bench (.skp)</option>
+                <option value="cabinet">Compact Cabinet / Nightstand (.skp)</option>
                 <option value="workbench">Shop Workbench (.skp)</option>
                 <option value="wallShelf">Floating Shelving Unit (.skp)</option>
               </select>
@@ -414,7 +417,7 @@
                   <label for="sliderW" class="text-xs text-neutral-300">Overall Width</label>
                   <span id="valW" class="font-mono text-sm font-semibold text-white tabular-nums">1524 mm</span>
                 </div>
-                <input id="sliderW" type="range" class="kv-slider" min="600" max="2400" step="10" value="1524" />
+                <input id="sliderW" type="range" class="kv-slider" min="300" max="2400" step="10" value="1524" />
               </div>
 
               <!-- Depth -->
@@ -680,6 +683,16 @@
             <div class="mt-4">
               <div class="mb-2 text-[11px] uppercase tracking-wider text-neutral-400">Or load a sample source</div>
               <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                <button data-source="stoolPhoto" class="sample-src-btn flex items-center justify-between rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-left hover:border-crimson transition">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="camera" class="h-4 w-4 text-crimson"></i>
+                    <div>
+                      <div class="text-xs font-semibold">Bar Stool Photo Sample</div>
+                      <div class="text-[10px] text-neutral-400">Curved saddle seat + splayed legs</div>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="h-4 w-4 text-neutral-500"></i>
+                </button>
                 <button data-source="sketch" class="sample-src-btn flex items-center justify-between rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-left hover:border-crimson transition">
                   <div class="flex items-center gap-2.5">
                     <i data-lucide="pen-tool" class="h-4 w-4 text-crimson"></i>
@@ -714,9 +727,78 @@
             </div>
           </div>
 
-          <!-- Conversion Settings -->
+          <!-- Conversion Settings (review & edit BEFORE transforming) -->
           <div class="rounded-2xl border border-borderline bg-surface p-5 space-y-3">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Extrusion & Cleanup Settings</h3>
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Extrusion &amp; Cleanup Settings</h3>
+              <span class="rounded bg-white/10 px-2 py-0.5 text-[10px] text-neutral-300">Edit before 3D</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label class="block text-[11px] text-neutral-400 mb-1">Furniture Archetype</label>
+                <select id="srcArchetypeSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white outline-none focus:border-crimson">
+                  <option value="stool">Saddle Bar Stool</option>
+                  <option value="credenza">Credenza / Sideboard</option>
+                  <option value="diningTable">Dining Table</option>
+                  <option value="bench">Solid Wood Bench</option>
+                  <option value="cabinet">Compact Cabinet</option>
+                  <option value="workbench">Shop Workbench</option>
+                  <option value="wallShelf">Shelving Unit</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-neutral-400 mb-1">Matched Wood</label>
+                <select id="srcWoodSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white outline-none focus:border-crimson">
+                  <option value="cherry">Black Cherry</option>
+                  <option value="whiteOak">White Oak</option>
+                  <option value="walnut">American Walnut</option>
+                  <option value="maple">Hard Maple</option>
+                  <option value="birchPly">Baltic Birch Ply</option>
+                  <option value="ebonizedAsh">Ebonized Ash</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-neutral-400 mb-1">Width (mm)</label>
+                <input id="srcWInput" type="number" min="200" max="2400" step="10" value="460" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-neutral-400 mb-1">Depth (mm)</label>
+                <input id="srcDInput" type="number" min="180" max="1200" step="10" value="330" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-neutral-400 mb-1">Height (mm)</label>
+                <input id="srcHInput" type="number" min="250" max="2100" step="10" value="660" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" />
+              </div>
+            </div>
+
+            <div id="srcDetailOptions" class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-neutral-400 mb-1">Top / Seat</label>
+                <select id="srcSeatProfile" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                  <option value="saddle" selected>Saddle Curved</option>
+                  <option value="flat">Flat Slab</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-neutral-400 mb-1">Leg Style</label>
+                <select id="srcLegStyle" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                  <option value="splayed" selected>Splayed</option>
+                  <option value="straight">Straight</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-neutral-400 mb-1">Stretchers</label>
+                <select id="srcStretcherLayout" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                  <option value="perimeter" selected>4-Rail Box</option>
+                  <option value="hframe">H-Frame</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+            </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] text-neutral-400 mb-1">Input Scale Unit</label>
@@ -745,10 +827,9 @@
               Wrap each panel as a SketchUp Component
             </label>
 
-            <label class="flex items-center gap-2 text-xs text-white font-medium cursor-pointer pt-1">
-              <input id="srcAutoOpenStudio" type="checkbox" checked class="accent-crimson" />
-              Instantly open transformed 3D design in Studio (no save/import)
-            </label>
+            <div class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-[11px] text-neutral-400 leading-snug">
+              Verify the archetype, wood, and mm dimensions above, then click <span class="text-white font-medium">Transform &amp; Visualize in 3D Studio</span>.
+            </div>
             <button id="runTransformBtn" class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2.5 text-sm font-semibold text-white hover:bg-crimson-hover transition">
               <i data-lucide="wand-2" class="h-4 w-4"></i> Transform &amp; Visualize in 3D Studio
             </button>
@@ -1122,6 +1203,27 @@
         primaryWood: 'cherry',
         accentWood: 'whiteOak',
       },
+      stool: {
+        id: 'stool',
+        name: 'Saddle Bar Stool',
+        W: 460, D: 330, H: 660, T: 40,
+        primaryWood: 'cherry',
+        accentWood: 'cherry',
+      },
+      bench: {
+        id: 'bench',
+        name: 'Solid Wood Bench',
+        W: 1350, D: 380, H: 460, T: 38,
+        primaryWood: 'whiteOak',
+        accentWood: 'whiteOak',
+      },
+      cabinet: {
+        id: 'cabinet',
+        name: 'Compact Cabinet',
+        W: 600, D: 420, H: 720, T: 19,
+        primaryWood: 'walnut',
+        accentWood: 'ebonizedAsh',
+      },
     };
 
     const STD_THICKNESS_MM = [12, 15, 18, 19, 22, 25, 32, 38, 44, 50];
@@ -1146,8 +1248,11 @@
       accentWood: 'ebonizedAsh',
       woodTarget: 'primary',
       exploded: false,
-      jointType: 'dowels',    // 'dowels' | 'mortise' | 'dovetail' | 'box' | 'dado' | 'domino'
-      autoOpenStudio: true,
+      jointType: 'mortise',   // 'dowels' | 'mortise' | 'dovetail' | 'box' | 'dado' | 'domino'
+      seatProfile: 'saddle',  // 'saddle' | 'flat'
+      legStyle: 'splayed',    // 'splayed' | 'straight'
+      stretcherLayout: 'perimeter', // 'perimeter' | 'hframe' | 'none'
+      autoOpenStudio: false,  // Wait for user to review settings & click Transform
       wireframe: false,
       stockMode: 'mixed',      // 'mixed' | 'sheet' | 'solid'
       partStockOverrides: {},  // { [partId]: 'sheet' | 'solid' }
@@ -1303,6 +1408,144 @@
         add('Long Stretcher', 4, frameW - 2 * legS, 95, 38, 'accent', 'Length');
         add('Short Stretcher', 4, frameD - 2 * legS, 95, 38, 'accent', 'Length');
         add('Lower Storage Shelf', 1, frameW - 20, frameD - 20, 19, 'accent', 'Length');
+      } else if (presetId === 'stool') {
+        const seatT = Math.max(30, T);
+        const legS = Math.max(36, Math.round(Math.min(W, D) * 0.11));
+        const legH = H - seatT;
+        const footW = Math.round(W * 0.72);
+        const footD = Math.round(D * 0.68);
+        add(state.seatProfile === 'saddle' ? 'Curved Saddle Seat Blank' : 'Flat Seat Slab', 1, W, D, seatT, 'primary', 'Length');
+        add(state.legStyle === 'splayed' ? 'Splayed Leg (Through-Tenon)' : 'Straight Leg Post', 4, legH + seatT * 0.9, legS, legS, 'accent', 'Length');
+        if (state.stretcherLayout !== 'none') {
+          add('Long Footrest Stretcher', 2, footW - legS, 32, 22, 'accent', 'Length');
+          if (state.stretcherLayout === 'perimeter') {
+            add('Short Side Stretcher', 2, footD - legS, 32, 22, 'accent', 'Length');
+          } else {
+            add('Center H-Stretcher', 1, footD - legS, 38, 22, 'accent', 'Length');
+          }
+        }
+      } else if (presetId === 'bench') {
+        const legS = Math.max(48, Math.round(T * 1.4));
+        const apronH = Math.round(Math.min(90, H * 0.18));
+        add('Bench Seat Plank', 2, W, (D - 4) / 2, T, 'primary', 'Length');
+        add('Bench Leg Post', 4, H - T, legS, legS, 'accent', 'Length');
+        add('Long Stretcher Rail', 2, W - 180, apronH, 24, 'accent', 'Length');
+        add('End Apron Rail', 2, D - 120, apronH, 24, 'accent', 'Length');
+      } else if (presetId === 'cabinet') {
+        const legH = Math.round(H * 0.18);
+        const bodyH = H - legH;
+        const innerW = W - 2 * T;
+        add('Cabinet Top', 1, W, D, T, 'primary', 'Length');
+        add('Cabinet Bottom', 1, W, D, T, 'primary', 'Length');
+        add('Cabinet Side', 2, bodyH - 2 * T, D, T, 'primary', 'Length');
+        add('Adjustable Shelf', 1, innerW - 2, D - 24, Math.max(16, T - 2), 'primary', 'Length');
+        add('Front Door Panel', 1, bodyH - 2 * T - 4, innerW - 4, Math.max(16, T - 2), 'primary', 'Width');
+        add('Back Panel', 1, innerW + 10, bodyH - 2 * T + 10, 6, 'accent', 'Length');
+        add('Cabinet Leg', 4, legH, 38, 38, 'accent', 'Length');
+      } else if (state.presetId === 'stool') {
+        const seatT = Math.max(0.032, T);
+        const legS = Math.max(0.034, Math.min(W, D) * 0.11);
+        const legH = H - seatT;
+        const isSplayed = state.legStyle === 'splayed';
+        const splayX = isSplayed ? 0.055 : 0;
+        const splayZ = isSplayed ? 0.045 : 0;
+
+        // Curved concave saddle seat geometry (or flat slab)
+        if (state.seatProfile === 'saddle') {
+          const shape = new THREE.Shape();
+          const hw = W / 2;
+          const sag = Math.min(0.032, seatT * 0.65);
+          shape.moveTo(-hw, 0);
+          shape.lineTo(hw, 0);
+          shape.lineTo(hw, seatT + sag * 0.55);
+          shape.quadraticCurveTo(0, seatT - sag * 1.15, -hw, seatT + sag * 0.55);
+          shape.closePath();
+
+          const seatGeo = new THREE.ExtrudeGeometry(shape, { depth: D, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 });
+          seatGeo.translate(0, 0, -D / 2);
+          const seatMesh = new THREE.Mesh(seatGeo, matPrimary);
+          seatMesh.position.set(0, legH + exp * 0.9, 0);
+          seatMesh.castShadow = true;
+          seatMesh.receiveShadow = true;
+          seatMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(seatGeo), edgeMat));
+          modelGroup.add(seatMesh);
+        } else {
+          addBox(W, seatT, D, 0, legH + seatT / 2 + exp * 0.9, 0, 'primary');
+        }
+
+        // Visible dark walnut through-tenon wedges on top of the saddle seat
+        const tenonMat = new THREE.MeshStandardMaterial({ color: 0x3B2314, roughness: 0.7 });
+        const tx = W * 0.31;
+        const tz = D * 0.28;
+        [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]].forEach(([px, pz]) => {
+          const tg = new THREE.BoxGeometry(legS * 0.92, 0.012, legS * 0.45);
+          const tm = new THREE.Mesh(tg, tenonMat);
+          tm.position.set(px, legH + seatT + (state.seatProfile === 'saddle' ? 0.006 : 0.002) + exp * 0.9, pz);
+          modelGroup.add(tm);
+        });
+
+        // 4 Legs (splayed or straight)
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+          const legGeo = new THREE.BoxGeometry(legS, legH + seatT * 0.25, legS);
+          const legMesh = new THREE.Mesh(legGeo, matAccent);
+          legMesh.position.set(
+            sx * (tx + splayX * 0.5 + exp * 0.35),
+            legH / 2,
+            sz * (tz + splayZ * 0.5 + exp * 0.35)
+          );
+          if (isSplayed) {
+            legMesh.rotation.z = sx * 0.095;
+            legMesh.rotation.x = -sz * 0.085;
+          }
+          legMesh.castShadow = true;
+          legMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), edgeMat));
+          modelGroup.add(legMesh);
+        });
+
+        // Footrest stretchers
+        if (state.stretcherLayout !== 'none') {
+          const lowY = H * 0.24;
+          const highY = H * 0.32;
+          const railW = (tx + splayX * 0.65) * 2;
+          const railD = (tz + splayZ * 0.65) * 2;
+          // Front & Back stretchers
+          addBox(railW, 0.028, 0.022, 0, lowY - exp * 0.2, tz + splayZ * 0.65 + exp * 0.35, 'accent');
+          addBox(railW, 0.028, 0.022, 0, lowY - exp * 0.2, -(tz + splayZ * 0.65 + exp * 0.35), 'accent');
+          if (state.stretcherLayout === 'perimeter') {
+            addBox(0.022, 0.028, railD, -(tx + splayX * 0.6 + exp * 0.35), highY - exp * 0.2, 0, 'accent');
+            addBox(0.022, 0.028, railD, (tx + splayX * 0.6 + exp * 0.35), highY - exp * 0.2, 0, 'accent');
+          } else {
+            addBox(0.026, 0.032, railD, 0, lowY - exp * 0.2, 0, 'accent');
+          }
+        }
+      } else if (state.presetId === 'bench') {
+        const legS = Math.max(0.048, T * 1.4);
+        const pw = (D - 0.006) / 2;
+        addBox(W, T, pw, 0, H - T / 2 + exp, -pw / 2 - 0.002, 'primary');
+        addBox(W, T, pw, 0, H - T / 2 + exp, pw / 2 + 0.002, 'primary');
+        const lx = W / 2 - 0.09, lz = D / 2 - 0.06;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+          addBox(legS, H - T, legS, px, (H - T) / 2, pz, 'accent');
+        });
+        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, -lz, 'accent');
+        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, lz, 'accent');
+        addBox(0.024, 0.075, D - 0.12, -lx, H - T - 0.04, 0, 'accent');
+        addBox(0.024, 0.075, D - 0.12, lx, H - T - 0.04, 0, 'accent');
+      } else if (state.presetId === 'cabinet') {
+        const legH = H * 0.18;
+        const bodyH = H - legH;
+        const legS = 0.038;
+        addBox(W, T, D, 0, legH + bodyH - T / 2 + exp, 0, 'primary');
+        addBox(W, T, D, 0, legH + T / 2, 0, 'primary');
+        addBox(T, bodyH - 2 * T, D, -W / 2 + T / 2 - exp * 0.8, legH + bodyH / 2, 0, 'primary');
+        addBox(T, bodyH - 2 * T, D, W / 2 - T / 2 + exp * 0.8, legH + bodyH / 2, 0, 'primary');
+        addBox(W - 2 * T, Math.max(0.015, T - 0.002), D - 0.03, 0, legH + bodyH * 0.5, -0.005, 'primary');
+        addBox(W - 2 * T - 0.004, bodyH - 2 * T - 0.004, Math.max(0.015, T - 0.002), 0, legH + bodyH / 2, D / 2 - T * 0.6 + exp, 'primary');
+        addBox(W - 0.01, bodyH - 0.01, 0.006, 0, legH + bodyH / 2, -D / 2 + 0.005 - exp, 'accent');
+        const lx = W / 2 - 0.06, lz = D / 2 - 0.06;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+          addBox(legS, legH, legS, px, legH / 2 - exp * 0.4, pz, 'accent');
+        });
       } else {
         const innerW = W - 2 * T;
         const shelfCount = Math.max(3, Math.round(H / 340));
@@ -2093,6 +2336,20 @@ ${names}
       }
 
       const cx = cssW / 2, cy = cssH / 2 + 8;
+      if (state.sourceType === 'image' && state.lastPhotoImg && !customImage) {
+        customImage = state.lastPhotoImg;
+        const sc = Math.min((cssW - 40) / customImage.width, (cssH - 40) / customImage.height);
+        const w = customImage.width * sc, h = customImage.height * sc;
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(customImage, (cssW - w) / 2, (cssH - h) / 2, w, h);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#E11D2E';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect((cssW - w) / 2 + 8, (cssH - h) / 2 + 8, w - 16, h - 16);
+        ctx.setLineDash([]);
+        return;
+      }
       ctx.strokeStyle = state.sourceTransformed ? '#FFFFFF' : '#A3A3A3';
       ctx.lineWidth = 2;
 
@@ -2392,7 +2649,7 @@ ${names}
 
       if (tabId === 'studio') setTimeout(resizeThree, 40);
       if (tabId === 'cutlist') renderNestingCanvas(computeNesting(generateParts()));
-      if (tabId === 'transform') renderSourcePreview();
+      if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
       if (tabId === 'bridge') renderBridge(generateParts());
     }
 
@@ -2678,28 +2935,34 @@ ${names}
         label = 'Workbench / Desk';
       }
 
-      // Apply directly to live parametric 3D Studio model
-      state.presetId = inferredPreset;
-      state.W = W; state.D = D; state.H = H; state.T = T;
-      state.primaryWood = matchedWood;
+      // If photo is portrait & warm wood tone, suggest Saddle Stool first (user can change anytime!)
+      if (aspect < 0.88) {
+        inferredPreset = 'stool';
+        W = 460; D = 330; H = 660; T = 40;
+        label = 'Saddle Bar Stool';
+      }
+
+      // Populate editable controls inside Source -> SKP — stay on THIS page so user can verify & edit!
       state.sourceType = 'image';
       state.sourceEntities = Math.round(14 + aspect * 10);
-      state.sourceTransformed = true;
+      state.sourceTransformed = false;
+      state.lastPhotoImg = img;
 
-      document.getElementById('presetSelect').value = inferredPreset;
-      document.getElementById('transformEntityCount').textContent = `Photo → ${label} (${W}×${D}×${H} mm)`;
+      document.getElementById('srcArchetypeSelect').value = inferredPreset;
+      document.getElementById('srcWoodSelect').value = matchedWood;
+      document.getElementById('srcWInput').value = W;
+      document.getElementById('srcDInput').value = D;
+      document.getElementById('srcHInput').value = H;
+      document.getElementById('srcThicknessSelect').value = String(T <= 19 ? 19 : (T <= 25 ? 25 : 38));
+
+      document.getElementById('transformEntityCount').textContent = `Ready to transform · Adjust settings below`;
       document.getElementById('photoAnalysisBar').classList.remove('hidden');
       document.getElementById('photoColorChip').style.background = `rgb(${avgR},${avgG},${avgB})`;
-      document.getElementById('photoAnalysisText').textContent = `Detected ${label} · ${W}×${D}×${H} mm · Matched wood: ${WOODS[matchedWood].name}`;
+      document.getElementById('photoAnalysisText').textContent =
+        `Tone matched: ${WOODS[matchedWood].name} · Suggested: ${label} — verify settings below, then click Transform.`;
 
       renderSourcePreview('image', img);
-      renderAll();
-      showToast(`Photo converted to 3D ${label} (${WOODS[matchedWood].short})`);
-
-      // If instant visualization is checked, jump straight into 3D Studio!
-      if (document.getElementById('srcAutoOpenStudio') && document.getElementById('srcAutoOpenStudio').checked) {
-        setTimeout(() => switchTab('studio'), 550);
-      }
+      showToast('Photo loaded — verify settings, then click Transform');
     }
 
     function handleUploadedSource(file) {
@@ -2738,6 +3001,19 @@ ${names}
         const src = btn.dataset.source;
         state.sourceType = src;
         state.sourceTransformed = false;
+        if (src === 'stoolPhoto') {
+          state.sourceName = 'Bar Stool Photo Sample';
+          state.sourceEntities = 18;
+          state.presetId = 'stool';
+          state.W = 460; state.D = 330; state.H = 660; state.T = 40;
+          state.primaryWood = 'cherry'; state.accentWood = 'cherry';
+          state.seatProfile = 'saddle'; state.legStyle = 'splayed'; state.stretcherLayout = 'perimeter';
+          syncSourcePanelFromState();
+          document.getElementById('transformSourceTitle').textContent = state.sourceName;
+          document.getElementById('transformEntityCount').textContent = 'Sample loaded — click Transform';
+          renderSourcePreview('sketch');
+          return;
+        }
         if (src === 'sketch') {
           state.sourceName = 'Hand Drawing — Elevation Sketch';
           state.sourceEntities = 24;
@@ -2761,25 +3037,63 @@ ${names}
       });
     });
 
+    // Sync archetype defaults when user picks a different furniture type in Source -> SKP
+    document.getElementById('srcArchetypeSelect').addEventListener('change', (e) => {
+      const pid = e.target.value;
+      const p = PRESETS[pid];
+      if (!p) return;
+      document.getElementById('srcWInput').value = p.W;
+      document.getElementById('srcDInput').value = p.D;
+      document.getElementById('srcHInput').value = p.H;
+      document.getElementById('srcDetailOptions').classList.toggle('hidden', pid !== 'stool');
+    });
+
+    function syncSourcePanelFromState() {
+      document.getElementById('srcArchetypeSelect').value = state.presetId;
+      document.getElementById('srcWoodSelect').value = state.primaryWood;
+      document.getElementById('srcWInput').value = Math.round(state.W);
+      document.getElementById('srcDInput').value = Math.round(state.D);
+      document.getElementById('srcHInput').value = Math.round(state.H);
+      document.getElementById('srcSeatProfile').value = state.seatProfile;
+      document.getElementById('srcLegStyle').value = state.legStyle;
+      document.getElementById('srcStretcherLayout').value = state.stretcherLayout;
+      document.getElementById('srcDetailOptions').classList.toggle('hidden', state.presetId !== 'stool');
+    }
+
     document.getElementById('runTransformBtn').addEventListener('click', () => {
+      // Read ALL reviewed settings from the Source -> SKP page
+      const chosenPreset = document.getElementById('srcArchetypeSelect').value;
+      const chosenWood = document.getElementById('srcWoodSelect').value;
+      const chosenW = Math.max(200, Math.min(2400, parseFloat(document.getElementById('srcWInput').value) || 460));
+      const chosenD = Math.max(180, Math.min(1200, parseFloat(document.getElementById('srcDInput').value) || 330));
+      const chosenH = Math.max(250, Math.min(2100, parseFloat(document.getElementById('srcHInput').value) || 660));
+      const chosenT = parseFloat(document.getElementById('srcThicknessSelect').value) || 19;
+
+      state.presetId = chosenPreset;
+      state.primaryWood = chosenWood;
+      state.accentWood = chosenPreset === 'stool' || chosenPreset === 'bench' ? chosenWood : 'ebonizedAsh';
+      state.W = chosenW;
+      state.D = chosenD;
+      state.H = chosenH;
+      state.T = chosenPreset === 'stool' ? Math.max(36, chosenT) : chosenT;
+      state.seatProfile = document.getElementById('srcSeatProfile').value;
+      state.legStyle = document.getElementById('srcLegStyle').value;
+      state.stretcherLayout = document.getElementById('srcStretcherLayout').value;
+      document.getElementById('presetSelect').value = chosenPreset;
+
       const steps = document.querySelectorAll('.pipe-step');
-      steps.forEach(s => s.classList.remove('border-crimson', 'bg-crimson/15'));
+      steps.forEach(st => st.classList.remove('border-crimson', 'bg-crimson/15'));
       let i = 0;
       const tick = () => {
         if (i < steps.length) {
           steps[i].classList.add('border-crimson', 'bg-crimson/15');
           i++;
-          setTimeout(tick, 180);
+          setTimeout(tick, 140);
         } else {
           state.sourceTransformed = true;
-          renderSourcePreview();
           renderAll();
-          if (document.getElementById('srcAutoOpenStudio') && document.getElementById('srcAutoOpenStudio').checked) {
-            showToast('Visualizing transformed design in 3D Studio');
-            setTimeout(() => switchTab('studio'), 220);
-          } else {
-            showToast('Transformed into parametric 3D design');
-          }
+          showToast(`Opening ${PRESETS[chosenPreset].name} in 3D Studio`);
+          switchTab('studio');
         }
       };
       tick();
