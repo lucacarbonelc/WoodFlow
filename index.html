@@ -175,7 +175,7 @@
             <span class="text-base font-bold tracking-tight">Wood<span class="text-crimson">Flow</span></span>
             <span class="hidden sm:inline-block rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-neutral-300">Studio</span>
           </div>
-          <p class="hidden md:block text-[11px] text-neutral-400">SketchUp · AutoCAD · Cut Optimization</p>
+          <p class="hidden md:block text-[11px] text-neutral-400">3D Studio · Transform · Cross-Format Bridge</p>
         </div>
       </div>
 
@@ -184,14 +184,11 @@
         <button data-tab="studio" class="nav-btn nav-pill-active flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
           <i data-lucide="box" class="h-4 w-4"></i> Studio
         </button>
-        <button data-tab="cutlist" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
-          <i data-lucide="scissors" class="h-4 w-4"></i> Cut List
-        </button>
         <button data-tab="transform" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
-          <i data-lucide="sparkles" class="h-4 w-4"></i> Source → SKP
+          <i data-lucide="sparkles" class="h-4 w-4"></i> Transform
         </button>
         <button data-tab="bridge" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
-          <i data-lucide="arrow-left-right" class="h-4 w-4"></i> CAD Bridge
+          <i data-lucide="arrow-left-right" class="h-4 w-4"></i> Bridge
         </button>
       </nav>
 
@@ -209,11 +206,6 @@
           <button id="modeStandardBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition text-neutral-400 hover:text-white">Standard</button>
         </div>
 
-        <!-- Install App Button (PWA) -->
-        <button id="installAppBtn" class="hidden sm:flex items-center gap-1.5 rounded-lg border border-crimson/50 bg-crimson/15 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson transition" title="Install WoodFlow on your phone">
-          <i data-lucide="smartphone" class="h-3.5 w-3.5"></i> <span class="hidden xl:inline">Install</span>
-        </button>
-
         <!-- Mobile Menu Toggle -->
         <button id="mobileMenuBtn" class="lg:hidden flex h-9 w-9 items-center justify-center rounded-lg border border-borderline bg-surface text-white hover:bg-elevated" aria-label="Toggle Menu">
           <i data-lucide="menu" class="h-4 w-4"></i>
@@ -223,18 +215,15 @@
 
     <!-- Mobile Nav Drawer -->
     <div id="mobileNav" class="hidden lg:hidden border-t border-borderline bg-surface px-4 py-2.5">
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-3 gap-2">
         <button data-tab="studio" class="nav-btn-mobile nav-pill-active flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
           <i data-lucide="box" class="h-3.5 w-3.5"></i> Studio
         </button>
-        <button data-tab="cutlist" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
-          <i data-lucide="scissors" class="h-3.5 w-3.5"></i> Cut List
-        </button>
         <button data-tab="transform" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
-          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Source → SKP
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
         </button>
         <button data-tab="bridge" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
-          <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> CAD Bridge
+          <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
         </button>
       </div>
       <div class="mt-2 flex sm:hidden items-center justify-between gap-2 pt-2 border-t border-borderline">
@@ -245,10 +234,7 @@
         </div>
       </div>
       <div class="mt-2 pt-2 border-t border-borderline">
-        <button id="installAppBtnMobile" class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-crimson/50 bg-crimson/15 px-3 py-2 text-xs font-semibold text-white hover:bg-crimson transition">
-          <i data-lucide="smartphone" class="h-3.5 w-3.5"></i> Install WoodFlow on Phone
-        </button>
-      </div>
+</div>
     </div>
   </header>
 
@@ -329,6 +315,9 @@
               <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
               </button>
+              <button id="matModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Switch imported mesh between wood species & original texture">
+                <i data-lucide="palette" class="h-3 w-3"></i> <span id="matModeLabel">Wood</span>
+              </button>
               <button id="wireframeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle CAD Edges">
                 <i data-lucide="grid" class="h-3 w-3"></i>
               </button>
@@ -341,6 +330,7 @@
               <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
                 <i data-lucide="puzzle" class="h-3 w-3"></i> Joint
               </span>
+              <button type="button" data-joint="none" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">None</button>
               <button type="button" data-joint="dowels" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dowels</button>
               <button type="button" data-joint="mortise" class="joint-btn rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white transition">Mortise &amp; Tenon</button>
               <button type="button" data-joint="dovetail" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dovetail</button>
@@ -513,7 +503,7 @@
           <!-- Quick Export Actions -->
           <div class="rounded-2xl border border-borderline bg-surface p-4 flex flex-col gap-2">
             <button id="goToCutListBtn" class="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-obsidian hover:bg-neutral-200 transition">
-              <i data-lucide="scissors" class="h-4 w-4"></i> Open Full Cut List & Map
+              <i data-lucide="scissors" class="h-4 w-4"></i> Jump to Cut List &amp; Map
             </button>
             <div class="grid grid-cols-2 gap-2">
               <button id="quickExportCsvBtn" class="flex items-center justify-center gap-1.5 rounded-lg border border-borderline bg-elevated px-3 py-2 text-xs font-medium text-white hover:border-white transition">
@@ -527,39 +517,9 @@
         </div>
       </div>
 
-      <!-- Compact Live Cut List Preview inside Studio -->
-      <div class="rounded-2xl border border-borderline bg-surface overflow-hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-5 py-3">
-          <div class="flex items-center gap-2">
-            <h3 class="text-sm font-semibold">Live Cut List Preview</h3>
-            <span id="previewBadgeCount" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300 tabular-nums">14 parts</span>
-          </div>
-          <span class="text-xs text-neutral-400">Updates automatically as you drag sliders</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-borderline bg-elevated/50 text-[11px] uppercase tracking-wider text-neutral-400">
-              <tr>
-                <th class="px-5 py-2.5">Component</th>
-                <th class="px-3 py-2.5">Qty</th>
-                <th class="px-3 py-2.5">Length</th>
-                <th class="px-3 py-2.5">Width</th>
-                <th class="px-3 py-2.5">Thickness</th>
-                <th class="px-3 py-2.5">Type</th>
-                <th class="px-3 py-2.5">Material</th>
-                <th class="px-5 py-2.5 text-right">Stock Basis</th>
-              </tr>
-            </thead>
-            <tbody id="studioCutPreviewBody" class="divide-y divide-borderline/60 font-mono tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      <!-- Full Cut List & 2D Nesting Map (Integrated into Studio) -->
+      <div id="studioCutListSection" class="space-y-5 pt-2">
 
-    <!-- ========================================== -->
-    <!-- TAB 2: CUT LIST & 2D SHEET NESTING MAP     -->
-    <!-- ========================================== -->
-    <section id="tab-cutlist" class="tab-view hidden space-y-5">
       <!-- Header Actions -->
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borderline bg-surface p-4">
         <div class="flex flex-wrap items-center gap-2">
@@ -600,7 +560,20 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-5 py-3">
           <div class="flex items-center gap-2">
             <h2 class="text-sm font-semibold">Detailed Cut List</h2>
+            <span id="previewBadgeCount" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300 tabular-nums">14 parts</span>
             <span id="fullCutModeBadge" class="rounded bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-crimson uppercase">Exact Design</span>
+          </div>
+          <div id="importedCutTemplateWrap" class="hidden flex items-center gap-2">
+            <span class="text-[11px] text-crimson font-semibold">Match template:</span>
+            <select id="importedCutTemplateSelect" class="rounded-lg border border-crimson/40 bg-obsidian px-2.5 py-1 text-[11px] text-white outline-none focus:border-crimson">
+              <option value="diningTable">Dining / Work Table</option>
+              <option value="credenza">Credenza / Sideboard</option>
+              <option value="cabinet">Compact Cabinet</option>
+              <option value="stool">Saddle Bar Stool</option>
+              <option value="bench">Solid Wood Bench</option>
+              <option value="workbench">Workshop Workbench</option>
+              <option value="shelving">Shelving Unit</option>
+            </select>
           </div>
           <div id="customPartsNotice" class="hidden text-xs text-neutral-400"></div>
         </div>
@@ -656,6 +629,7 @@
           </div>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- ========================================== -->
@@ -668,10 +642,10 @@
           <div class="rounded-2xl border border-borderline bg-surface p-5">
             <div class="mb-3 flex items-center gap-2">
               <i data-lucide="sparkles" class="h-4 w-4 text-crimson"></i>
-              <h2 class="text-sm font-semibold">Transform Any Source to SketchUp</h2>
+              <h2 class="text-sm font-semibold">Transform Any Source to 3D Studio</h2>
             </div>
             <p class="text-xs text-neutral-400 mb-4 leading-relaxed">
-              Convert hand sketches, blueprints, AutoCAD DXF files, SVG vectors, or CSV tables directly into a parametric 3D SketchUp model with live cut list generation.
+              Turn photos, hand sketches, 3D scans (.GLB/.OBJ), .DXF, .SVG, or .CSV files into a 3D model inside Studio — then export to any CAD/CAM tool via Bridge.
             </p>
 
             <!-- Dropzone -->
@@ -685,53 +659,6 @@
               <div class="mt-3 flex items-center gap-2">
                 <span class="rounded-full bg-crimson/15 px-2.5 py-0.5 text-[10px] font-semibold text-crimson">Photo → 3D Vision Ready</span>
                 <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] text-neutral-300">Auto-matches wood &amp; proportions</span>
-              </div>
-            </div>
-
-            <!-- Sample Source Presets -->
-            <div class="mt-4">
-              <div class="mb-2 text-[11px] uppercase tracking-wider text-neutral-400">Or load a sample source</div>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-                <button data-source="stoolPhoto" class="sample-src-btn flex items-center justify-between rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-left hover:border-crimson transition">
-                  <div class="flex items-center gap-2.5">
-                    <i data-lucide="camera" class="h-4 w-4 text-crimson"></i>
-                    <div>
-                      <div class="text-xs font-semibold">Bar Stool Photo Sample</div>
-                      <div class="text-[10px] text-neutral-400">Curved saddle seat + splayed legs</div>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="h-4 w-4 text-neutral-500"></i>
-                </button>
-                <button data-source="sketch" class="sample-src-btn flex items-center justify-between rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-left hover:border-crimson transition">
-                  <div class="flex items-center gap-2.5">
-                    <i data-lucide="pen-tool" class="h-4 w-4 text-crimson"></i>
-                    <div>
-                      <div class="text-xs font-semibold">Hand Drawing</div>
-                      <div class="text-[10px] text-neutral-400">Pencil elevation sketch → Credenza</div>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="h-4 w-4 text-neutral-500"></i>
-                </button>
-                <button data-source="autocad" class="sample-src-btn flex items-center justify-between rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-left hover:border-crimson transition">
-                  <div class="flex items-center gap-2.5">
-                    <i data-lucide="drafting-compass" class="h-4 w-4 text-white"></i>
-                    <div>
-                      <div class="text-xs font-semibold">AutoCAD Floor Plan (.DXF)</div>
-                      <div class="text-[10px] text-neutral-400">2D ortho layers → Dining Table</div>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="h-4 w-4 text-neutral-500"></i>
-                </button>
-                <button data-source="blueprint" class="sample-src-btn flex items-center justify-between rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-left hover:border-crimson transition">
-                  <div class="flex items-center gap-2.5">
-                    <i data-lucide="layout-grid" class="h-4 w-4 text-neutral-300"></i>
-                    <div>
-                      <div class="text-xs font-semibold">Shop Blueprint (.SVG)</div>
-                      <div class="text-[10px] text-neutral-400">Vector lines → Shelving Unit</div>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="h-4 w-4 text-neutral-500"></i>
-                </button>
               </div>
             </div>
           </div>
@@ -984,27 +911,41 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 4: AUTOCAD ↔ SKETCHUP BRIDGE           -->
+    <!-- TAB 3: CROSS-SOFTWARE FILE BRIDGE          -->
     <!-- ========================================== -->
     <section id="tab-bridge" class="tab-view hidden space-y-5">
       <!-- Direction Header -->
       <div class="rounded-2xl border border-borderline bg-surface p-5">
-        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 class="text-base font-bold">Software Translation Bridge</h2>
-            <p class="mt-0.5 text-xs text-neutral-400">Clean bi-directional translation between AutoCAD (.DXF/.DWG) and SketchUp (.SKP/.DAE/.RB) with layer & unit preservation.</p>
+            <h2 class="text-base font-bold">Cross-Format File Bridge</h2>
+            <p class="mt-0.5 text-xs text-neutral-400">Translate your current Studio model or uploaded design across SketchUp, AutoCAD, Shaper Origin / CNC (.SVG), Fusion 360 / 3D Print (.OBJ / .STL), and CSV cut sheets.</p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="rounded-xl border border-borderline bg-obsidian px-4 py-2 text-center">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-500">From</div>
-              <div id="bridgeFromLabel" class="text-sm font-bold text-white">AutoCAD (.DXF)</div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="rounded-xl border border-borderline bg-obsidian px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">From Source</div>
+              <select id="bridgeSourceSelect" class="bg-transparent text-xs font-bold text-white outline-none cursor-pointer">
+                <option value="studio" class="bg-obsidian">Current Studio Model</option>
+                <option value="dxf" class="bg-obsidian">AutoCAD (.DXF)</option>
+                <option value="rb" class="bg-obsidian">SketchUp (.RB)</option>
+                <option value="svg" class="bg-obsidian">Shaper / CNC (.SVG)</option>
+                <option value="obj" class="bg-obsidian">Fusion 360 / Mesh (.OBJ)</option>
+              </select>
             </div>
-            <button id="flipBridgeBtn" class="flex h-10 w-10 items-center justify-center rounded-full bg-crimson text-white hover:bg-crimson-hover transition shadow-lg shadow-crimson/25" title="Reverse translation direction">
+            <button id="flipBridgeBtn" class="flex h-10 w-10 items-center justify-center rounded-full bg-crimson text-white hover:bg-crimson-hover transition shadow-lg shadow-crimson/25" title="Swap formats">
               <i data-lucide="arrow-left-right" class="h-4 w-4"></i>
             </button>
-            <div class="rounded-xl border border-borderline bg-obsidian px-4 py-2 text-center">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-500">To</div>
-              <div id="bridgeToLabel" class="text-sm font-bold text-crimson">SketchUp (.RB / .DAE)</div>
+            <div class="rounded-xl border border-borderline bg-obsidian px-3 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">To Target</div>
+              <select id="bridgeTargetSelect" class="bg-transparent text-xs font-bold text-crimson outline-none cursor-pointer">
+                <option value="rb" class="bg-obsidian">SketchUp Ruby (.RB)</option>
+                <option value="dae" class="bg-obsidian">SketchUp Collada (.DAE)</option>
+                <option value="dxf" class="bg-obsidian">AutoCAD (.DXF)</option>
+                <option value="svg" class="bg-obsidian">Shaper / CNC (.SVG)</option>
+                <option value="obj" class="bg-obsidian">Fusion 360 / Mesh (.OBJ)</option>
+                <option value="stl" class="bg-obsidian">3D Print / CAD (.STL)</option>
+                <option value="csv" class="bg-obsidian">Cut Sheet (.CSV)</option>
+              </select>
             </div>
           </div>
         </div>
@@ -1025,7 +966,7 @@
             <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-200">Translation Rules</h3>
             <div class="grid grid-cols-1 gap-2.5 text-xs">
               <label class="flex items-center justify-between gap-2 text-neutral-300 cursor-pointer">
-                <span>Merge coplanar faces & clean edges</span>
+                <span>Merge coplanar faces &amp; clean edges</span>
                 <input id="optMergeFaces" type="checkbox" checked class="accent-crimson" />
               </label>
               <label class="flex items-center justify-between gap-2 text-neutral-300 cursor-pointer">
@@ -1043,7 +984,7 @@
             </div>
             <div class="pt-3 border-t border-borderline flex flex-wrap gap-2">
               <button id="downloadBridgeBtn" class="flex-1 flex items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2.5 text-xs font-semibold text-white hover:bg-crimson-hover transition">
-                <i data-lucide="download" class="h-4 w-4"></i> <span id="downloadBridgeLabel">Download SketchUp File</span>
+                <i data-lucide="download" class="h-4 w-4"></i> <span id="downloadBridgeLabel">Download SketchUp .RB</span>
               </button>
               <button id="copyBridgeBtn" class="flex items-center justify-center gap-1.5 rounded-xl border border-borderline bg-elevated px-3.5 py-2.5 text-xs font-medium text-white hover:border-white transition">
                 <i data-lucide="copy" class="h-3.5 w-3.5"></i> Copy
@@ -1061,8 +1002,8 @@
           <div class="grid flex-1 grid-cols-1 divide-y divide-borderline md:grid-cols-2 md:divide-y-0 md:divide-x">
             <div class="flex flex-col">
               <div class="flex items-center justify-between border-b border-borderline/60 bg-obsidian px-4 py-2 text-[11px] font-mono text-neutral-400">
-                <span id="srcCodeHeader">SOURCE: AutoCAD DXF</span>
-                <span class="text-white/40">R2000</span>
+                <span id="srcCodeHeader">SOURCE: Current Studio Model</span>
+                <span class="text-white/40">LIVE</span>
               </div>
               <pre id="bridgeSourceCode" class="flex-1 max-h-[430px] overflow-auto bg-[#0C0C0C] p-4 font-mono text-[11px] leading-relaxed text-neutral-300"></pre>
             </div>
@@ -1077,7 +1018,6 @@
         </div>
       </div>
     </section>
-
   </main>
 
   <!-- ADD CUSTOM PART MODAL -->
@@ -1134,36 +1074,6 @@
     </div>
   </div>
 
-  <!-- INSTALL ON PHONE MODAL -->
-  <div id="installModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl border border-borderline bg-surface p-5 shadow-2xl">
-      <div class="mb-3 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-crimson text-white"><i data-lucide="smartphone" class="h-4 w-4"></i></span>
-          <h3 class="text-sm font-bold">Install WoodFlow on Your Phone</h3>
-        </div>
-        <button id="closeInstallModalBtn" class="text-neutral-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
-      </div>
-      <div class="space-y-3 text-xs text-neutral-300 leading-relaxed">
-        <div class="rounded-xl border border-borderline bg-obsidian p-3">
-          <div class="font-semibold text-white mb-1">iPhone / iPad (Safari)</div>
-          <p>1. Open your GitHub Pages URL in <span class="text-white font-medium">Safari</span>.<br/>2. Tap the <span class="text-white font-medium">Share</span> button (square with arrow).<br/>3. Select <span class="text-crimson font-semibold">Add to Home Screen</span> → Tap <span class="text-white font-medium">Add</span>.</p>
-        </div>
-        <div class="rounded-xl border border-borderline bg-obsidian p-3">
-          <div class="font-semibold text-white mb-1">Android (Chrome)</div>
-          <p>1. Open your GitHub Pages URL in <span class="text-white font-medium">Chrome</span>.<br/>2. Tap the <span class="text-white font-medium">⋮ menu</span> (or the Install banner).<br/>3. Select <span class="text-crimson font-semibold">Install app</span> / <span class="text-white font-medium">Add to Home screen</span>.</p>
-        </div>
-        <div class="rounded-xl border border-crimson/30 bg-crimson/10 p-3 text-[11px] text-neutral-200">
-          Once installed, WoodFlow launches full-screen without browser bars and works offline for cut lists and wood calculations.
-        </div>
-      </div>
-      <div class="mt-4 flex justify-end gap-2">
-        <button id="triggerNativeInstallBtn" class="hidden rounded-lg bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-hover">Install Now</button>
-        <button id="okInstallModalBtn" class="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-obsidian hover:bg-neutral-200">Got it</button>
-      </div>
-    </div>
-  </div>
-
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200 rounded-xl border border-borderline bg-elevated px-4 py-2.5 text-xs font-medium text-white shadow-2xl flex items-center gap-2">
     <span class="h-2 w-2 rounded-full bg-crimson"></span>
@@ -1176,6 +1086,7 @@
     // =========================================================================
 
     const JOINT_META = {
+      none: 'No Joints · Clean exploded view',
       dowels:   'Ø8 × 35 mm dowels · Fast alignment, hidden',
       mortise:  'Mortise & Tenon · Max strength (+25 mm tenon)',
       dovetail: 'Through Dovetail · Mechanical pull resistance',
@@ -1355,6 +1266,10 @@
       imported3DObject: null,
       imported3DMeshStats: null,
       imported3DName: '',
+      importedCutListTemplate: 'diningTable',
+      importedUseWood: true,
+      bridgeSourceFmt: 'studio',
+      bridgeTargetFmt: 'rb',
       lastPhotoDataUrl: '',
       lastGlbUrl: '',
       wireframe: false,
@@ -1444,7 +1359,8 @@
     // PARAMETRIC MODEL GENERATOR (Cut List + 3D Box Geometry)
     // =========================================================================
     function generateParts() {
-      const { W, D, H, T, presetId } = state;
+      const { W, D, H, T } = state;
+      const presetId = state.presetId === 'imported3D' ? (state.importedCutListTemplate || 'diningTable') : state.presetId;
       const parts = [];
       let idx = 1;
       const add = (name, qty, L, width, thick, role, grain, boxFn) => {
@@ -1693,15 +1609,20 @@
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 50);
 
-        // Lighting
-        const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.75);
+        // Lighting (bright balanced studio rig so all wood species read clearly)
+        const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+        scene.add(ambient);
+        const hemi = new THREE.HemisphereLight(0xffffff, 0x4a4a4a, 1.15);
         scene.add(hemi);
-        const key = new THREE.DirectionalLight(0xffffff, 0.95);
-        key.position.set(3.2, 4.5, 3.0);
+        const key = new THREE.DirectionalLight(0xffffff, 1.25);
+        key.position.set(3.2, 5.0, 3.5);
         key.castShadow = true;
         scene.add(key);
-        const rim = new THREE.DirectionalLight(0xe11d2e, 0.35);
-        rim.position.set(-3.0, 2.2, -2.5);
+        const fill = new THREE.DirectionalLight(0xf5f5f5, 0.65);
+        fill.position.set(-3.2, 3.0, 2.8);
+        scene.add(fill);
+        const rim = new THREE.DirectionalLight(0xe11d2e, 0.25);
+        rim.position.set(-2.5, 2.2, -3.2);
         scene.add(rim);
 
         // Subtle floor grid
@@ -1960,34 +1881,39 @@
           rawBox.getCenter(rawCenter);
           clone.position.sub(rawCenter);
 
-          const maxDim = Math.max(0.001, rawSize.x, rawSize.y, rawSize.z);
-          const targetMax = Math.max(0.35, Math.max(W, D, H));
-          const sc = targetMax / maxDim;
+          // Independent X/Y/Z scaling so W, D, H sliders resize each axis accurately
           const wrap = new THREE.Group();
           wrap.add(clone);
-          wrap.scale.setScalar(sc);
+          wrap.scale.set(
+            Math.max(0.05, W) / Math.max(0.001, rawSize.x),
+            Math.max(0.05, H) / Math.max(0.001, rawSize.y),
+            Math.max(0.05, D) / Math.max(0.001, rawSize.z)
+          );
 
           // Seat bottom cleanly on y = 0 floor grid
           const scaledBox = new THREE.Box3().setFromObject(wrap);
           wrap.position.y -= scaledBox.min.y;
 
-          // Override material with wood species only if user unchecked photo texture
-          if (!state.photoUseTexture) {
-            wrap.traverse((node) => {
-              if (node.isMesh) {
-                node.material = matPrimary;
-                node.castShadow = true;
-                node.receiveShadow = true;
+          // Apply selected wood species by default (or if mesh has no texture map)
+          wrap.traverse((node) => {
+            if (node.isMesh) {
+              if (node.geometry && !node.geometry.attributes.normal) {
+                node.geometry.computeVertexNormals();
               }
-            });
-          } else {
-            wrap.traverse((node) => {
-              if (node.isMesh) {
-                node.castShadow = true;
-                node.receiveShadow = true;
+              const hasTex = node.material && node.material.map;
+              if (state.importedUseWood || !hasTex) {
+                const woodMat = matPrimary.clone();
+                woodMat.vertexColors = false;
+                woodMat.side = THREE.DoubleSide;
+                node.material = woodMat;
+              } else if (node.material) {
+                node.material.side = THREE.DoubleSide;
+                node.material.needsUpdate = true;
               }
-            });
-          }
+              node.castShadow = true;
+              node.receiveShadow = true;
+            }
+          });
           modelGroup.add(wrap);
         } else {
           // Helpful placeholder box when no scan imported yet
@@ -2222,8 +2148,8 @@
         addBox(innerW, 0.09, 0.012, 0, H * 0.25, -D/2 + 0.006 - exp, 'accent');
       }
 
-      // Render 3D joinery details when Explode view is active
-      if (state.exploded) {
+      // Render 3D joinery details when Explode view is active (unless set to 'none')
+      if (state.exploded && state.jointType !== 'none') {
         const jMat = new THREE.MeshStandardMaterial({
           color: state.jointType === 'dado' ? 0xE11D2E : (state.jointType === 'dovetail' || state.jointType === 'box' ? 0xD8A878 : 0xE11D2E),
           roughness: 0.45,
@@ -2694,6 +2620,12 @@ ${names}
           const id = btn.dataset.wood;
           if (state.woodTarget === 'primary') state.primaryWood = id;
           else state.accentWood = id;
+          if (state.presetId === 'imported3D' || state.presetId === 'photoMesh') {
+            state.importedUseWood = true;
+            state.photoUseTexture = false;
+            const lbl = document.getElementById('matModeLabel');
+            if (lbl) lbl.textContent = 'Wood';
+          }
           renderAll();
         });
       });
@@ -2727,19 +2659,96 @@ ${names}
       });
     }
 
+    function generateCNC_SVG(parts) {
+      let x = 20, y = 20, maxH = 0;
+      const scale = 0.25;
+      const rects = [];
+      parts.forEach(p => {
+        for (let q = 0; q < Math.min(p.qty, 4); q++) {
+          const rw = Math.max(20, Math.round(p.displayL * scale));
+          const rh = Math.max(12, Math.round(p.displayW * scale));
+          if (x + rw > 780) { x = 20; y += maxH + 16; maxH = 0; }
+          rects.push(`  <rect x="${x}" y="${y}" width="${rw}" height="${rh}" fill="none" stroke="${p.role === 'primary' ? '#000000' : '#E11D2E'}" stroke-width="1.5" />`);
+          rects.push(`  <text x="${x + 4}" y="${y + 12}" font-family="monospace" font-size="9" fill="#333">${p.name}</text>`);
+          x += rw + 14;
+          if (rh > maxH) maxH = rh;
+        }
+      });
+      const totalH = Math.max(240, y + maxH + 30);
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${totalH}" viewBox="0 0 800 ${totalH}">\n  <!-- WoodFlow Shaper Origin / CNC Cut Paths (Scale 1:4 mm) -->\n${rects.join('\n')}\n</svg>`;
+    }
+
+    function generateSTL(parts) {
+      const lines = ['solid woodflow_assembly'];
+      let offsetX = 0;
+      parts.forEach(p => {
+        const lx = p.displayL, ly = p.displayW, lz = p.displayT;
+        const x0 = offsetX, x1 = offsetX + lx, y0 = 0, y1 = ly, z0 = 0, z1 = lz;
+        const tri = (nx, ny, nz, a, b, c) => {
+          lines.push(`  facet normal ${nx} ${ny} ${nz}`);
+          lines.push('    outer loop');
+          lines.push(`      vertex ${a[0]} ${a[1]} ${a[2]}`);
+          lines.push(`      vertex ${b[0]} ${b[1]} ${b[2]}`);
+          lines.push(`      vertex ${c[0]} ${c[1]} ${c[2]}`);
+          lines.push('    endloop');
+          lines.push('  endfacet');
+        };
+        tri(0,0,-1,[x0,y0,z0],[x1,y1,z0],[x1,y0,z0]); tri(0,0,-1,[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]);
+        tri(0,0,1,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1]); tri(0,0,1,[x0,y0,z1],[x1,y1,z1],[x0,y1,z1]);
+        tri(0,-1,0,[x0,y0,z0],[x1,y0,z0],[x1,y0,z1]); tri(0,-1,0,[x0,y0,z0],[x1,y0,z1],[x0,y0,z1]);
+        tri(0,1,0,[x0,y1,z0],[x1,y1,z1],[x1,y1,z0]); tri(0,1,0,[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]);
+        tri(-1,0,0,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1]); tri(-1,0,0,[x0,y0,z0],[x0,y1,z1],[x0,y1,z0]);
+        tri(1,0,0,[x1,y0,z0],[x1,y1,z1],[x1,y0,z1]); tri(1,0,0,[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]);
+        offsetX += lx + 25;
+      });
+      lines.push('endsolid woodflow_assembly');
+      return lines.join('\n');
+    }
+
+    function generateCSVText(parts) {
+      const header = 'ID,Component,Qty,Length_mm,Width_mm,Thickness_mm,StockType,Wood,Grain';
+      const rows = parts.map(p => {
+        const wName = WOODS[p.role === 'primary' ? state.primaryWood : state.accentWood].name;
+        return `${p.id},"${p.name}",${p.qty},${p.displayL},${p.displayW},${p.displayT},${p.stockType},"${wName}",${p.grain}`;
+      });
+      return [header, ...rows].join('\n');
+    }
+
+    function getBridgeCode(fmt, parts) {
+      if (fmt === 'rb') return generateSketchUpRuby(parts);
+      if (fmt === 'dae') return generateColladaDAE(parts);
+      if (fmt === 'dxf') return generateAutoCadDXF(parts);
+      if (fmt === 'svg') return generateCNC_SVG(parts);
+      if (fmt === 'obj') return generateOBJ(parts);
+      if (fmt === 'stl') return generateSTL(parts);
+      if (fmt === 'csv') return generateCSVText(parts);
+      return `WoodFlow Studio Model\nPreset: ${PRESETS[state.presetId]?.name || state.presetId}\nDimensions: ${state.W} x ${state.D} x ${state.H} mm (T=${state.T} mm)\nWood: ${WOODS[state.primaryWood].name}\nParts: ${parts.reduce((a, p) => a + p.qty, 0)}\n\n` + generateCSVText(parts);
+    }
+
+    const BRIDGE_LABELS = {
+      studio: 'Current Studio Model',
+      rb: 'SketchUp Ruby (.RB)',
+      dae: 'SketchUp Collada (.DAE)',
+      dxf: 'AutoCAD (.DXF)',
+      svg: 'Shaper / CNC (.SVG)',
+      obj: 'Fusion 360 / Mesh (.OBJ)',
+      stl: '3D Print / CAD (.STL)',
+      csv: 'Cut Sheet (.CSV)',
+    };
+
     function renderBridge(parts) {
-      const isAcadToSkp = state.bridgeDirection === 'acad_to_skp';
-      document.getElementById('bridgeFromLabel').textContent = isAcadToSkp ? 'AutoCAD (.DXF)' : 'SketchUp (.RB / .DAE)';
-      document.getElementById('bridgeToLabel').textContent = isAcadToSkp ? 'SketchUp (.RB / .DAE)' : 'AutoCAD (.DXF)';
-      document.getElementById('srcCodeHeader').textContent = isAcadToSkp ? 'SOURCE: AutoCAD DXF' : 'SOURCE: SketchUp Ruby (.RB)';
-      document.getElementById('dstCodeHeader').textContent = isAcadToSkp ? 'TARGET: SketchUp Ruby (.RB)' : 'TARGET: AutoCAD DXF';
-      document.getElementById('downloadBridgeLabel').textContent = isAcadToSkp ? 'Download SketchUp .RB' : 'Download AutoCAD .DXF';
+      const srcFmt = state.bridgeSourceFmt || 'studio';
+      const dstFmt = state.bridgeTargetFmt || 'rb';
+      const srcEl = document.getElementById('bridgeSourceSelect');
+      const dstEl = document.getElementById('bridgeTargetSelect');
+      if (srcEl) srcEl.value = srcFmt;
+      if (dstEl) dstEl.value = dstFmt;
+      document.getElementById('srcCodeHeader').textContent = `SOURCE: ${BRIDGE_LABELS[srcFmt] || srcFmt.toUpperCase()}`;
+      document.getElementById('dstCodeHeader').textContent = `TARGET: ${BRIDGE_LABELS[dstFmt] || dstFmt.toUpperCase()}`;
+      document.getElementById('downloadBridgeLabel').textContent = `Download .${dstFmt.toUpperCase()}`;
 
-      const dxf = generateAutoCadDXF(parts);
-      const rb = generateSketchUpRuby(parts);
-      const src = isAcadToSkp ? dxf : rb;
-      const dst = isAcadToSkp ? rb : dxf;
-
+      const src = getBridgeCode(srcFmt, parts);
+      const dst = getBridgeCode(dstFmt, parts);
       document.getElementById('bridgeSourceCode').textContent = src;
       document.getElementById('bridgeTargetCode').textContent = dst;
       document.getElementById('bridgeByteBadge').textContent = `${dst.split('\n').length} lines generated`;
@@ -2811,23 +2820,13 @@ ${names}
       document.getElementById('unitMetricBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${!isImp ? 'bg-white text-obsidian' : 'text-neutral-400 hover:text-white'}`;
       document.getElementById('fractionToggleWrap').classList.toggle('hidden', !isImp);
 
-      // Studio compact cut preview
-      document.getElementById('previewBadgeCount').textContent = `${totalParts} parts`;
-      document.getElementById('studioCutPreviewBody').innerHTML = parts.slice(0, 7).map(p => {
-        const wObj = WOODS[p.role === 'primary' ? state.primaryWood : state.accentWood];
-        return `
-          <tr class="hover:bg-white/[0.03] transition">
-            <td class="px-5 py-2.5 font-sans font-medium text-white">${p.name}</td>
-            <td class="px-3 py-2.5 text-neutral-300">${p.qty}×</td>
-            <td class="px-3 py-2.5 text-white">${fmtDim(p.displayL)}</td>
-            <td class="px-3 py-2.5 text-white">${fmtDim(p.displayW)}</td>
-            <td class="px-3 py-2.5 text-neutral-300">${fmtDim(p.displayT)}</td>
-            <td class="px-3 py-2.5 font-sans"><button data-toggle-stock="${p.id}" class="stock-pill-btn rounded-md border px-2 py-0.5 text-[10px] font-semibold transition ${p.stockType === 'solid' ? 'border-crimson/50 bg-crimson/15 text-crimson hover:bg-crimson/25' : 'border-white/25 bg-white/10 text-white hover:bg-white/20'}" title="Click to toggle Sheet / Solid">${p.stockType === 'solid' ? 'Solid' : 'Sheet'}</button></td>
-            <td class="px-3 py-2.5 font-sans"><span class="inline-flex items-center gap-1.5 text-neutral-300"><span class="h-2.5 w-2.5 rounded-sm border border-white/20" style="background:${wObj.baseHex}"></span>${wObj.short}</span></td>
-            <td class="px-5 py-2.5 text-right font-sans text-[11px] ${state.mode === 'standard' ? 'text-crimson font-medium' : 'text-neutral-400'}">${state.mode === 'standard' ? p.stdLabel : 'Exact'}</td>
-          </tr>
-        `;
-      }).join('');
+      // Sync integrated cut list badge & imported3D parametric template picker
+      const pbc = document.getElementById('previewBadgeCount');
+      if (pbc) pbc.textContent = `${totalParts} parts`;
+      const tplWrap = document.getElementById('importedCutTemplateWrap');
+      const tplSel = document.getElementById('importedCutTemplateSelect');
+      if (tplWrap) tplWrap.classList.toggle('hidden', state.presetId !== 'imported3D');
+      if (tplSel) tplSel.value = state.importedCutListTemplate || 'diningTable';
 
       // Full Cut List table with search & filter
       const q = (document.getElementById('cutSearchInput').value || '').toLowerCase();
@@ -2902,6 +2901,7 @@ ${names}
 
       renderWoodSwatches();
       if (state.tab === 'cutlist') renderNestingCanvas(nested);
+      if (state.tab === 'studio') renderNestingCanvas(computeNesting(parts, state.nestingView));
       if (state.tab === 'transform') renderSourcePreview();
       if (state.tab === 'bridge') renderBridge(parts);
       rebuild3DModel();
@@ -2923,8 +2923,7 @@ ${names}
       document.getElementById('mobileNav').classList.add('hidden');
       document.getElementById('kpiBar').classList.toggle('hidden', tabId === 'transform' || tabId === 'bridge');
 
-      if (tabId === 'studio') setTimeout(resizeThree, 40);
-      if (tabId === 'cutlist') renderNestingCanvas(computeNesting(generateParts()));
+      if (tabId === 'studio') { setTimeout(resizeThree, 40); renderNestingCanvas(computeNesting(generateParts(), state.nestingView)); }
       if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
       if (tabId === 'bridge') renderBridge(generateParts());
     }
@@ -3037,6 +3036,24 @@ ${names}
       });
     });
 
+    document.getElementById('matModeToggleBtn').addEventListener('click', () => {
+      state.importedUseWood = !state.importedUseWood;
+      state.photoUseTexture = !state.importedUseWood;
+      const lbl = document.getElementById('matModeLabel');
+      if (lbl) lbl.textContent = state.importedUseWood ? 'Wood' : 'Photo';
+      rebuild3DModel();
+      showToast(state.importedUseWood ? 'Material: Wood Species' : 'Material: Original Texture');
+    });
+
+    const _tplSelInit = document.getElementById('importedCutTemplateSelect');
+    if (_tplSelInit) {
+      _tplSelInit.addEventListener('change', (e) => {
+        state.importedCutListTemplate = e.target.value;
+        renderAll();
+        showToast('Cut list matched to template');
+      });
+    }
+
     document.getElementById('wireframeToggleBtn').addEventListener('click', (e) => {
       state.wireframe = !state.wireframe;
       e.currentTarget.classList.toggle('border-crimson', state.wireframe);
@@ -3059,7 +3076,11 @@ ${names}
     });
 
     // Quick buttons
-    document.getElementById('goToCutListBtn').addEventListener('click', () => switchTab('cutlist'));
+    document.getElementById('goToCutListBtn').addEventListener('click', () => {
+      switchTab('studio');
+      const el = document.getElementById('studioCutListSection');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     document.getElementById('importSkpQuickBtn').addEventListener('click', () => switchTab('transform'));
     document.getElementById('quickExportCsvBtn').addEventListener('click', exportCsv);
     document.getElementById('quickExportSkpBtn').addEventListener('click', () => downloadTextFile(`woodflow-${state.presetId}.rb`, generateSketchUpRuby(generateParts())));
@@ -3279,47 +3300,6 @@ ${names}
       showToast(`Loaded ${file.name}`);
     }
 
-    document.querySelectorAll('.sample-src-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const src = btn.dataset.source;
-        state.sourceType = src;
-        state.sourceTransformed = false;
-        if (src === 'stoolPhoto') {
-          state.sourceName = 'Bar Stool Photo Sample';
-          state.sourceEntities = 18;
-          state.presetId = 'stool';
-          state.W = 460; state.D = 330; state.H = 660; state.T = 40;
-          state.primaryWood = 'cherry'; state.accentWood = 'cherry';
-          state.seatProfile = 'saddle'; state.legStyle = 'splayed'; state.stretcherLayout = 'perimeter';
-          syncSourcePanelFromState();
-          document.getElementById('transformSourceTitle').textContent = state.sourceName;
-          document.getElementById('transformEntityCount').textContent = 'Sample loaded — click Transform';
-          renderSourcePreview('sketch');
-          return;
-        }
-        if (src === 'sketch') {
-          state.sourceName = 'Hand Drawing — Elevation Sketch';
-          state.sourceEntities = 24;
-          state.presetId = 'credenza';
-        } else if (src === 'autocad') {
-          state.sourceName = 'AutoCAD Table Plan (.DXF)';
-          state.sourceEntities = 36;
-          state.presetId = 'diningTable';
-        } else {
-          state.sourceName = 'Shop Blueprint — Shelving (.SVG)';
-          state.sourceEntities = 19;
-          state.presetId = 'wallShelf';
-        }
-        const p = PRESETS[state.presetId];
-        state.W = p.W; state.D = p.D; state.H = p.H; state.T = p.T;
-        document.getElementById('presetSelect').value = state.presetId;
-        document.getElementById('transformSourceTitle').textContent = state.sourceName;
-        document.getElementById('transformEntityCount').textContent = `${state.sourceEntities} entities detected`;
-        renderAll();
-        renderSourcePreview(src);
-      });
-    });
-
     // Sync archetype defaults when user picks a different furniture type in Source -> SKP
     document.getElementById('srcArchetypeSelect').addEventListener('change', (e) => {
       const pid = e.target.value;
@@ -3396,19 +3376,30 @@ ${names}
     document.getElementById('openTransformedInStudioBtn').addEventListener('click', () => switchTab('studio'));
     document.getElementById('photoJumpStudioBtn').addEventListener('click', () => switchTab('studio'));
 
-    // CAD Bridge
-    document.getElementById('flipBridgeBtn').addEventListener('click', () => {
-      state.bridgeDirection = state.bridgeDirection === 'acad_to_skp' ? 'skp_to_acad' : 'acad_to_skp';
+    // Cross-Format File Bridge
+    document.getElementById('bridgeSourceSelect').addEventListener('change', (e) => {
+      state.bridgeSourceFmt = e.target.value;
       renderBridge(generateParts());
-      showToast('Translation direction flipped');
+    });
+    document.getElementById('bridgeTargetSelect').addEventListener('change', (e) => {
+      state.bridgeTargetFmt = e.target.value;
+      renderBridge(generateParts());
+    });
+    document.getElementById('flipBridgeBtn').addEventListener('click', () => {
+      const prevSrc = state.bridgeSourceFmt;
+      const prevDst = state.bridgeTargetFmt;
+      const validSources = ['studio', 'dxf', 'rb', 'svg', 'obj'];
+      state.bridgeSourceFmt = validSources.includes(prevDst) ? prevDst : 'studio';
+      state.bridgeTargetFmt = prevSrc === 'studio' ? 'dxf' : prevSrc;
+      renderBridge(generateParts());
+      showToast('Bridge formats swapped');
     });
     document.getElementById('downloadBridgeBtn').addEventListener('click', () => {
       const parts = generateParts();
-      if (state.bridgeDirection === 'acad_to_skp') {
-        downloadTextFile(`woodflow-translated.rb`, generateSketchUpRuby(parts));
-      } else {
-        downloadTextFile(`woodflow-translated.dxf`, generateAutoCadDXF(parts));
-      }
+      const fmt = state.bridgeTargetFmt || 'rb';
+      const content = getBridgeCode(fmt, parts);
+      const mimeMap = { dae: 'application/xml', svg: 'image/svg+xml', csv: 'text/csv' };
+      downloadTextFile(`woodflow-${state.presetId}.${fmt}`, content, mimeMap[fmt] || 'text/plain');
     });
     document.getElementById('copyBridgeBtn').addEventListener('click', () => {
       const text = document.getElementById('bridgeTargetCode').textContent;
@@ -3463,6 +3454,12 @@ ${names}
       const aspectZ = sz.z / Math.max(0.001, sz.y);
 
       state.imported3DObject = obj;
+      let _foundMap = false;
+      obj.traverse(n => { if (n.isMesh && n.material && n.material.map) _foundMap = true; });
+      state.importedUseWood = !_foundMap;
+      state.photoUseTexture = _foundMap;
+      const _mml = document.getElementById('matModeLabel');
+      if (_mml) _mml.textContent = state.importedUseWood ? 'Wood' : 'Photo';
       state.imported3DName = label;
       state.imported3DMeshStats = `${Math.round(tris).toLocaleString()} tris`;
       state.presetId = 'imported3D';
@@ -3741,6 +3738,7 @@ ${names}
     // Window resize handler for 2D canvases
     window.addEventListener('resize', () => {
       if (state.tab === 'cutlist') renderNestingCanvas(computeNesting(generateParts()));
+      if (state.tab === 'studio') renderNestingCanvas(computeNesting(parts, state.nestingView));
       if (state.tab === 'transform') renderSourcePreview();
     });
 
@@ -3754,39 +3752,6 @@ ${names}
     // =========================================================================
     // PWA INSTALL & SERVICE WORKER (GitHub Pages Ready)
     // =========================================================================
-    let deferredInstallPrompt = null;
-    const installModal = document.getElementById('installModal');
-    const triggerNativeBtn = document.getElementById('triggerNativeInstallBtn');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      if (triggerNativeBtn) triggerNativeBtn.classList.remove('hidden');
-      document.getElementById('installAppBtn').classList.remove('hidden');
-    });
-
-    async function handleInstallClick() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice.outcome === 'accepted') showToast('WoodFlow installed!');
-        deferredInstallPrompt = null;
-        if (triggerNativeBtn) triggerNativeBtn.classList.add('hidden');
-      } else {
-        installModal.classList.remove('hidden');
-      }
-    }
-
-    document.getElementById('installAppBtn').addEventListener('click', handleInstallClick);
-    document.getElementById('installAppBtnMobile').addEventListener('click', () => {
-      document.getElementById('mobileNav').classList.add('hidden');
-      handleInstallClick();
-    });
-    if (triggerNativeBtn) triggerNativeBtn.addEventListener('click', handleInstallClick);
-    ['closeInstallModalBtn', 'okInstallModalBtn'].forEach(id => {
-      document.getElementById(id).addEventListener('click', () => installModal.classList.add('hidden'));
-    });
-
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       let swRefreshing = false;
       window.addEventListener('load', () => {
