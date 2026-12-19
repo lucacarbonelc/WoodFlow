@@ -154,6 +154,11 @@
     header {
       padding-top: env(safe-area-inset-top, 0px);
     }
+      @media print {
+      body { background: #fff !important; color: #000 !important; }
+      header, #mainNav, #mobileNav, #viewportWrap, #joineryBar, #myLibrarySection, .no-print { display: none !important; }
+      #studioCutListSection, .rounded-2xl, table, th, td { background: #fff !important; color: #000 !important; border-color: #999 !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-obsidian text-white">
@@ -290,7 +295,6 @@
               <label for="presetSelect" class="sr-only">SketchUp Design Preset</label>
               <select id="presetSelect" class="rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-medium text-white outline-none focus:border-crimson">
                 <option value="imported3D">360° Scan / AI Mesh (.GLB / .OBJ)</option>
-                <option value="photoMesh">Custom Image → 3D Model</option>
                 <option value="credenza">Mid-Century Credenza (.skp)</option>
                 <option value="stool">Saddle Bar Stool (.skp)</option>
                 <option value="diningTable">White Oak Dining Table (.skp)</option>
@@ -520,6 +524,125 @@
         </div>
       </div>
 
+      <!-- Quick Euro Cabinet Templates & Pro Specs / Collaboration -->
+      <div class="space-y-4">
+        <!-- 1-Tap Standard Cabinet Templates -->
+        <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="layout-template" class="h-4 w-4 text-crimson"></i>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-white">Standard Cabinet Templates</h3>
+            </div>
+            <span class="text-[10px] text-neutral-400">Tap to load Euro 32 mm dimensions</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-cab-tpl="base600" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Base 600 <span class="font-mono text-[10px] text-neutral-500">600×560×870</span></button>
+            <button type="button" data-cab-tpl="base800" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Base 800 <span class="font-mono text-[10px] text-neutral-500">800×560×870</span></button>
+            <button type="button" data-cab-tpl="wall600" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Wall 600 <span class="font-mono text-[10px] text-neutral-500">600×320×720</span></button>
+            <button type="button" data-cab-tpl="tall600" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Tall Pantry <span class="font-mono text-[10px] text-neutral-500">600×580×2100</span></button>
+            <button type="button" data-cab-tpl="vanity900" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Vanity 900 <span class="font-mono text-[10px] text-neutral-500">900×460×820</span></button>
+          </div>
+        </div>
+
+        <!-- Materials / Finishes / Hardware Specs + Notes & Share -->
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <!-- Specs Reference Library -->
+          <div class="lg:col-span-7 rounded-2xl border border-borderline bg-surface p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="book-open" class="h-4 w-4 text-crimson"></i>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Materials, Finishes &amp; Hardware Specs</h3>
+              </div>
+              <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[10px]">
+                <button type="button" data-spec-tab="sheets" class="spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">Sheets</button>
+                <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Finishes</button>
+                <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
+              </div>
+            </div>
+            <div id="specSheetsPanel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+              <button type="button" data-apply-sheet="92" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>Baltic Birch Ply</span><span class="font-mono text-crimson">€92</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 1220×2440 · B/BB grade · 13-ply core</div>
+              </button>
+              <button type="button" data-apply-sheet="52" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>Melamine Chipboard</span><span class="font-mono text-crimson">€52</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2800×2070 · E1 carcass · ABS 0.8/2 mm</div>
+              </button>
+              <button type="button" data-apply-sheet="46" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>MDF Lacquer Grade</span><span class="font-mono text-crimson">€46</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2440×1220 · 720 kg/m³ · smooth spray</div>
+              </button>
+              <button type="button" data-apply-sheet="135" data-apply-t="19" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>White Oak Veneer Ply</span><span class="font-mono text-crimson">€135</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">19 mm · 2440×1220 · Quarter-sawn A/B · MDF core</div>
+              </button>
+            </div>
+            <div id="specFinishesPanel" class="hidden grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Hardwax Oil (Matte)</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Zero-VOC · 10–15% sheen · 2 coats · 24h dry</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">2K Waterborne PU</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Kitchen-grade · 20% satin · high chem/water resist</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Conversion Lacquer</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Fast spray · 15–30% sheen · recoat 30 min</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">White Pigmented Soap</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Natural raw look · oak/ash · easy spot repair</div>
+              </div>
+            </div>
+            <div id="specHardwarePanel" class="hidden grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">110° Soft-Close Euro Hinge</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">35 mm cup · 11.5 mm depth · 32 mm plate pitch</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Undermount Drawer Slide</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Full ext. · 30–40 kg load · 500 mm nominal</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">System 32 Shelf Pins</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">5 mm bore · 37 mm front setback · nickel/steel</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Adjustable Plinth Legs</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">100–150 mm range · clip-on toe kick</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Annotations & Share Link (Zero-Server Collaboration) -->
+          <div class="lg:col-span-5 rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="message-square" class="h-4 w-4 text-crimson"></i>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-white">Project Notes &amp; Share</h3>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="copyShareLinkBtn" class="rounded-lg bg-white px-2.5 py-1 text-[10px] font-semibold text-obsidian hover:bg-neutral-200 transition">Share Link</button>
+                  <button type="button" id="exportJobJsonBtn" class="rounded-lg border border-borderline bg-obsidian px-2 py-1 text-[10px] font-medium text-neutral-200 hover:border-white transition">Job JSON</button>
+                </div>
+              </div>
+              <div id="projectNotesList" class="max-h-32 overflow-y-auto space-y-1.5 text-[11px]"></div>
+            </div>
+            <form id="projectNoteForm" class="flex gap-1.5">
+              <select id="noteAuthorSelect" class="rounded-lg border border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-white outline-none focus:border-crimson">
+                <option value="Shop">Shop</option>
+                <option value="Client">Client</option>
+                <option value="Team">Team</option>
+              </select>
+              <input id="noteTextInput" type="text" placeholder="Add annotation or feedback..." class="flex-1 min-w-0 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+              <button type="submit" class="rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">Add</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
       <!-- Dedicated Saved Designs Library -->
       <div id="myLibrarySection" class="rounded-2xl border border-borderline bg-surface p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
@@ -576,6 +699,75 @@
       </div>
 
       <!-- Full Cut List Table -->
+      <!-- Cabinetmaker Shop Prep, Edge Banding, Hardware & Cost Strip -->
+      <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <!-- Rough Milling & Cut Tracker -->
+        <div class="lg:col-span-4 rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                <i data-lucide="wrench" class="h-3.5 w-3.5 text-crimson"></i> Shop Prep
+              </div>
+              <p class="text-[10px] text-neutral-400">Solid rough allowance (+20×5×4 mm)</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="roughMillingToggle" type="checkbox" class="sr-only peer" />
+              <div class="w-9 h-5 bg-obsidian border border-borderline peer-focus:outline-none rounded-full peer peer-checked:bg-crimson transition"></div>
+              <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition peer-checked:translate-x-4"></div>
+            </label>
+          </div>
+          <div class="flex items-center justify-between border-t border-borderline pt-2.5 text-xs">
+            <span class="text-neutral-400">Saw Progress</span>
+            <div class="flex items-center gap-2">
+              <span id="cutProgressBadge" class="font-mono font-bold text-white tabular-nums">0 / 0 cut</span>
+              <button id="resetCutChecksBtn" type="button" class="text-[10px] text-crimson hover:underline">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Edge Banding & Cabinet Hardware -->
+        <div class="lg:col-span-4 rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-2.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+            <i data-lucide="layers" class="h-3.5 w-3.5 text-crimson"></i> Edge Banding &amp; Hardware
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-lg bg-obsidian border border-borderline px-2.5 py-2">
+              <div class="text-[10px] text-neutral-400">Edge Banding (+10%)</div>
+              <div id="edgeBandTotal" class="font-mono font-bold text-white tabular-nums">0.0 m</div>
+            </div>
+            <div class="rounded-lg bg-obsidian border border-borderline px-2.5 py-2">
+              <div class="text-[10px] text-neutral-400">Cabinet Hardware</div>
+              <div id="hwSummaryText" class="font-mono text-[11px] font-semibold text-neutral-200 leading-tight">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Material Cost Estimator -->
+        <div class="lg:col-span-4 rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <i data-lucide="calculator" class="h-3.5 w-3.5 text-crimson"></i> Cost Estimate
+            </div>
+            <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+            <label class="space-y-0.5">
+              <span class="text-neutral-400">€/Sheet</span>
+              <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="space-y-0.5">
+              <span class="text-neutral-400">€/m³ Solid</span>
+              <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="space-y-0.5">
+              <span class="text-neutral-400">+HW/Fin %</span>
+              <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            </label>
+          </div>
+          <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
+        </div>
+      </div>
+
       <div class="rounded-2xl border border-borderline bg-surface overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-5 py-3">
           <div class="flex items-center gap-2">
@@ -602,7 +794,8 @@
           <table class="w-full text-left text-xs">
             <thead class="border-b border-borderline bg-elevated/60 text-[11px] uppercase tracking-wider text-neutral-400">
               <tr>
-                <th class="px-5 py-3">ID</th>
+                <th class="pl-4 pr-1 py-3 w-8">Cut</th>
+                <th class="px-3 py-3">ID</th>
                 <th class="px-3 py-3">Component</th>
                 <th class="px-3 py-3">Qty</th>
                 <th class="px-3 py-3">Cut Length</th>
@@ -1310,6 +1503,11 @@
       imported3DName: '',
       importedCutListTemplate: 'actual',
       extractedParts: [],
+      roughMilling: false,
+      cutChecked: {},
+      sheetPrice: 78,
+      solidPriceM3: 2400,
+      hwMarkupPct: 15,
       importedUseWood: true,
       bridgeSourceFmt: 'studio',
       bridgeTargetFmt: 'rb',
@@ -1550,9 +1748,12 @@
       // Apply Exact vs Standard Stock snapping
       return parts.map(p => {
         const isStd = state.mode === 'standard';
-        const outT = isStd ? snapStandardThickness(p.T) : p.T;
-        const outW = p.W;
-        const outL = p.L;
+        const roughAddL = (state.roughMilling && p.stockType === 'solid') ? 20 : 0;
+        const roughAddW = (state.roughMilling && p.stockType === 'solid') ? 5 : 0;
+        const roughAddT = (state.roughMilling && p.stockType === 'solid') ? 4 : 0;
+        const outT = (isStd ? snapStandardThickness(p.T) : p.T) + roughAddT;
+        const outW = p.W + roughAddW;
+        const outL = p.L + roughAddL;
         return {
           ...p,
           displayL: outL,
@@ -2947,9 +3148,11 @@ ${names}
       });
       document.getElementById('fullCutListBody').innerHTML = filtered.map(p => {
         const wObj = WOODS[p.role === 'primary' ? state.primaryWood : state.accentWood];
+        const isCut = !!state.cutChecked[p.id];
         return `
-          <tr class="hover:bg-white/[0.03] transition">
-            <td class="px-5 py-2.5 text-neutral-500">${p.id}</td>
+          <tr class="hover:bg-white/[0.03] transition ${isCut ? 'opacity-45 line-through' : ''}">
+            <td class="pl-4 pr-1 py-2.5"><input type="checkbox" data-cut-check="${p.id}" class="cut-check-cb accent-crimson h-3.5 w-3.5 cursor-pointer" ${isCut ? 'checked' : ''} /></td>
+            <td class="px-3 py-2.5 text-neutral-500">${p.id}</td>
             <td class="px-3 py-2.5 font-sans font-medium text-white">${p.name}</td>
             <td class="px-3 py-2.5 text-white">${p.qty}</td>
             <td class="px-3 py-2.5 text-white">${fmtDim(p.displayL)}</td>
@@ -2968,6 +3171,63 @@ ${names}
           </tr>
         `;
       }).join('');
+
+      // Wire Cut Tracker checkboxes
+      document.querySelectorAll('.cut-check-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.cutChecked[cb.dataset.cutCheck] = cb.checked;
+          renderAll();
+        });
+      });
+
+      // Update Cabinetmaker Shop Metrics
+      const doneParts = parts.filter(p => state.cutChecked[p.id]).reduce((a, p) => a + p.qty, 0);
+      const progBadge = document.getElementById('cutProgressBadge');
+      if (progBadge) progBadge.textContent = `${doneParts} / ${totalParts} cut`;
+
+      // Edge banding estimate (front + visible edges on sheet goods, +10% trim allowance)
+      let ebMm = 0;
+      let doorCount = 0, tallDoorCount = 0, drawerCount = 0, adjShelfCount = 0;
+      let solidVolM3 = 0;
+      parts.forEach(p => {
+        const ln = p.name.toLowerCase();
+        if (p.stockType === 'sheet') {
+          const isBack = ln.includes('back');
+          if (!isBack) {
+            // Visible front + 1 side typical Euro casework banding
+            ebMm += (p.displayL + (ln.includes('door') || ln.includes('front') || ln.includes('top') ? (p.displayL + 2 * p.displayW) : p.displayW)) * p.qty;
+          }
+        } else {
+          solidVolM3 += (p.displayL * p.displayW * p.displayT * p.qty) / 1e9;
+        }
+        if (ln.includes('door')) {
+          doorCount += p.qty;
+          if (p.displayL > 900) tallDoorCount += p.qty;
+        }
+        if (ln.includes('drawer') && (ln.includes('front') || ln.includes('box'))) drawerCount += p.qty;
+        if (ln.includes('adjustable shelf') || (ln.includes('shelf') && !ln.includes('fixed'))) adjShelfCount += p.qty;
+      });
+      const ebMeters = (ebMm / 1000) * 1.1;
+      const ebEl = document.getElementById('edgeBandTotal');
+      if (ebEl) ebEl.textContent = sheetCount > 0 ? `${ebMeters.toFixed(1)} m` : '0.0 m (solid)';
+
+      const hinges = (doorCount - tallDoorCount) * 2 + tallDoorCount * 3;
+      const hwBits = [];
+      if (hinges > 0) hwBits.push(`${hinges} hinges`);
+      if (drawerCount > 0) hwBits.push(`${drawerCount} slide pr`);
+      if (adjShelfCount > 0) hwBits.push(`${adjShelfCount * 4} pins`);
+      const hwEl = document.getElementById('hwSummaryText');
+      if (hwEl) hwEl.textContent = hwBits.length ? hwBits.join(' · ') : 'Glue / joinery only';
+
+      const sCost = sheetCount * (Number(state.sheetPrice) || 0);
+      const wCost = solidVolM3 * (Number(state.solidPriceM3) || 0);
+      const subCost = sCost + wCost;
+      const hwCost = subCost * ((Number(state.hwMarkupPct) || 0) / 100);
+      const totalCost = subCost + hwCost;
+      const tcEl = document.getElementById('estTotalCost');
+      const bdEl = document.getElementById('estCostBreakdown');
+      if (tcEl) tcEl.textContent = `€${Math.round(totalCost)}`;
+      if (bdEl) bdEl.textContent = `Sheets €${Math.round(sCost)} · Solid €${Math.round(wCost)} · HW/Fin €${Math.round(hwCost)}`;
 
       document.querySelectorAll('.stock-pill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3189,10 +3449,208 @@ ${names}
           const removed = list2.splice(idx, 1)[0];
           saveLibraryList(list2);
           renderLibrary();
+
+    // Wire Cabinetmaker Shop Strip controls & persist pricing
+    try {
+      const sp = localStorage.getItem('wf_sheet_price');
+      const wp = localStorage.getItem('wf_solid_price');
+      const hm = localStorage.getItem('wf_hw_markup');
+      if (sp !== null) { state.sheetPrice = Number(sp); document.getElementById('sheetPriceInput').value = sp; }
+      if (wp !== null) { state.solidPriceM3 = Number(wp); document.getElementById('solidPriceInput').value = wp; }
+      if (hm !== null) { state.hwMarkupPct = Number(hm); document.getElementById('hwMarkupInput').value = hm; }
+    } catch (_) {}
+
+    const _rmToggle = document.getElementById('roughMillingToggle');
+    if (_rmToggle) {
+      _rmToggle.addEventListener('change', (e) => {
+        state.roughMilling = e.target.checked;
+        renderAll();
+        showToast(state.roughMilling ? 'Rough milling allowance ON (+20×5×4 mm)' : 'Rough milling allowance OFF (finished dims)');
+      });
+    }
+    const _resetCut = document.getElementById('resetCutChecksBtn');
+    if (_resetCut) {
+      _resetCut.addEventListener('click', () => {
+        state.cutChecked = {};
+        renderAll();
+        showToast('Cut checkboxes cleared');
+      });
+    }
+    [
+      ['sheetPriceInput', 'sheetPrice', 'wf_sheet_price'],
+      ['solidPriceInput', 'solidPriceM3', 'wf_solid_price'],
+      ['hwMarkupInput', 'hwMarkupPct', 'wf_hw_markup'],
+    ].forEach(([id, key, lsKey]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', (e) => {
+        state[key] = Math.max(0, Number(e.target.value) || 0);
+        try { localStorage.setItem(lsKey, String(state[key])); } catch (_) {}
+        renderAll();
+      });
+    });
           showToast(`Deleted "${removed ? removed.name : 'design'}"`);
         });
       });
-      if (window.lucide) lucide.createIcons();
+      // --- Pro Cabinet Templates, Specs Library, Notes & Share Link ---
+    const CAB_TEMPLATES = {
+      base600: { name: 'Base Cabinet 600', W: 600, D: 560, H: 870, T: 18 },
+      base800: { name: 'Base Cabinet 800', W: 800, D: 560, H: 870, T: 18 },
+      wall600: { name: 'Wall Cabinet 600', W: 600, D: 320, H: 720, T: 18 },
+      tall600: { name: 'Tall Pantry 600', W: 600, D: 580, H: 2100, T: 18 },
+      vanity900: { name: 'Vanity 900', W: 900, D: 460, H: 820, T: 18 },
+    };
+    document.querySelectorAll('.cab-tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tpl = CAB_TEMPLATES[btn.dataset.cabTpl];
+        if (!tpl) return;
+        state.presetId = 'cabinet';
+        state.W = tpl.W; state.D = tpl.D; state.H = tpl.H; state.T = tpl.T;
+        state.stockMode = 'sheet';
+        const sel = document.getElementById('presetSelect');
+        if (sel) sel.value = 'cabinet';
+        renderAll();
+        showToast(`Loaded ${tpl.name} (${tpl.W}×${tpl.D}×${tpl.H} mm)`);
+      });
+    });
+
+    document.querySelectorAll('.spec-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.specTab;
+        document.querySelectorAll('.spec-tab-btn').forEach(b => {
+          const on = b.dataset.specTab === tab;
+          b.className = on
+            ? 'spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian'
+            : 'spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+        });
+        document.getElementById('specSheetsPanel').classList.toggle('hidden', tab !== 'sheets');
+        document.getElementById('specFinishesPanel').classList.toggle('hidden', tab !== 'finishes');
+        document.getElementById('specHardwarePanel').classList.toggle('hidden', tab !== 'hardware');
+      });
+    });
+
+    document.querySelectorAll('.apply-spec-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const price = Number(btn.dataset.applySheet);
+        const thick = Number(btn.dataset.applyT);
+        if (price) {
+          state.sheetPrice = price;
+          const sp = document.getElementById('sheetPriceInput');
+          if (sp) sp.value = String(price);
+          try { localStorage.setItem('wf_sheet_price', String(price)); } catch (_) {}
+        }
+        if (thick) state.T = thick;
+        renderAll();
+        showToast(`Applied sheet spec (€${price}/sheet, ${thick} mm)`);
+      });
+    });
+
+    // Project Annotations & Notes (localStorage)
+    const NOTES_KEY = 'woodflow_notes_v1';
+    function getNotes() {
+      try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch (_) { return []; }
+    }
+    function saveNotes(arr) {
+      try { localStorage.setItem(NOTES_KEY, JSON.stringify(arr)); } catch (_) {}
+    }
+    function renderNotes() {
+      const box = document.getElementById('projectNotesList');
+      if (!box) return;
+      const notes = getNotes();
+      if (!notes.length) {
+        box.innerHTML = '<div class="rounded-lg border border-dashed border-borderline bg-obsidian px-3 py-3 text-center text-[10px] text-neutral-500">No annotations yet — add client feedback, hinge side, or site notes.</div>';
+        return;
+      }
+      box.innerHTML = notes.map((n, i) => `
+        <div class="flex items-start justify-between gap-2 rounded-lg border border-borderline bg-obsidian px-2.5 py-2">
+          <div class="min-w-0">
+            <span class="mr-1.5 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${n.author === 'Client' ? 'bg-crimson/20 text-crimson' : 'bg-white/10 text-neutral-200'}">${n.author}</span>
+            <span class="text-neutral-200">${n.text.replace(/</g, '&lt;')}</span>
+          </div>
+          <button type="button" data-del-note="${i}" class="del-note-btn text-[10px] text-neutral-500 hover:text-crimson shrink-0">×</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('.del-note-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const list = getNotes();
+          list.splice(parseInt(b.dataset.delNote, 10), 1);
+          saveNotes(list);
+          renderNotes();
+        });
+      });
+    }
+    const _noteForm = document.getElementById('projectNoteForm');
+    if (_noteForm) {
+      _noteForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('noteTextInput');
+        const txt = (inp.value || '').trim();
+        if (!txt) return;
+        const author = document.getElementById('noteAuthorSelect').value;
+        const list = getNotes();
+        list.unshift({ author, text: txt, ts: Date.now() });
+        saveNotes(list.slice(0, 50));
+        inp.value = '';
+        renderNotes();
+        showToast('Note added');
+      });
+    }
+    renderNotes();
+
+    // Shareable URL-hash Link (zero-server collaboration)
+    const _shareBtn = document.getElementById('copyShareLinkBtn');
+    if (_shareBtn) {
+      _shareBtn.addEventListener('click', () => {
+        const snap = {
+          p: state.presetId, W: state.W, D: state.D, H: state.H, T: state.T,
+          k: state.kerf, pw: state.primaryWood, aw: state.accentWood,
+          sm: state.stockMode, cp: state.customParts || [], n: getNotes().slice(0, 10),
+        };
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(snap))));
+        const url = `${location.origin}${location.pathname}#wf=${encoded}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => showToast('Share link copied!'));
+        } else {
+          window.prompt('Copy share link:', url);
+        }
+      });
+    }
+
+    // Export complete Job Pack JSON (specs + cut list + notes)
+    const _jobJsonBtn = document.getElementById('exportJobJsonBtn');
+    if (_jobJsonBtn) {
+      _jobJsonBtn.addEventListener('click', () => {
+        const pack = {
+          app: 'WoodFlow',
+          exportedAt: new Date().toISOString(),
+          project: { preset: state.presetId, W: state.W, D: state.D, H: state.H, T: state.T, kerf: state.kerf, primaryWood: state.primaryWood, accentWood: state.accentWood, stockMode: state.stockMode },
+          parts: generateParts(),
+          notes: getNotes(),
+          pricing: { sheetPrice: state.sheetPrice, solidPriceM3: state.solidPriceM3, hwMarkupPct: state.hwMarkupPct },
+        };
+        downloadTextFile(`woodflow-job-${state.presetId}.json`, JSON.stringify(pack, null, 2), 'application/json');
+      });
+    }
+
+    // Restore shared project from #wf= hash link on load
+    if (location.hash && location.hash.startsWith('#wf=')) {
+      try {
+        const snap = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(4)))));
+        if (snap && snap.p && PRESETS[snap.p]) {
+          state.presetId = snap.p;
+          if (snap.W) state.W = snap.W; if (snap.D) state.D = snap.D; if (snap.H) state.H = snap.H; if (snap.T) state.T = snap.T;
+          if (snap.k) state.kerf = snap.k;
+          if (snap.pw) state.primaryWood = snap.pw; if (snap.aw) state.accentWood = snap.aw;
+          if (snap.sm) state.stockMode = snap.sm;
+          if (Array.isArray(snap.cp)) state.customParts = snap.cp;
+          if (Array.isArray(snap.n) && snap.n.length) { saveNotes(snap.n); renderNotes(); }
+          renderAll();
+          showToast('Opened shared project link!');
+        }
+      } catch (_) {}
+    }
+
+    if (window.lucide) lucide.createIcons();
     }
 
     const _saveLibBtn = document.getElementById('saveToLibraryBtn');
