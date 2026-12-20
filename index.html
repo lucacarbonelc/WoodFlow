@@ -1933,20 +1933,20 @@
     // Species-accurate grain profiles (ring-porous, diffuse-porous, ribbon-striped, softwood)
     function _grainProfile(id) {
       const profiles = {
-        walnut:        { freq: 11.5, warp: 2.6, arch: 0.72, pore: 0.34, ray: 0.04, ribbon: 0.0,  contrast: 0.62, sharp: 1.5, roughness: 0.62, bump: 0.008 },
-        whiteOak:      { freq: 17.0, warp: 1.4, arch: 0.25, pore: 0.56, ray: 0.42, ribbon: 0.0,  contrast: 0.55, sharp: 2.2, roughness: 0.70, bump: 0.014 },
-        maple:         { freq: 14.0, warp: 1.2, arch: 0.28, pore: 0.06, ray: 0.08, ribbon: 0.06, contrast: 0.22, sharp: 1.1, roughness: 0.54, bump: 0.003 },
-        cherry:        { freq: 12.5, warp: 1.9, arch: 0.48, pore: 0.14, ray: 0.06, ribbon: 0.04, contrast: 0.36, sharp: 1.3, roughness: 0.52, bump: 0.005 },
-        birchPly:      { freq: 10.5, warp: 2.1, arch: 0.55, pore: 0.08, ray: 0.04, ribbon: 0.05, contrast: 0.24, sharp: 1.2, roughness: 0.64, bump: 0.004 },
-        ebonizedAsh:   { freq: 16.5, warp: 1.5, arch: 0.28, pore: 0.68, ray: 0.05, ribbon: 0.0,  contrast: 0.58, sharp: 2.4, roughness: 0.74, bump: 0.018 },
-        europeanBeech: { freq: 13.5, warp: 1.2, arch: 0.22, pore: 0.10, ray: 0.48, ribbon: 0.0,  contrast: 0.28, sharp: 1.2, roughness: 0.58, bump: 0.004 },
-        europeanAsh:   { freq: 15.0, warp: 1.9, arch: 0.45, pore: 0.62, ray: 0.06, ribbon: 0.0,  contrast: 0.60, sharp: 2.5, roughness: 0.68, bump: 0.016 },
-        sapele:        { freq: 18.0, warp: 1.0, arch: 0.08, pore: 0.32, ray: 0.10, ribbon: 0.78, contrast: 0.56, sharp: 1.3, roughness: 0.56, bump: 0.008 },
-        teak:          { freq: 13.0, warp: 1.7, arch: 0.34, pore: 0.36, ray: 0.06, ribbon: 0.22, contrast: 0.52, sharp: 1.6, roughness: 0.60, bump: 0.010 },
-        iroko:         { freq: 15.5, warp: 1.3, arch: 0.18, pore: 0.44, ray: 0.12, ribbon: 0.48, contrast: 0.50, sharp: 1.5, roughness: 0.62, bump: 0.011 },
-        wenge:         { freq: 20.0, warp: 1.1, arch: 0.14, pore: 0.68, ray: 0.10, ribbon: 0.18, contrast: 0.74, sharp: 2.2, roughness: 0.72, bump: 0.016 },
-        padauk:        { freq: 16.0, warp: 1.3, arch: 0.18, pore: 0.52, ray: 0.06, ribbon: 0.28, contrast: 0.52, sharp: 1.7, roughness: 0.64, bump: 0.012 },
-        douglasFir:    { freq: 19.0, warp: 0.9, arch: 0.12, pore: 0.06, ray: 0.04, ribbon: 0.0,  contrast: 0.72, sharp: 2.8, roughness: 0.68, bump: 0.009 },
+        walnut:        { freq: 6.5,  warp: 1.8, arch: 0.55, pore: 0.24, ray: 0.02, ribbon: 0.0,  contrast: 0.34, sharp: 1.35, roughness: 0.62, bump: 0.006 },
+        whiteOak:      { freq: 8.5,  warp: 1.1, arch: 0.22, pore: 0.38, ray: 0.26, ribbon: 0.0,  contrast: 0.28, sharp: 1.75, roughness: 0.68, bump: 0.010 },
+        maple:         { freq: 6.0,  warp: 1.0, arch: 0.22, pore: 0.05, ray: 0.04, ribbon: 0.0,  contrast: 0.14, sharp: 1.15, roughness: 0.55, bump: 0.002 },
+        cherry:        { freq: 6.5,  warp: 1.3, arch: 0.38, pore: 0.10, ray: 0.03, ribbon: 0.0,  contrast: 0.20, sharp: 1.25, roughness: 0.52, bump: 0.004 },
+        birchPly:      { freq: 5.5,  warp: 1.5, arch: 0.45, pore: 0.05, ray: 0.02, ribbon: 0.0,  contrast: 0.16, sharp: 1.15, roughness: 0.64, bump: 0.003 },
+        ebonizedAsh:   { freq: 9.0,  warp: 1.1, arch: 0.22, pore: 0.48, ray: 0.02, ribbon: 0.0,  contrast: 0.32, sharp: 1.90, roughness: 0.74, bump: 0.013 },
+        europeanBeech: { freq: 7.0,  warp: 0.9, arch: 0.18, pore: 0.06, ray: 0.32, ribbon: 0.0,  contrast: 0.16, sharp: 1.15, roughness: 0.58, bump: 0.003 },
+        europeanAsh:   { freq: 8.0,  warp: 1.3, arch: 0.35, pore: 0.42, ray: 0.04, ribbon: 0.0,  contrast: 0.32, sharp: 1.85, roughness: 0.68, bump: 0.011 },
+        sapele:        { freq: 9.5,  warp: 0.8, arch: 0.08, pore: 0.22, ray: 0.05, ribbon: 0.14, contrast: 0.24, sharp: 1.20, roughness: 0.56, bump: 0.005 },
+        teak:          { freq: 7.0,  warp: 1.2, arch: 0.26, pore: 0.24, ray: 0.03, ribbon: 0.06, contrast: 0.28, sharp: 1.35, roughness: 0.60, bump: 0.007 },
+        iroko:         { freq: 7.5,  warp: 1.0, arch: 0.14, pore: 0.28, ray: 0.05, ribbon: 0.08, contrast: 0.22, sharp: 1.25, roughness: 0.62, bump: 0.007 },
+        wenge:         { freq: 11.0, warp: 0.9, arch: 0.12, pore: 0.44, ray: 0.04, ribbon: 0.05, contrast: 0.36, sharp: 1.75, roughness: 0.72, bump: 0.011 },
+        padauk:        { freq: 8.5,  warp: 1.0, arch: 0.16, pore: 0.34, ray: 0.04, ribbon: 0.06, contrast: 0.26, sharp: 1.40, roughness: 0.64, bump: 0.008 },
+        douglasFir:    { freq: 11.0, warp: 0.7, arch: 0.10, pore: 0.04, ray: 0.02, ribbon: 0.0,  contrast: 0.38, sharp: 2.10, roughness: 0.66, bump: 0.006 },
       };
       return profiles[id] || { freq: 13.0, warp: 1.7, arch: 0.35, pore: 0.26, ray: 0.08, ribbon: 0.10, contrast: 0.44, sharp: 1.5, roughness: 0.62, bump: 0.008 };
     }
@@ -1992,16 +1992,17 @@
           // Multi-octave flow warp (elongated along X grain axis)
           const fbm = n1(u * 3.0, v * 8.0) * 0.65 + n1(u * 7.0, v * 16.0) * 0.25 + n1(u * 15.0, v * 32.0) * 0.10;
           const fine = n2(u * 48.0, v * 14.0);
-          // Optional cathedral growth-ring curvature
-          const dy = (v - cy) * 1.05;
-          const dx = (u - cx) * 0.24;
-          const radial = Math.sqrt(dx * dx * 2.4 + dy * dy);
-          const ringCoord = ((v * (1 - pf.arch) + radial * pf.arch) * pf.freq) + (fbm - 0.5) * pf.warp;
+          // Natural organic irregular growth-ring flow (non-periodic, zero zebra stripes!)
+          const dy = (v - cy) * 1.1;
+          const dx = (u - cx) * 0.22;
+          const radial = Math.sqrt(dx * dx * 1.8 + dy * dy);
+          const ringWarp = (fbm - 0.5) * pf.warp + (n2(u * 1.6, v * 5.0) - 0.5) * 0.9;
+          const ringCoord = ((v * (1 - pf.arch) + radial * pf.arch) * pf.freq) + ringWarp;
           let ring = 0.5 + 0.5 * Math.sin(ringCoord * Math.PI * 2);
           ring = Math.pow(ring, pf.sharp);
 
-          // Ribbon stripe chatoyancy (Sapele, Iroko, Teak)
-          const rib = pf.ribbon > 0 ? (Math.sin(v * Math.PI * 10 + fbm * 0.8) * 0.5 + 0.5) * pf.ribbon : 0;
+          // Subtle non-periodic interlocked wood-tone variation (instead of repeating stripes!)
+          const rib = pf.ribbon > 0 ? (n1(u * 1.2 + 3.1, v * 6.5 + fbm * 0.6) - 0.5) * pf.ribbon * 1.4 : 0;
 
           // Razor-fine elongated longitudinal wood fibers (breaks up synthetic smoothness!)
           const fiber1 = n2(u * 6.0 + fbm * 0.4, v * 140.0);
@@ -2029,7 +2030,7 @@
           }
 
           // Combine height / tone signal (0 = darkest latewood/pore, 1 = brightest earlywood/ray)
-          let t = 0.50 + (ring - 0.5) * pf.contrast + (fine - 0.5) * 0.12 + fibers + drift + (rib - pf.ribbon * 0.5) * 0.38;
+          let t = 0.50 + (ring - 0.5) * pf.contrast + (fine - 0.5) * 0.09 + fibers * 0.72 + drift * 1.15 + rib;
           if (wood.id === 'europeanBeech') t -= ray * 0.62;
           else t += ray * 0.40;
           t -= pore * 0.68;
@@ -2069,7 +2070,7 @@
     function getWoodTexture(woodId) {
       if (!woodTextureCache[woodId]) {
         const w = WOODS[woodId] || WOODS.walnut;
-        const canvas = createWoodCanvas(w, 768, 768, false);
+        const canvas = createWoodCanvas(w, 1024, 512, false);
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -2083,7 +2084,7 @@
     function getWoodBumpTexture(woodId) {
       if (!woodBumpCache[woodId]) {
         const w = WOODS[woodId] || WOODS.walnut;
-        const canvas = createWoodCanvas(w, 768, 768, true);
+        const canvas = createWoodCanvas(w, 1024, 512, true);
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.anisotropy = 4;
@@ -2428,14 +2429,17 @@
         const uv = geom.attributes.uv;
         const pos = geom.attributes.position;
         const norm = geom.attributes.normal;
-        const TILE = 0.42;
+        const TILE_U = 1.75; // full lumber board length (prevents repeating seams!)
+        const TILE_V = 0.72; // realistic plank width
+        const offU = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719)) * 0.65;
+        const offV = Math.abs(Math.cos(x * 41.231 + y * 19.173 + z * 63.417)) * 0.65;
         if (uv && pos && norm) {
           for (let i = 0; i < uv.count; i++) {
             const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i));
-            const px = pos.getX(i) + x, py = pos.getY(i) + y, pz = pos.getZ(i) + z;
-            if (ny > 0.5) uv.setXY(i, px / TILE, pz / TILE);
-            else if (nx > 0.5) uv.setXY(i, pz / TILE, py / TILE);
-            else uv.setXY(i, px / TILE, py / TILE);
+            const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+            if (ny > 0.5) uv.setXY(i, offU + px / TILE_U, offV + pz / TILE_V);
+            else if (nx > 0.5) uv.setXY(i, offU + pz / TILE_U, offV + py / TILE_V);
+            else uv.setXY(i, offU + px / TILE_U, offV + py / TILE_V);
           }
           uv.needsUpdate = true;
         }
