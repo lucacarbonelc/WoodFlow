@@ -1921,74 +1921,163 @@
     const woodTextureCache = {};
     const woodDataUrlCache = {};
 
-    function createWoodCanvas(wood, w = 256, h = 256) {
+    const woodBumpCache = {};
+
+    function _hexToRgbArr(hex) {
+      const m = /^#?([a-f0-9]{6})$/i.exec(String(hex || '').trim());
+      if (!m) return [130, 96, 68];
+      const n = parseInt(m[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    // Species-accurate grain profiles (ring-porous, diffuse-porous, ribbon-striped, softwood)
+    function _grainProfile(id) {
+      const profiles = {
+        walnut:        { freq: 11.5, warp: 2.6, arch: 0.72, pore: 0.34, ray: 0.04, ribbon: 0.0,  contrast: 0.62, sharp: 1.5, roughness: 0.62, bump: 0.008 },
+        whiteOak:      { freq: 17.0, warp: 1.4, arch: 0.25, pore: 0.56, ray: 0.42, ribbon: 0.0,  contrast: 0.55, sharp: 2.2, roughness: 0.70, bump: 0.014 },
+        maple:         { freq: 14.0, warp: 1.2, arch: 0.28, pore: 0.06, ray: 0.08, ribbon: 0.06, contrast: 0.22, sharp: 1.1, roughness: 0.54, bump: 0.003 },
+        cherry:        { freq: 12.5, warp: 1.9, arch: 0.48, pore: 0.14, ray: 0.06, ribbon: 0.04, contrast: 0.36, sharp: 1.3, roughness: 0.52, bump: 0.005 },
+        birchPly:      { freq: 10.5, warp: 2.1, arch: 0.55, pore: 0.08, ray: 0.04, ribbon: 0.05, contrast: 0.24, sharp: 1.2, roughness: 0.64, bump: 0.004 },
+        ebonizedAsh:   { freq: 16.5, warp: 1.5, arch: 0.28, pore: 0.68, ray: 0.05, ribbon: 0.0,  contrast: 0.58, sharp: 2.4, roughness: 0.74, bump: 0.018 },
+        europeanBeech: { freq: 13.5, warp: 1.2, arch: 0.22, pore: 0.10, ray: 0.48, ribbon: 0.0,  contrast: 0.28, sharp: 1.2, roughness: 0.58, bump: 0.004 },
+        europeanAsh:   { freq: 15.0, warp: 1.9, arch: 0.45, pore: 0.62, ray: 0.06, ribbon: 0.0,  contrast: 0.60, sharp: 2.5, roughness: 0.68, bump: 0.016 },
+        sapele:        { freq: 18.0, warp: 1.0, arch: 0.08, pore: 0.32, ray: 0.10, ribbon: 0.78, contrast: 0.56, sharp: 1.3, roughness: 0.56, bump: 0.008 },
+        teak:          { freq: 13.0, warp: 1.7, arch: 0.34, pore: 0.36, ray: 0.06, ribbon: 0.22, contrast: 0.52, sharp: 1.6, roughness: 0.60, bump: 0.010 },
+        iroko:         { freq: 15.5, warp: 1.3, arch: 0.18, pore: 0.44, ray: 0.12, ribbon: 0.48, contrast: 0.50, sharp: 1.5, roughness: 0.62, bump: 0.011 },
+        wenge:         { freq: 20.0, warp: 1.1, arch: 0.14, pore: 0.68, ray: 0.10, ribbon: 0.18, contrast: 0.74, sharp: 2.2, roughness: 0.72, bump: 0.016 },
+        padauk:        { freq: 16.0, warp: 1.3, arch: 0.18, pore: 0.52, ray: 0.06, ribbon: 0.28, contrast: 0.52, sharp: 1.7, roughness: 0.64, bump: 0.012 },
+        douglasFir:    { freq: 19.0, warp: 0.9, arch: 0.12, pore: 0.06, ray: 0.04, ribbon: 0.0,  contrast: 0.72, sharp: 2.8, roughness: 0.68, bump: 0.009 },
+      };
+      return profiles[id] || { freq: 13.0, warp: 1.7, arch: 0.35, pore: 0.26, ray: 0.08, ribbon: 0.10, contrast: 0.44, sharp: 1.5, roughness: 0.62, bump: 0.008 };
+    }
+
+    // Fast tileable 2D value noise for realistic organic wood grain
+    function _makeNoise(seedVal) {
+      let s = seedVal >>> 0;
+      const hash = (ix, iy) => {
+        let h = (ix * 374761393 + iy * 668265263 + s * 1442695041) | 0;
+        h = (h ^ (h >> 13)) * 1274126177;
+        return ((h ^ (h >> 16)) >>> 0) / 4294967295;
+      };
+      const smooth = t => t * t * (3 - 2 * t);
+      return (x, y) => {
+        const x0 = Math.floor(x), y0 = Math.floor(y);
+        const fx = smooth(x - x0), fy = smooth(y - y0);
+        const a = hash(x0, y0), b = hash(x0 + 1, y0);
+        const c = hash(x0, y0 + 1), d = hash(x0 + 1, y0 + 1);
+        return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+      };
+    }
+
+    function createWoodCanvas(wood, w = 256, h = 256, isBump = false) {
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = wood.baseHex;
-      ctx.fillRect(0, 0, w, h);
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
 
-      // Deterministic pseudo-random per wood
-      let seed = wood.id.split('').reduce((a, ch) => a + ch.charCodeAt(0) * 17, 7);
-      const rand = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
+      const base = _hexToRgbArr(wood.baseHex);
+      const dark = _hexToRgbArr(wood.grainHex);
+      const lite = _hexToRgbArr(wood.highlightHex);
+      const pf = _grainProfile(wood.id);
+      const seed = wood.id.split('').reduce((a, ch) => a + ch.charCodeAt(0) * 31, 13);
+      const n1 = _makeNoise(seed);
+      const n2 = _makeNoise(seed + 97);
 
-      // Subtle grain streaks
-      const lines = wood.id === 'birchPly' ? 40 : 68;
-      for (let i = 0; i < lines; i++) {
-        const y = (i / lines) * h + (rand() - 0.5) * 4;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        const amp = wood.id === 'walnut' ? 8 : wood.id === 'whiteOak' ? 3.5 : 2.5;
-        const freq = 0.01 + rand() * 0.018;
-        const phase = rand() * Math.PI * 2;
-        for (let x = 0; x <= w; x += 8) {
-          const wave = Math.sin(x * freq + phase) * amp;
-          ctx.lineTo(x, y + wave);
+      const cx = 0.5, cy = 0.52;
+      for (let py = 0; py < h; py++) {
+        const v = py / h;
+        for (let px = 0; px < w; px++) {
+          const u = px / w;
+          // Multi-octave flow warp (elongated along X grain axis)
+          const fbm = n1(u * 3.0, v * 8.0) * 0.65 + n1(u * 7.0, v * 16.0) * 0.25 + n1(u * 15.0, v * 32.0) * 0.10;
+          const fine = n2(u * 48.0, v * 14.0);
+          // Optional cathedral growth-ring curvature
+          const dy = (v - cy) * 1.05;
+          const dx = (u - cx) * 0.24;
+          const radial = Math.sqrt(dx * dx * 2.4 + dy * dy);
+          const ringCoord = ((v * (1 - pf.arch) + radial * pf.arch) * pf.freq) + (fbm - 0.5) * pf.warp;
+          let ring = 0.5 + 0.5 * Math.sin(ringCoord * Math.PI * 2);
+          ring = Math.pow(ring, pf.sharp);
+
+          // Ribbon stripe chatoyancy (Sapele, Iroko, Teak)
+          const rib = pf.ribbon > 0 ? (Math.sin(v * Math.PI * 10 + fbm * 0.8) * 0.5 + 0.5) * pf.ribbon : 0;
+
+          // Long fine wood vessels / open pores
+          const poreWave = n2(u * 18.0 + fbm * 1.6, v * 96.0);
+          const pore = (poreWave > 0.78 && pf.pore > 0) ? ((poreWave - 0.78) / 0.22) * pf.pore : 0;
+
+          // Short medullary ray flecks (White Oak shimmer / European Beech specks)
+          let ray = 0;
+          if (pf.ray > 0.12) {
+            const rn = n1(u * 68.0, v * 38.0);
+            if (wood.id === 'europeanBeech') {
+              if (rn > 0.84) ray = (rn - 0.84) / 0.16 * pf.ray * 0.9;
+            } else {
+              if (rn > 0.80) ray = (rn - 0.80) / 0.20 * pf.ray * 0.65;
+            }
+          }
+
+          // Combine height / tone signal (0 = darkest latewood/pore, 1 = brightest earlywood/ray)
+          let t = 0.52 + (ring - 0.5) * pf.contrast + (fine - 0.5) * 0.08 + (rib - pf.ribbon * 0.5) * 0.36;
+          if (wood.id === 'europeanBeech') t -= ray * 0.55;
+          else t += ray * 0.38;
+          t -= pore * 0.55;
+          t = Math.max(0, Math.min(1, t));
+
+          const idx = (py * w + px) * 4;
+          if (isBump) {
+            const b = Math.round(t * 255);
+            data[idx] = b; data[idx + 1] = b; data[idx + 2] = b; data[idx + 3] = 255;
+          } else {
+            let r, g, b;
+            if (t < 0.5) {
+              const k = t * 2;
+              r = dark[0] + (base[0] - dark[0]) * k;
+              g = dark[1] + (base[1] - dark[1]) * k;
+              b = dark[2] + (base[2] - dark[2]) * k;
+            } else {
+              const k = (t - 0.5) * 2;
+              r = base[0] + (lite[0] - base[0]) * k;
+              g = base[1] + (lite[1] - base[1]) * k;
+              b = base[2] + (lite[2] - base[2]) * k;
+            }
+            data[idx] = r; data[idx + 1] = g; data[idx + 2] = b; data[idx + 3] = 255;
+          }
         }
-        ctx.strokeStyle = i % 3 === 0 ? wood.highlightHex : wood.grainHex;
-        ctx.globalAlpha = wood.id === 'ebonizedAsh' ? 0.35 : (0.14 + rand() * 0.28);
-        ctx.lineWidth = 0.8 + rand() * 2.2;
-        ctx.stroke();
       }
-
-      // Cathedral arches for walnut / cherry
-      if (wood.id === 'walnut' || wood.id === 'cherry') {
-        ctx.globalAlpha = 0.2;
-        ctx.strokeStyle = wood.grainHex;
-        for (let k = 0; k < 5; k++) {
-          ctx.beginPath();
-          ctx.ellipse(w * 0.5, h * (0.2 + k * 0.16), w * (0.18 + k * 0.08), 14 + k * 4, 0, 0, Math.PI * 2);
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-        }
-      }
-
-      // Subtle micro-pores
-      ctx.globalAlpha = 0.08;
-      ctx.fillStyle = wood.grainHex;
-      for (let p = 0; p < 180; p++) {
-        ctx.fillRect(rand() * w, rand() * h, 4 + rand() * 14, 1);
-      }
-      ctx.globalAlpha = 1;
+      ctx.putImageData(img, 0, 0);
       return c;
     }
 
     function getWoodTexture(woodId) {
       if (!woodTextureCache[woodId]) {
-        const canvas = createWoodCanvas(WOODS[woodId], 512, 512);
+        const w = WOODS[woodId] || WOODS.walnut;
+        const canvas = createWoodCanvas(w, 512, 512, false);
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+        else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 4;
         woodTextureCache[woodId] = tex;
       }
       return woodTextureCache[woodId];
     }
 
+    function getWoodBumpTexture(woodId) {
+      if (!woodBumpCache[woodId]) {
+        const w = WOODS[woodId] || WOODS.walnut;
+        const canvas = createWoodCanvas(w, 512, 512, true);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        woodBumpCache[woodId] = tex;
+      }
+      return woodBumpCache[woodId];
+    }
+
     function getWoodSwatchDataUrl(woodId) {
       if (!woodDataUrlCache[woodId]) {
-        woodDataUrlCache[woodId] = createWoodCanvas(WOODS[woodId], 160, 80).toDataURL();
+        woodDataUrlCache[woodId] = createWoodCanvas(WOODS[woodId] || WOODS.walnut, 180, 90, false).toDataURL();
       }
       return woodDataUrlCache[woodId];
     }
@@ -2012,26 +2101,32 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        if (THREE.ACESFilmicToneMapping) {
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 0.88;
+        }
+        if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+        else if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 50);
 
-        // Lighting (balanced studio rig for rich, accurate wood species tone)
-        const ambient = new THREE.AmbientLight(0xffffff, 0.20);
+        // Calibrated neutral gallery studio lighting (prevents pale woods from blowing out white!)
+        const ambient = new THREE.AmbientLight(0xffffff, 0.14);
         scene.add(ambient);
-        const hemi = new THREE.HemisphereLight(0xf5f5f5, 0x262626, 0.52);
+        const hemi = new THREE.HemisphereLight(0xfffaf0, 0x262628, 0.34);
         scene.add(hemi);
-        const key = new THREE.DirectionalLight(0xffffff, 0.92);
-        key.position.set(3.2, 5.0, 3.5);
+        const key = new THREE.DirectionalLight(0xfff6ea, 0.72);
+        key.position.set(3.2, 5.2, 3.6);
         key.castShadow = true;
         scene.add(key);
-        const fill = new THREE.DirectionalLight(0xe8e8e8, 0.30);
-        fill.position.set(-3.2, 2.8, 2.6);
+        const fill = new THREE.DirectionalLight(0xe6eef8, 0.22);
+        fill.position.set(-3.4, 2.6, 2.8);
         scene.add(fill);
-        const under = new THREE.DirectionalLight(0xf0f0f0, 0.42);
-        under.position.set(0.5, -4.0, 1.5);
+        const under = new THREE.DirectionalLight(0xeeedea, 0.26);
+        under.position.set(0.4, -4.0, 1.4);
         scene.add(under);
-        const rim = new THREE.DirectionalLight(0xe11d2e, 0.18);
+        const rim = new THREE.DirectionalLight(0xfff1e0, 0.14);
         rim.position.set(-2.5, 2.2, -3.2);
         scene.add(rim);
 
@@ -2243,15 +2338,21 @@
       const T = state.T * s;
       const exp = state.exploded ? 0.14 : 0;
 
+      const _pfP = _grainProfile(state.primaryWood);
+      const _pfA = _grainProfile(state.accentWood);
       const matPrimary = new THREE.MeshStandardMaterial({
         map: getWoodTexture(state.primaryWood),
-        roughness: 0.62,
-        metalness: 0.04,
+        bumpMap: getWoodBumpTexture(state.primaryWood),
+        bumpScale: _pfP.bump,
+        roughness: _pfP.roughness,
+        metalness: 0.02,
       });
       const matAccent = new THREE.MeshStandardMaterial({
         map: getWoodTexture(state.accentWood),
-        roughness: 0.55,
-        metalness: 0.08,
+        bumpMap: getWoodBumpTexture(state.accentWood),
+        bumpScale: _pfA.bump,
+        roughness: _pfA.roughness,
+        metalness: 0.02,
       });
       const edgeMat = new THREE.LineBasicMaterial({ color: state.wireframe ? 0xE11D2E : 0x000000, transparent: true, opacity: state.wireframe ? 0.85 : 0.25 });
 
