@@ -249,13 +249,7 @@
           <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
         </button>
       </div>
-      <div class="mt-2 flex sm:hidden items-center justify-between gap-2 pt-2 border-t border-borderline">
-        <span class="text-xs text-neutral-400">Cut Mode</span>
-        <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5">
-          <button id="modeExactBtnMobile" class="rounded-md px-3 py-1 text-xs font-semibold transition bg-crimson text-white">Exact</button>
-          <button id="modeStandardBtnMobile" class="rounded-md px-3 py-1 text-xs font-semibold transition text-neutral-400">Standard</button>
-        </div>
-      </div>
+
       <div class="mt-2 pt-2 border-t border-borderline">
 </div>
     </div>
@@ -3338,8 +3332,7 @@
       const isExact = state.mode === 'exact';
       document.getElementById('modeExactBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${isExact ? 'bg-crimson text-white' : 'text-neutral-400 hover:text-white'}`;
       document.getElementById('modeStandardBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${!isExact ? 'bg-crimson text-white' : 'text-neutral-400 hover:text-white'}`;
-      document.getElementById('modeExactBtnMobile').className = `rounded-md px-3 py-1 text-xs font-semibold transition ${isExact ? 'bg-crimson text-white' : 'text-neutral-400'}`;
-      document.getElementById('modeStandardBtnMobile').className = `rounded-md px-3 py-1 text-xs font-semibold transition ${!isExact ? 'bg-crimson text-white' : 'text-neutral-400'}`;
+
       document.getElementById('cardExactBtn').className = `rounded-xl border p-3 text-left transition ${isExact ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian hover:border-white/30'}`;
       document.getElementById('cardStandardBtn').className = `rounded-xl border p-3 text-left transition ${!isExact ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian hover:border-white/30'}`;
       document.getElementById('standardSummaryNote').classList.toggle('hidden', isExact);
@@ -3505,10 +3498,10 @@
     document.getElementById('unitMetricBtn').addEventListener('click', () => { state.unit = 'metric'; renderAll(); });
     document.getElementById('fractionCheck').addEventListener('change', (e) => { state.fractions = e.target.checked; renderAll(); });
 
-    ['modeExactBtn', 'modeExactBtnMobile', 'cardExactBtn'].forEach(id => {
+    ['modeExactBtn', 'cardExactBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => { state.mode = 'exact'; renderAll(); });
     });
-    ['modeStandardBtn', 'modeStandardBtnMobile', 'cardStandardBtn'].forEach(id => {
+    ['modeStandardBtn', 'cardStandardBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => { state.mode = 'standard'; renderAll(); });
     });
 
