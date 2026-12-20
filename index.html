@@ -186,14 +186,23 @@
 
       <!-- Desktop Nav Pills -->
       <nav id="mainNav" class="hidden lg:flex items-center gap-1 rounded-xl border border-borderline bg-surface p-1" aria-label="Primary Navigation">
-        <button data-tab="studio" class="nav-btn nav-pill-active flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
-          <i data-lucide="box" class="h-4 w-4"></i> Studio
+        <button data-tab="studio" class="nav-btn nav-pill-active flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="box" class="h-3.5 w-3.5"></i> Studio
         </button>
-        <button data-tab="transform" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
-          <i data-lucide="sparkles" class="h-4 w-4"></i> Transform
+        <button data-tab="cutlist" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="list" class="h-3.5 w-3.5"></i> Cut List
         </button>
-        <button data-tab="bridge" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm">
-          <i data-lucide="arrow-left-right" class="h-4 w-4"></i> Bridge
+        <button data-tab="materials" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Materials
+        </button>
+        <button data-tab="costs" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="calculator" class="h-3.5 w-3.5"></i> Costs
+        </button>
+        <button data-tab="transform" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
+        </button>
+        <button data-tab="bridge" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
         </button>
       </nav>
 
@@ -221,13 +230,22 @@
     <!-- Mobile Nav Drawer -->
     <div id="mobileNav" class="hidden lg:hidden border-t border-borderline bg-surface px-4 py-2.5">
       <div class="grid grid-cols-3 gap-2">
-        <button data-tab="studio" class="nav-btn-mobile nav-pill-active flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
+        <button data-tab="studio" class="nav-btn-mobile nav-pill-active flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="box" class="h-3.5 w-3.5"></i> Studio
         </button>
-        <button data-tab="transform" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
+        <button data-tab="cutlist" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="list" class="h-3.5 w-3.5"></i> Cut List
+        </button>
+        <button data-tab="materials" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Materials
+        </button>
+        <button data-tab="costs" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="calculator" class="h-3.5 w-3.5"></i> Costs
+        </button>
+        <button data-tab="transform" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
         </button>
-        <button data-tab="bridge" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs">
+        <button data-tab="bridge" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
         </button>
       </div>
@@ -536,103 +554,10 @@
         </div>
       </div>
 
-      <!-- Quick Euro Cabinet Templates & Pro Specs / Collaboration -->
+      <!-- Project Notes & Share -->
       <div class="space-y-4">
-        <!-- 1-Tap Standard Cabinet Templates -->
-        <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <i data-lucide="layout-template" class="h-4 w-4 text-crimson"></i>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-white">Standard Cabinet Templates</h3>
-            </div>
-            <span class="text-[10px] text-neutral-400">Tap to load Euro 32 mm dimensions</span>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" data-cab-tpl="base600" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Base 600 <span class="font-mono text-[10px] text-neutral-500">600×560×870</span></button>
-            <button type="button" data-cab-tpl="base800" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Base 800 <span class="font-mono text-[10px] text-neutral-500">800×560×870</span></button>
-            <button type="button" data-cab-tpl="wall600" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Wall 600 <span class="font-mono text-[10px] text-neutral-500">600×320×720</span></button>
-            <button type="button" data-cab-tpl="tall600" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Tall Pantry <span class="font-mono text-[10px] text-neutral-500">600×580×2100</span></button>
-            <button type="button" data-cab-tpl="vanity900" class="cab-tpl-btn rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-crimson hover:text-white transition">Vanity 900 <span class="font-mono text-[10px] text-neutral-500">900×460×820</span></button>
-          </div>
-        </div>
-
-        <!-- Materials / Finishes / Hardware Specs + Notes & Share -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <!-- Specs Reference Library -->
-          <div class="lg:col-span-7 rounded-2xl border border-borderline bg-surface p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <i data-lucide="book-open" class="h-4 w-4 text-crimson"></i>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Materials, Finishes &amp; Hardware Specs</h3>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[10px]">
-                  <button type="button" data-spec-tab="sheets" class="spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">Sheets</button>
-                  <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Finishes</button>
-                  <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
-                </div>
-                <button type="button" id="addSpecItemBtn" class="rounded-lg bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">+ Add</button>
-                <button type="button" id="resetSpecsBtn" class="text-[10px] text-neutral-500 hover:text-white" title="Restore default catalog">Reset</button>
-              </div>
-            </div>
-            <div id="specSheetsPanel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              <button type="button" data-apply-sheet="92" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>Baltic Birch Ply</span><span class="font-mono text-crimson">€92</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 1220×2440 · B/BB grade · 13-ply core</div>
-              </button>
-              <button type="button" data-apply-sheet="52" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>Melamine Chipboard</span><span class="font-mono text-crimson">€52</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2800×2070 · E1 carcass · ABS 0.8/2 mm</div>
-              </button>
-              <button type="button" data-apply-sheet="46" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>MDF Lacquer Grade</span><span class="font-mono text-crimson">€46</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2440×1220 · 720 kg/m³ · smooth spray</div>
-              </button>
-              <button type="button" data-apply-sheet="135" data-apply-t="19" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>White Oak Veneer Ply</span><span class="font-mono text-crimson">€135</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">19 mm · 2440×1220 · Quarter-sawn A/B · MDF core</div>
-              </button>
-            </div>
-            <div id="specFinishesPanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Hardwax Oil (Matte)</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Zero-VOC · 10–15% sheen · 2 coats · 24h dry</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">2K Waterborne PU</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Kitchen-grade · 20% satin · high chem/water resist</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Conversion Lacquer</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Fast spray · 15–30% sheen · recoat 30 min</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">White Pigmented Soap</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Natural raw look · oak/ash · easy spot repair</div>
-              </div>
-            </div>
-            <div id="specHardwarePanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">110° Soft-Close Euro Hinge</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">35 mm cup · 11.5 mm depth · 32 mm plate pitch</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Undermount Drawer Slide</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Full ext. · 30–40 kg load · 500 mm nominal</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">System 32 Shelf Pins</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">5 mm bore · 37 mm front setback · nickel/steel</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Adjustable Plinth Legs</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">100–150 mm range · clip-on toe kick</div>
-              </div>
-            </div>
-          </div>
-
           <!-- Annotations & Share Link (Zero-Server Collaboration) -->
-          <div class="lg:col-span-5 rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-3">
+          <div class="rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-3">
             <div class="space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -657,7 +582,6 @@
             </form>
           </div>
         </div>
-      </div>
 
       <!-- Dedicated Saved Designs Library -->
       <div id="myLibrarySection" class="rounded-2xl border border-borderline bg-surface p-4 sm:p-5 space-y-3">
@@ -676,6 +600,12 @@
         </div>
       </div>
 
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: CUT LIST & 2D NESTING MAP           -->
+    <!-- ========================================== -->
+    <section id="tab-cutlist" class="tab-view hidden space-y-5">
       <!-- Full Cut List & 2D Nesting Map (Integrated into Studio) -->
       <div id="studioCutListSection" class="space-y-5 pt-2">
 
@@ -715,10 +645,10 @@
       </div>
 
       <!-- Full Cut List Table -->
-      <!-- Cabinetmaker Shop Prep, Edge Banding, Hardware & Cost Strip -->
-      <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+
+      <!-- Shop Prep (Rough Milling & Cut Tracker) -->
         <!-- Rough Milling & Cut Tracker -->
-        <div class="lg:col-span-4 rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-3">
+        <div class="rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -741,48 +671,6 @@
           </div>
         </div>
 
-        <!-- Edge Banding & Cabinet Hardware -->
-        <div class="lg:col-span-4 rounded-2xl border border-borderline bg-surface p-4 flex flex-col justify-between gap-2.5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-            <i data-lucide="layers" class="h-3.5 w-3.5 text-crimson"></i> Edge Banding &amp; Hardware
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="rounded-lg bg-obsidian border border-borderline px-2.5 py-2">
-              <div class="text-[10px] text-neutral-400">Edge Banding (+10%)</div>
-              <div id="edgeBandTotal" class="font-mono font-bold text-white tabular-nums">0.0 m</div>
-            </div>
-            <div class="rounded-lg bg-obsidian border border-borderline px-2.5 py-2">
-              <div class="text-[10px] text-neutral-400">Cabinet Hardware</div>
-              <div id="hwSummaryText" class="font-mono text-[11px] font-semibold text-neutral-200 leading-tight">—</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Live Material Cost Estimator -->
-        <div class="lg:col-span-4 rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-              <i data-lucide="calculator" class="h-3.5 w-3.5 text-crimson"></i> Cost Estimate
-            </div>
-            <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-            <label class="space-y-0.5">
-              <span class="text-neutral-400">€/Sheet</span>
-              <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
-            </label>
-            <label class="space-y-0.5">
-              <span class="text-neutral-400">€/m³ Solid</span>
-              <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
-            </label>
-            <label class="space-y-0.5">
-              <span class="text-neutral-400">+HW/Fin %</span>
-              <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
-            </label>
-          </div>
-          <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
-        </div>
-      </div>
 
       <div class="rounded-2xl border border-borderline bg-surface overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-5 py-3">
@@ -861,6 +749,118 @@
       </div>
       </div>
     </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: MATERIALS, FINISHES & HARDWARE      -->
+    <!-- ========================================== -->
+    <section id="tab-materials" class="tab-view hidden space-y-5">
+          <!-- Specs Reference Library -->
+          <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="book-open" class="h-4 w-4 text-crimson"></i>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Materials, Finishes &amp; Hardware Specs</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[10px]">
+                  <button type="button" data-spec-tab="sheets" class="spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">Sheets</button>
+                  <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Finishes</button>
+                  <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
+                </div>
+                <button type="button" id="addSpecItemBtn" class="rounded-lg bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">+ Add</button>
+                <button type="button" id="resetSpecsBtn" class="text-[10px] text-neutral-500 hover:text-white" title="Restore default catalog">Reset</button>
+              </div>
+            </div>
+            <div id="specSheetsPanel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+              <button type="button" data-apply-sheet="92" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>Baltic Birch Ply</span><span class="font-mono text-crimson">€92</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 1220×2440 · B/BB grade · 13-ply core</div>
+              </button>
+              <button type="button" data-apply-sheet="52" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>Melamine Chipboard</span><span class="font-mono text-crimson">€52</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2800×2070 · E1 carcass · ABS 0.8/2 mm</div>
+              </button>
+              <button type="button" data-apply-sheet="46" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>MDF Lacquer Grade</span><span class="font-mono text-crimson">€46</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2440×1220 · 720 kg/m³ · smooth spray</div>
+              </button>
+              <button type="button" data-apply-sheet="135" data-apply-t="19" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
+                <div class="flex justify-between font-semibold text-white"><span>White Oak Veneer Ply</span><span class="font-mono text-crimson">€135</span></div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">19 mm · 2440×1220 · Quarter-sawn A/B · MDF core</div>
+              </button>
+            </div>
+            <div id="specFinishesPanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Hardwax Oil (Matte)</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Zero-VOC · 10–15% sheen · 2 coats · 24h dry</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">2K Waterborne PU</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Kitchen-grade · 20% satin · high chem/water resist</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Conversion Lacquer</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Fast spray · 15–30% sheen · recoat 30 min</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">White Pigmented Soap</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Natural raw look · oak/ash · easy spot repair</div>
+              </div>
+            </div>
+            <div id="specHardwarePanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">110° Soft-Close Euro Hinge</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">35 mm cup · 11.5 mm depth · 32 mm plate pitch</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Undermount Drawer Slide</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">Full ext. · 30–40 kg load · 500 mm nominal</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">System 32 Shelf Pins</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">5 mm bore · 37 mm front setback · nickel/steel</div>
+              </div>
+              <div class="rounded-xl border border-borderline bg-obsidian p-3">
+                <div class="font-semibold text-white">Adjustable Plinth Legs</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400">100–150 mm range · clip-on toe kick</div>
+              </div>
+            </div>
+          </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: COSTS & MATERIAL REQUIREMENTS       -->
+    <!-- ========================================== -->
+    <section id="tab-costs" class="tab-view hidden space-y-5">
+      <div class="max-w-2xl space-y-4">
+        <!-- Live Material Cost Estimator -->
+        <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <i data-lucide="calculator" class="h-3.5 w-3.5 text-crimson"></i> Cost Estimate
+            </div>
+            <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+            <label class="space-y-0.5">
+              <span class="text-neutral-400">€/Sheet</span>
+              <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="space-y-0.5">
+              <span class="text-neutral-400">€/m³ Solid</span>
+              <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="space-y-0.5">
+              <span class="text-neutral-400">+HW/Fin %</span>
+              <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            </label>
+          </div>
+          <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
+        </div>
+      </div>
+    </section>
+
 
     <!-- ========================================== -->
     <!-- TAB 3: SOURCE → SKETCHUP TRANSFORMER       -->
@@ -3408,39 +3408,12 @@
       const progBadge = document.getElementById('cutProgressBadge');
       if (progBadge) progBadge.textContent = `${doneParts} / ${totalParts} cut`;
 
-      // Edge banding estimate (front + visible edges on sheet goods, +10% trim allowance)
-      let ebMm = 0;
-      let doorCount = 0, tallDoorCount = 0, drawerCount = 0, adjShelfCount = 0;
       let solidVolM3 = 0;
       parts.forEach(p => {
-        const ln = p.name.toLowerCase();
-        if (p.stockType === 'sheet') {
-          const isBack = ln.includes('back');
-          if (!isBack) {
-            // Visible front + 1 side typical Euro casework banding
-            ebMm += (p.displayL + (ln.includes('door') || ln.includes('front') || ln.includes('top') ? (p.displayL + 2 * p.displayW) : p.displayW)) * p.qty;
-          }
-        } else {
+        if (p.stockType !== 'sheet') {
           solidVolM3 += (p.displayL * p.displayW * p.displayT * p.qty) / 1e9;
         }
-        if (ln.includes('door')) {
-          doorCount += p.qty;
-          if (p.displayL > 900) tallDoorCount += p.qty;
-        }
-        if (ln.includes('drawer') && (ln.includes('front') || ln.includes('box'))) drawerCount += p.qty;
-        if (ln.includes('adjustable shelf') || (ln.includes('shelf') && !ln.includes('fixed'))) adjShelfCount += p.qty;
       });
-      const ebMeters = (ebMm / 1000) * 1.1;
-      const ebEl = document.getElementById('edgeBandTotal');
-      if (ebEl) ebEl.textContent = sheetCount > 0 ? `${ebMeters.toFixed(1)} m` : '0.0 m (solid)';
-
-      const hinges = (doorCount - tallDoorCount) * 2 + tallDoorCount * 3;
-      const hwBits = [];
-      if (hinges > 0) hwBits.push(`${hinges} hinges`);
-      if (drawerCount > 0) hwBits.push(`${drawerCount} slide pr`);
-      if (adjShelfCount > 0) hwBits.push(`${adjShelfCount * 4} pins`);
-      const hwEl = document.getElementById('hwSummaryText');
-      if (hwEl) hwEl.textContent = hwBits.length ? hwBits.join(' · ') : 'Glue / joinery only';
 
       const sCost = sheetCount * (Number(state.sheetPrice) || 0);
       const wCost = solidVolM3 * (Number(state.solidPriceM3) || 0);
@@ -3511,9 +3484,11 @@
         btn.classList.toggle('nav-pill', !active);
       });
       document.getElementById('mobileNav').classList.add('hidden');
-      document.getElementById('kpiBar').classList.toggle('hidden', tabId === 'transform' || tabId === 'bridge');
+      document.getElementById('kpiBar').classList.toggle('hidden', tabId === 'materials' || tabId === 'transform' || tabId === 'bridge');
 
-      if (tabId === 'studio') { setTimeout(resizeThree, 40); renderNestingCanvas(computeNesting(generateParts(), state.nestingView)); }
+      if (tabId === 'studio') { setTimeout(resizeThree, 40); }
+      if (tabId === 'cutlist') { setTimeout(() => renderNestingCanvas(computeNesting(generateParts(), state.nestingView)), 40); }
+      if (tabId === 'materials') { if (typeof renderAllSpecPanels === 'function') renderAllSpecPanels(); }
       if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
       if (tabId === 'bridge') renderBridge(generateParts());
     }
@@ -3721,29 +3696,7 @@
       });
     });
 
-    // --- Pro Cabinet Templates, Specs Library, Notes & Share Link ---
-    const CAB_TEMPLATES = {
-      base600: { name: 'Base Cabinet 600', W: 600, D: 560, H: 870, T: 18 },
-      base800: { name: 'Base Cabinet 800', W: 800, D: 560, H: 870, T: 18 },
-      wall600: { name: 'Wall Cabinet 600', W: 600, D: 320, H: 720, T: 18 },
-      tall600: { name: 'Tall Pantry 600', W: 600, D: 580, H: 2100, T: 18 },
-      vanity900: { name: 'Vanity 900', W: 900, D: 460, H: 820, T: 18 },
-    };
-    document.querySelectorAll('.cab-tpl-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tpl = CAB_TEMPLATES[btn.dataset.cabTpl];
-        if (!tpl) return;
-        state.presetId = 'cabinet';
-        state.W = tpl.W; state.D = tpl.D; state.H = tpl.H; state.T = tpl.T;
-        state.stockMode = 'sheet';
-        const sel = document.getElementById('presetSelect');
-        if (sel) sel.value = 'cabinet';
-        renderAll();
-        showToast(`Loaded ${tpl.name} (${tpl.W}×${tpl.D}×${tpl.H} mm)`);
-        const vp = document.getElementById('viewportWrap');
-        if (vp) vp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    });
+    // --- Editable Specs Library, Notes & Share Link ---
 
     // Editable Materials, Finishes & Hardware Specs Catalog (localStorage persisted)
     const SPECS_KEY = 'woodflow_specs_v1';
@@ -4183,9 +4136,7 @@
 
     // Quick buttons
     document.getElementById('goToCutListBtn').addEventListener('click', () => {
-      switchTab('studio');
-      const el = document.getElementById('studioCutListSection');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      switchTab('cutlist');
     });
     document.getElementById('importSkpQuickBtn').addEventListener('click', () => switchTab('transform'));
     function downloadTextFile(filename, content, mime = 'text/plain') {
