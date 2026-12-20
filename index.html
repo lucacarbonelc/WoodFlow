@@ -2176,6 +2176,15 @@
         const key = new THREE.DirectionalLight(0xfff6ea, 0.72);
         key.position.set(3.2, 5.2, 3.6);
         key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.camera.near = 0.5;
+        key.shadow.camera.far = 16;
+        key.shadow.camera.left = -2.5;
+        key.shadow.camera.right = 2.5;
+        key.shadow.camera.top = 2.5;
+        key.shadow.camera.bottom = -2.5;
+        key.shadow.bias = -0.0005;
+        key.shadow.normalBias = 0.025;
         scene.add(key);
         const fill = new THREE.DirectionalLight(0xe6eef8, 0.22);
         fill.position.set(-3.4, 2.6, 2.8);
