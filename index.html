@@ -2003,30 +2003,44 @@
           // Ribbon stripe chatoyancy (Sapele, Iroko, Teak)
           const rib = pf.ribbon > 0 ? (Math.sin(v * Math.PI * 10 + fbm * 0.8) * 0.5 + 0.5) * pf.ribbon : 0;
 
-          // Long fine wood vessels / open pores
-          const poreWave = n2(u * 18.0 + fbm * 1.6, v * 96.0);
-          const pore = (poreWave > 0.78 && pf.pore > 0) ? ((poreWave - 0.78) / 0.22) * pf.pore : 0;
+          // Razor-fine elongated longitudinal wood fibers (breaks up synthetic smoothness!)
+          const fiber1 = n2(u * 6.0 + fbm * 0.4, v * 140.0);
+          const fiber2 = n1(u * 14.0, v * 260.0);
+          const fibers = (fiber1 * 0.65 + fiber2 * 0.35 - 0.5) * 0.24;
 
-          // Short medullary ray flecks (White Oak shimmer / European Beech specks)
+          // Subtle natural plank-to-plank / sapwood tonal drift
+          const drift = (n1(u * 1.8, v * 3.5) - 0.5) * 0.18;
+
+          // Long fine wood vessels / open pores
+          const poreWave = n2(u * 12.0 + fbm * 1.4, v * 180.0);
+          const pore = (poreWave > 0.80 && pf.pore > 0) ? ((poreWave - 0.80) / 0.20) * pf.pore : 0;
+
+          // Crisp medullary ray flecks (European Beech reddish-brown lenticular dashes / White Oak silver-tan rays)
           let ray = 0;
           if (pf.ray > 0.12) {
-            const rn = n1(u * 68.0, v * 38.0);
+            const rn = wood.id === 'europeanBeech'
+              ? n2(u * 26.0 + fbm * 0.8, v * 165.0)
+              : n1(u * 46.0, v * 62.0);
             if (wood.id === 'europeanBeech') {
-              if (rn > 0.84) ray = (rn - 0.84) / 0.16 * pf.ray * 0.9;
-            } else {
-              if (rn > 0.80) ray = (rn - 0.80) / 0.20 * pf.ray * 0.65;
+              if (rn > 0.86) ray = ((rn - 0.86) / 0.14) * pf.ray * 1.15;
+            } else if (rn > 0.82) {
+              ray = ((rn - 0.82) / 0.18) * pf.ray * 0.72;
             }
           }
 
           // Combine height / tone signal (0 = darkest latewood/pore, 1 = brightest earlywood/ray)
-          let t = 0.52 + (ring - 0.5) * pf.contrast + (fine - 0.5) * 0.08 + (rib - pf.ribbon * 0.5) * 0.36;
-          if (wood.id === 'europeanBeech') t -= ray * 0.55;
-          else t += ray * 0.38;
-          t -= pore * 0.55;
+          let t = 0.50 + (ring - 0.5) * pf.contrast + (fine - 0.5) * 0.12 + fibers + drift + (rib - pf.ribbon * 0.5) * 0.38;
+          if (wood.id === 'europeanBeech') t -= ray * 0.62;
+          else t += ray * 0.40;
+          t -= pore * 0.68;
           t = Math.max(0, Math.min(1, t));
 
           const idx = (py * w + px) * 4;
-          if (isBump) {
+          if (isBump === 'rough') {
+            // Roughness map: pores & dark crevices stay matte (high), dense ridges take subtle satin sheen (lower)
+            const rv = Math.round(Math.max(0.32, Math.min(0.95, pf.roughness + (0.5 - t) * 0.32 + pore * 0.25)) * 255);
+            data[idx] = rv; data[idx + 1] = rv; data[idx + 2] = rv; data[idx + 3] = 255;
+          } else if (isBump) {
             const b = Math.round(t * 255);
             data[idx] = b; data[idx + 1] = b; data[idx + 2] = b; data[idx + 3] = 255;
           } else {
@@ -2050,15 +2064,17 @@
       return c;
     }
 
+    const woodRoughCache = {};
+
     function getWoodTexture(woodId) {
       if (!woodTextureCache[woodId]) {
         const w = WOODS[woodId] || WOODS.walnut;
-        const canvas = createWoodCanvas(w, 512, 512, false);
+        const canvas = createWoodCanvas(w, 768, 768, false);
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
         else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
-        tex.anisotropy = 4;
+        tex.anisotropy = 8;
         woodTextureCache[woodId] = tex;
       }
       return woodTextureCache[woodId];
@@ -2067,12 +2083,24 @@
     function getWoodBumpTexture(woodId) {
       if (!woodBumpCache[woodId]) {
         const w = WOODS[woodId] || WOODS.walnut;
-        const canvas = createWoodCanvas(w, 512, 512, true);
+        const canvas = createWoodCanvas(w, 768, 768, true);
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
         woodBumpCache[woodId] = tex;
       }
       return woodBumpCache[woodId];
+    }
+
+    function getWoodRoughTexture(woodId) {
+      if (!woodRoughCache[woodId]) {
+        const w = WOODS[woodId] || WOODS.walnut;
+        const canvas = createWoodCanvas(w, 512, 512, 'rough');
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        woodRoughCache[woodId] = tex;
+      }
+      return woodRoughCache[woodId];
     }
 
     function getWoodSwatchDataUrl(woodId) {
@@ -2110,6 +2138,34 @@
 
         scene = new THREE.Scene();
         camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 50);
+
+        // Procedural Studio Softbox Environment (gives wood realistic satin-oil sheen instead of flat CG matte)
+        try {
+          if (THREE.PMREMGenerator) {
+            const envCanvas = document.createElement('canvas');
+            envCanvas.width = 512; envCanvas.height = 256;
+            const ectx = envCanvas.getContext('2d');
+            const grad = ectx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0.0, '#6e6a64');
+            grad.addColorStop(0.45, '#3a3836');
+            grad.addColorStop(0.55, '#1e1d1b');
+            grad.addColorStop(1.0, '#141312');
+            ectx.fillStyle = grad;
+            ectx.fillRect(0, 0, 512, 256);
+            // Warm overhead softbox + cool side fill reflection cards
+            ectx.fillStyle = 'rgba(255, 246, 232, 0.85)';
+            ectx.fillRect(110, 24, 150, 42);
+            ectx.fillStyle = 'rgba(220, 232, 248, 0.55)';
+            ectx.fillRect(320, 58, 95, 58);
+            const envTex = new THREE.CanvasTexture(envCanvas);
+            envTex.mapping = THREE.EquirectangularReflectionMapping;
+            if (THREE.SRGBColorSpace) envTex.colorSpace = THREE.SRGBColorSpace;
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            scene.environment = pmrem.fromEquirectangular(envTex).texture;
+            envTex.dispose();
+            pmrem.dispose();
+          }
+        } catch (_) {}
 
         // Calibrated neutral gallery studio lighting (prevents pale woods from blowing out white!)
         const ambient = new THREE.AmbientLight(0xffffff, 0.14);
@@ -2340,24 +2396,49 @@
 
       const _pfP = _grainProfile(state.primaryWood);
       const _pfA = _grainProfile(state.accentWood);
-      const matPrimary = new THREE.MeshStandardMaterial({
+      const _MatCls = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+      const matPrimary = new _MatCls({
         map: getWoodTexture(state.primaryWood),
         bumpMap: getWoodBumpTexture(state.primaryWood),
-        bumpScale: _pfP.bump,
-        roughness: _pfP.roughness,
-        metalness: 0.02,
+        bumpScale: _pfP.bump * 1.45,
+        roughnessMap: getWoodRoughTexture(state.primaryWood),
+        roughness: 1.0,
+        metalness: 0.01,
+        clearcoat: state.primaryWood === 'ebonizedAsh' ? 0.06 : 0.14,
+        clearcoatRoughness: state.primaryWood === 'ebonizedAsh' ? 0.58 : 0.36,
+        envMapIntensity: 0.55,
       });
-      const matAccent = new THREE.MeshStandardMaterial({
+      const matAccent = new _MatCls({
         map: getWoodTexture(state.accentWood),
         bumpMap: getWoodBumpTexture(state.accentWood),
-        bumpScale: _pfA.bump,
-        roughness: _pfA.roughness,
-        metalness: 0.02,
+        bumpScale: _pfA.bump * 1.45,
+        roughnessMap: getWoodRoughTexture(state.accentWood),
+        roughness: 1.0,
+        metalness: 0.01,
+        clearcoat: state.accentWood === 'ebonizedAsh' ? 0.06 : 0.14,
+        clearcoatRoughness: state.accentWood === 'ebonizedAsh' ? 0.58 : 0.36,
+        envMapIntensity: 0.55,
       });
       const edgeMat = new THREE.LineBasicMaterial({ color: state.wireframe ? 0xE11D2E : 0x000000, transparent: true, opacity: state.wireframe ? 0.85 : 0.25 });
 
       function addBox(w, h, d, x, y, z, role = 'primary') {
-        const geom = new THREE.BoxGeometry(Math.max(0.005, w), Math.max(0.005, h), Math.max(0.005, d));
+        const bw = Math.max(0.005, w), bh = Math.max(0.005, h), bd = Math.max(0.005, d);
+        const geom = new THREE.BoxGeometry(bw, bh, bd);
+        // Physical world-space UV scaling (1 tile = ~0.42 m) oriented along grain so wide tops stay razor-sharp!
+        const uv = geom.attributes.uv;
+        const pos = geom.attributes.position;
+        const norm = geom.attributes.normal;
+        const TILE = 0.42;
+        if (uv && pos && norm) {
+          for (let i = 0; i < uv.count; i++) {
+            const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i));
+            const px = pos.getX(i) + x, py = pos.getY(i) + y, pz = pos.getZ(i) + z;
+            if (ny > 0.5) uv.setXY(i, px / TILE, pz / TILE);
+            else if (nx > 0.5) uv.setXY(i, pz / TILE, py / TILE);
+            else uv.setXY(i, px / TILE, py / TILE);
+          }
+          uv.needsUpdate = true;
+        }
         const mesh = new THREE.Mesh(geom, role === 'primary' ? matPrimary : matAccent);
         mesh.position.set(x, y, z);
         mesh.castShadow = true;
