@@ -319,15 +319,18 @@
                 <i data-lucide="camera" class="h-3.5 w-3.5 text-crimson"></i> Photo / Import → 3D
               </button>
             </div>
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1">
               <button data-cam="iso" class="cam-btn rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-obsidian">Iso</button>
               <button data-cam="front" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Front</button>
               <button data-cam="side" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Side</button>
               <button data-cam="top" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Top</button>
               <button data-cam="bottom" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Bot</button>
-              <div class="mx-1 h-4 w-px bg-borderline"></div>
+              <div class="hidden sm:block mx-1 h-4 w-px bg-borderline"></div>
               <button id="explodeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
+              </button>
+              <button id="panModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Move / Pan mode (also Shift+drag, right-drag, or 2-finger drag)">
+                <i data-lucide="move" class="h-3 w-3"></i> Pan
               </button>
               <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
@@ -408,12 +411,16 @@
                 <span class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Wood Species</span>
                 <span class="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-neutral-400" id="activeWoodMeta">Janka 1,010 lbf · Rich cathedral grain</span>
               </div>
-              <div class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
-                <button id="woodTargetPrimary" class="rounded px-2 py-0.5 font-medium bg-white text-obsidian">Primary</button>
-                <button id="woodTargetAccent" class="rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Accent / Legs</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <a id="woodDbLink" href="https://www.wood-database.com/" target="_blank" rel="noopener" class="rounded-lg border border-borderline bg-obsidian px-2 py-1 text-[10px] font-medium text-neutral-400 hover:border-white hover:text-white transition" title="Browse specs on The Wood Database">Wood DB ↗</a>
+                <button id="addWoodBtn" type="button" class="rounded-lg bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white hover:opacity-90 transition">+ Add Wood</button>
+                <div class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
+                  <button id="woodTargetPrimary" class="rounded px-2 py-0.5 font-medium bg-white text-obsidian">Primary</button>
+                  <button id="woodTargetAccent" class="rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Accent / Legs</button>
+                </div>
               </div>
             </div>
-            <div id="woodSwatches" class="grid grid-cols-3 gap-2.5 sm:grid-cols-6"></div>
+            <div id="woodSwatches" class="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7 max-h-[210px] overflow-y-auto pr-0.5"></div>
           </div>
         </div>
 
@@ -1407,7 +1414,139 @@
         densityKgM3: 670,
         note: 'Open-pore matte black',
       },
+      europeanBeech: {
+        id: 'europeanBeech',
+        name: 'European Beech',
+        short: 'Eur. Beech',
+        baseHex: '#D9BC9A',
+        grainHex: '#B68F68',
+        highlightHex: '#EBD3B5',
+        janka: '1,450 lbf',
+        densityKgM3: 710,
+        note: 'Pale straw · fine flecks',
+        url: 'https://www.wood-database.com/european-beech/',
+      },
+      europeanAsh: {
+        id: 'europeanAsh',
+        name: 'European Ash',
+        short: 'Eur. Ash',
+        baseHex: '#D4B990',
+        grainHex: '#A88A5E',
+        highlightHex: '#E8D2AE',
+        janka: '1,480 lbf',
+        densityKgM3: 680,
+        note: 'Creamy ring-porous grain',
+        url: 'https://www.wood-database.com/european-ash/',
+      },
+      sapele: {
+        id: 'sapele',
+        name: 'Sapele',
+        short: 'Sapele',
+        baseHex: '#8E4932',
+        grainHex: '#5C2B1B',
+        highlightHex: '#B3684E',
+        janka: '1,360 lbf',
+        densityKgM3: 665,
+        note: 'Ribbon-striped mahogany',
+        url: 'https://www.wood-database.com/sapele/',
+      },
+      teak: {
+        id: 'teak',
+        name: 'Teak',
+        short: 'Teak',
+        baseHex: '#9E7342',
+        grainHex: '#694722',
+        highlightHex: '#BA8F5E',
+        janka: '1,070 lbf',
+        densityKgM3: 655,
+        note: 'Golden oily durability',
+        url: 'https://www.wood-database.com/teak/',
+      },
+      iroko: {
+        id: 'iroko',
+        name: 'Iroko',
+        short: 'Iroko',
+        baseHex: '#A3753F',
+        grainHex: '#6D4B22',
+        highlightHex: '#C29359',
+        janka: '1,190 lbf',
+        densityKgM3: 660,
+        note: 'Warm African teak tone',
+        url: 'https://www.wood-database.com/iroko/',
+      },
+      wenge: {
+        id: 'wenge',
+        name: 'Wenge',
+        short: 'Wenge',
+        baseHex: '#3A281F',
+        grainHex: '#1A110C',
+        highlightHex: '#593F31',
+        janka: '1,930 lbf',
+        densityKgM3: 870,
+        note: 'Dark chocolate w/ streaks',
+        url: 'https://www.wood-database.com/wenge/',
+      },
+      padauk: {
+        id: 'padauk',
+        name: 'African Padauk',
+        short: 'Padauk',
+        baseHex: '#A83F26',
+        grainHex: '#6B2111',
+        highlightHex: '#CC5E43',
+        janka: '1,710 lbf',
+        densityKgM3: 745,
+        note: 'Vivid reddish-orange',
+        url: 'https://www.wood-database.com/african-padauk/',
+      },
+      douglasFir: {
+        id: 'douglasFir',
+        name: 'Douglas Fir',
+        short: 'Doug. Fir',
+        baseHex: '#C9986B',
+        grainHex: '#9C693D',
+        highlightHex: '#DEB38A',
+        janka: '620 lbf',
+        densityKgM3: 510,
+        note: 'Straight tight softwood',
+        url: 'https://www.wood-database.com/douglas-fir/',
+      },
     };
+
+    const CUSTOM_WOODS_KEY = 'woodflow_custom_woods_v1';
+    function _shiftHex(hex, amt) {
+      const m = /^#?([a-f0-9]{6})$/i.exec(String(hex || '').trim());
+      if (!m) return amt < 0 ? '#3A2A1E' : '#C9A885';
+      const n = parseInt(m[1], 16);
+      const clamp = v => Math.max(0, Math.min(255, v));
+      const r = clamp((n >> 16) + amt), g = clamp(((n >> 8) & 255) + amt), b = clamp((n & 255) + amt);
+      return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    function loadCustomWoods() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_WOODS_KEY) || '{}');
+        if (saved && typeof saved === 'object') {
+          Object.values(saved).forEach(w => { if (w && w.id && w.name) WOODS[w.id] = w; });
+        }
+      } catch (_) {}
+    }
+    function saveCustomWood(w) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_WOODS_KEY) || '{}');
+        saved[w.id] = w;
+        localStorage.setItem(CUSTOM_WOODS_KEY, JSON.stringify(saved));
+      } catch (_) {}
+    }
+    function deleteCustomWood(id) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_WOODS_KEY) || '{}');
+        delete saved[id];
+        localStorage.setItem(CUSTOM_WOODS_KEY, JSON.stringify(saved));
+      } catch (_) {}
+      delete WOODS[id];
+      if (state.primaryWood === id) state.primaryWood = 'walnut';
+      if (state.accentWood === id) state.accentWood = 'ebonizedAsh';
+    }
+    loadCustomWoods();
 
     const PRESETS = {
       credenza: {
@@ -1858,7 +1997,7 @@
     // THREE.JS INTERACTIVE 3D STUDIO VIEWPORT
     // =========================================================================
     let scene, camera, renderer, modelGroup, gridHelper;
-    let orbit = { theta: 0.72, phi: 1.14, radius: 2.6, dragging: false, lastX: 0, lastY: 0 };
+    let orbit = { theta: 0.72, phi: 1.14, radius: 2.6, panX: 0, panY: 0, panZ: 0, panMode: false, dragging: false, dragAction: 'orbit', lastX: 0, lastY: 0 };
     let threeReady = false;
 
     function initThree() {
@@ -1910,11 +2049,31 @@
         const wrapEl = document.getElementById('viewportWrap');
         let activeTouches = new Map();
         let lastPinchDist = null;
+        let lastMid = null;
+
+        function panCameraBy(dx, dy) {
+          if (!camera) return;
+          const speed = Math.max(0.0008, orbit.radius * 0.0018);
+          // Local camera right & up vectors so panning matches screen up/down/left/right from any angle
+          const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+          const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+          const move = new THREE.Vector3();
+          move.addScaledVector(right, -dx * speed);
+          move.addScaledVector(up, dy * speed);
+          orbit.panX += move.x;
+          orbit.panY += move.y;
+          orbit.panZ += move.z;
+          updateCameraPosition();
+        }
+
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
         canvas.addEventListener('pointerdown', (e) => {
           if (e.pointerType === 'touch') return; // handled by touch events below
           e.preventDefault();
           orbit.dragging = true;
+          const wantPan = orbit.panMode || e.button === 1 || e.button === 2 || e.shiftKey;
+          orbit.dragAction = wantPan ? 'pan' : 'orbit';
           orbit.lastX = e.clientX;
           orbit.lastY = e.clientY;
           try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1926,14 +2085,18 @@
           const dy = e.clientY - orbit.lastY;
           orbit.lastX = e.clientX;
           orbit.lastY = e.clientY;
-          orbit.theta -= dx * 0.009;
-          orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.009));
-          updateCameraPosition();
+          if (orbit.dragAction === 'pan' || e.shiftKey) {
+            panCameraBy(dx, dy);
+          } else {
+            orbit.theta -= dx * 0.009;
+            orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.009));
+            updateCameraPosition();
+          }
         }, { passive: false });
         window.addEventListener('pointerup', () => { orbit.dragging = false; });
         window.addEventListener('pointercancel', () => { orbit.dragging = false; });
 
-        // Dedicated non-passive touch handling: 1-finger orbit, 2-finger pinch zoom
+        // Dedicated non-passive touch handling: 1-finger orbit (or pan in Pan mode), 2-finger pinch zoom + simultaneous pan
         wrapEl.addEventListener('touchstart', (e) => {
           if (e.target.closest('button, select, input, #joineryBar')) return;
           e.preventDefault();
@@ -1941,14 +2104,20 @@
           for (const t of e.touches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
           if (e.touches.length === 1) {
             orbit.dragging = true;
+            orbit.dragAction = orbit.panMode ? 'pan' : 'orbit';
             orbit.lastX = e.touches[0].clientX;
             orbit.lastY = e.touches[0].clientY;
             lastPinchDist = null;
+            lastMid = null;
           } else if (e.touches.length === 2) {
             orbit.dragging = false;
             const dx = e.touches[0].clientX - e.touches[1].clientX;
             const dy = e.touches[0].clientY - e.touches[1].clientY;
             lastPinchDist = Math.hypot(dx, dy);
+            lastMid = {
+              x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+              y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+            };
           }
         }, { passive: false });
 
@@ -1960,19 +2129,32 @@
             const dy = e.touches[0].clientY - orbit.lastY;
             orbit.lastX = e.touches[0].clientX;
             orbit.lastY = e.touches[0].clientY;
-            orbit.theta -= dx * 0.011;
-            orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.011));
-            updateCameraPosition();
+            if (orbit.dragAction === 'pan') {
+              panCameraBy(dx, dy);
+            } else {
+              orbit.theta -= dx * 0.011;
+              orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.011));
+              updateCameraPosition();
+            }
           } else if (e.touches.length === 2) {
             const dx = e.touches[0].clientX - e.touches[1].clientX;
             const dy = e.touches[0].clientY - e.touches[1].clientY;
             const dist = Math.hypot(dx, dy);
+            const mid = {
+              x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+              y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+            };
             if (lastPinchDist !== null) {
               const delta = lastPinchDist - dist;
-              orbit.radius = Math.max(1.15, Math.min(5.5, orbit.radius + delta * 0.008));
+              orbit.radius = Math.max(0.25, Math.min(6.0, orbit.radius + delta * Math.max(0.0025, orbit.radius * 0.0035)));
+            }
+            if (lastMid !== null) {
+              panCameraBy(mid.x - lastMid.x, mid.y - lastMid.y);
+            } else {
               updateCameraPosition();
             }
             lastPinchDist = dist;
+            lastMid = mid;
           }
         }, { passive: false });
 
@@ -1980,18 +2162,22 @@
           if (e.touches.length === 0) {
             orbit.dragging = false;
             lastPinchDist = null;
+            lastMid = null;
           } else if (e.touches.length === 1) {
             orbit.dragging = true;
+            orbit.dragAction = orbit.panMode ? 'pan' : 'orbit';
             orbit.lastX = e.touches[0].clientX;
             orbit.lastY = e.touches[0].clientY;
             lastPinchDist = null;
+            lastMid = null;
           }
         }, { passive: true });
 
         wrapEl.addEventListener('wheel', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          orbit.radius = Math.max(1.15, Math.min(5.5, orbit.radius + e.deltaY * 0.0018));
+          const scaleStep = Math.max(0.0005, orbit.radius * 0.0012);
+          orbit.radius = Math.max(0.25, Math.min(6.0, orbit.radius + e.deltaY * scaleStep));
           updateCameraPosition();
         }, { passive: false });
 
@@ -2016,13 +2202,16 @@
 
     function updateCameraPosition() {
       if (!camera) return;
-      const targetY = (state.H / 1000) * 0.52;
+      const baseY = (state.H / 1000) * 0.52;
+      const tx = orbit.panX;
+      const ty = baseY + orbit.panY;
+      const tz = orbit.panZ;
       camera.position.set(
-        orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
-        targetY + orbit.radius * Math.cos(orbit.phi),
-        orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+        tx + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+        ty + orbit.radius * Math.cos(orbit.phi),
+        tz + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
       );
-      camera.lookAt(0, targetY, 0);
+      camera.lookAt(tx, ty, tz);
     }
 
     function animateThree() {
@@ -3024,13 +3213,16 @@
         const isSel = w.id === activeId;
         const imgUrl = getWoodSwatchDataUrl(w.id);
         return `
-          <button data-wood="${w.id}" class="wood-btn group flex flex-col items-start rounded-xl border border-borderline bg-obsidian p-1.5 text-left transition hover:border-white/50 ${isSel ? 'swatch-active border-crimson' : ''}">
-            <div class="h-10 w-full rounded-lg bg-cover bg-center border border-white/10" style="background-image:url('${imgUrl}')"></div>
-            <div class="mt-1.5 flex w-full items-center justify-between px-0.5">
-              <span class="truncate text-[11px] font-medium ${isSel ? 'text-white' : 'text-neutral-300'}">${w.short}</span>
-              ${isSel ? '<span class="h-1.5 w-1.5 rounded-full bg-crimson shrink-0"></span>' : ''}
-            </div>
-          </button>
+          <div class="relative group">
+            <button data-wood="${w.id}" class="wood-btn w-full flex flex-col items-start rounded-xl border border-borderline bg-obsidian p-1.5 text-left transition hover:border-white/50 ${isSel ? 'swatch-active border-crimson' : ''}">
+              <div class="h-9 w-full rounded-lg bg-cover bg-center border border-white/10" style="background-image:url('${imgUrl}')"></div>
+              <div class="mt-1 flex w-full items-center justify-between px-0.5">
+                <span class="truncate text-[10px] font-medium ${isSel ? 'text-white' : 'text-neutral-300'}">${w.short}</span>
+                ${isSel ? '<span class="h-1.5 w-1.5 rounded-full bg-crimson shrink-0"></span>' : ''}
+              </div>
+            </button>
+            ${w.custom ? `<button type="button" data-del-wood="${w.id}" class="del-wood-btn absolute -top-1 -right-1 h-4 w-4 rounded-full bg-obsidian border border-borderline text-[9px] text-neutral-400 hover:text-white hover:border-crimson leading-none" title="Remove custom wood">×</button>` : ''}
+          </div>
         `;
       }).join('');
 
@@ -3049,10 +3241,58 @@
         });
       });
 
-      const cur = WOODS[state.primaryWood];
-      document.getElementById('activeWoodMeta').textContent = `Janka ${cur.janka} · ${cur.note}`;
+      container.querySelectorAll('.del-wood-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delWood;
+          if (!WOODS[id]) return;
+          if (!window.confirm(`Remove "${WOODS[id].name}"?`)) return;
+          deleteCustomWood(id);
+          renderAll();
+          showToast('Custom wood removed');
+        });
+      });
+
+      const cur = WOODS[state.primaryWood] || WOODS.walnut;
+      document.getElementById('activeWoodMeta').textContent = `Janka ${cur.janka} · ${cur.densityKgM3} kg/m³ · ${cur.note}`;
+      const dbLink = document.getElementById('woodDbLink');
+      if (dbLink) dbLink.href = cur.url || 'https://www.wood-database.com/';
       document.getElementById('ovWood').textContent = cur.name;
       document.getElementById('ovSwatch').style.background = cur.baseHex;
+    }
+
+    const _addWoodBtn = document.getElementById('addWoodBtn');
+    if (_addWoodBtn) {
+      _addWoodBtn.addEventListener('click', () => {
+        const name = (window.prompt('Species name (from The Wood Database, e.g. Purpleheart, Bubinga, Mahogany):') || '').trim();
+        if (!name) return;
+        const hexRaw = (window.prompt('Heartwood hex color (e.g. #7D2C5C, #9C5A34):', '#8C5E3C') || '#8C5E3C').trim();
+        const baseHex = /^#?[0-9a-f]{6}$/i.test(hexRaw) ? (hexRaw.startsWith('#') ? hexRaw : '#' + hexRaw) : '#8C5E3C';
+        const densityRaw = Number(window.prompt('Average dried weight (kg/m³ from Wood Database, e.g. 640):', '680'));
+        const densityKgM3 = (Number.isFinite(densityRaw) && densityRaw > 100 && densityRaw < 1600) ? Math.round(densityRaw) : 680;
+        const janka = (window.prompt('Janka hardness (e.g. 1,450 lbf):', '1,200 lbf') || '1,200 lbf').trim();
+        const note = (window.prompt('Short grain / workshop note:', 'Custom Wood DB species') || 'Custom Wood DB species').trim();
+        const id = 'custom_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString(36).slice(-3);
+        const wObj = {
+          id,
+          name,
+          short: name.length > 11 ? name.slice(0, 10) + '…' : name,
+          baseHex,
+          grainHex: _shiftHex(baseHex, -46),
+          highlightHex: _shiftHex(baseHex, 30),
+          janka,
+          densityKgM3,
+          note,
+          url: `https://www.wood-database.com/${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}/`,
+          custom: true,
+        };
+        WOODS[id] = wObj;
+        saveCustomWood(wObj);
+        if (state.woodTarget === 'primary') state.primaryWood = id;
+        else state.accentWood = id;
+        renderAll();
+        showToast(`Added ${name} (${densityKgM3} kg/m³)`);
+      });
     }
 
     function renderLayerMappings() {
@@ -4023,9 +4263,23 @@
         if (mode === 'side') { orbit.theta = Math.PI / 2; orbit.phi = Math.PI / 2 - 0.05; orbit.radius = 2.6; }
         if (mode === 'top') { orbit.theta = 0; orbit.phi = 0.12; orbit.radius = 2.8; }
         if (mode === 'bottom') { orbit.theta = 0; orbit.phi = Math.PI - 0.12; orbit.radius = 2.8; }
+        orbit.panX = 0; orbit.panY = 0; orbit.panZ = 0;
         updateCameraPosition();
       });
     });
+
+    const _panBtn = document.getElementById('panModeToggleBtn');
+    if (_panBtn) {
+      _panBtn.addEventListener('click', () => {
+        orbit.panMode = !orbit.panMode;
+        _panBtn.classList.toggle('bg-white', orbit.panMode);
+        _panBtn.classList.toggle('text-obsidian', orbit.panMode);
+        _panBtn.classList.toggle('text-neutral-300', !orbit.panMode);
+        const cv = document.getElementById('threeCanvas');
+        if (cv) cv.style.cursor = orbit.panMode ? 'move' : 'grab';
+        showToast(orbit.panMode ? 'Pan mode ON — drag to move view' : 'Orbit mode ON — drag to rotate 360°');
+      });
+    }
 
     document.getElementById('explodeToggleBtn').addEventListener('click', (e) => {
       state.exploded = !state.exploded;
