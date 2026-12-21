@@ -401,17 +401,17 @@
           <div id="viewportWrap" class="relative h-[380px] sm:h-[460px] w-full bg-[#0D0D0D] grid-bg select-none overflow-hidden">
             <canvas id="threeCanvas" class="h-full w-full block cursor-grab active:cursor-grabbing"></canvas>
 
-            <!-- Floating Dimension Overlay (Bottom Left) -->
-            <div class="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2">
-              <div class="rounded-lg border border-white/10 bg-obsidian/80 backdrop-blur px-2.5 py-1.5 font-mono text-[11px] tabular-nums">
+            <!-- Floating Dimension Overlay (Bottom Row — side-by-side on mobile & desktop) -->
+            <div class="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
+              <div class="shrink-0 whitespace-nowrap rounded-lg border border-white/10 bg-obsidian/85 backdrop-blur px-2 py-1 sm:px-2.5 sm:py-1.5 font-mono text-[10px] sm:text-[11px] tabular-nums">
                 <span class="text-neutral-400">W</span> <span id="ovW" class="text-white font-semibold">1524 mm</span>
-                <span class="mx-1.5 text-neutral-600">·</span>
+                <span class="mx-1 text-neutral-600">·</span>
                 <span class="text-neutral-400">D</span> <span id="ovD" class="text-white font-semibold">457 mm</span>
-                <span class="mx-1.5 text-neutral-600">·</span>
+                <span class="mx-1 text-neutral-600">·</span>
                 <span class="text-neutral-400">H</span> <span id="ovH" class="text-white font-semibold">762 mm</span>
               </div>
-              <div class="rounded-lg border border-crimson/30 bg-obsidian/80 backdrop-blur px-2.5 py-1.5 text-[11px] flex items-center gap-1.5">
-                <span id="ovSwatch" class="h-2.5 w-2.5 rounded-sm border border-white/30"></span>
+              <div class="min-w-0 truncate rounded-lg border border-crimson/30 bg-obsidian/85 backdrop-blur px-2 py-1 sm:px-2.5 sm:py-1.5 text-[10px] sm:text-[11px] flex items-center gap-1.5">
+                <span id="ovSwatch" class="shrink-0 h-2.5 w-2.5 rounded-sm border border-white/30"></span>
                 <span id="ovWood" class="text-neutral-200">American Walnut</span>
               </div>
             </div>
@@ -2644,14 +2644,16 @@
 
           // Render interactive per-zone joinery markers when exploded in CAD mode
           if (exp > 0.01) {
-            const jMatWood = new THREE.MeshStandardMaterial({ color: 0xd9b382, roughness: 0.55, metalness: 0.05 });
+            const jMatWood = new THREE.MeshStandardMaterial({ color: 0x9b6f43, roughness: 0.65, metalness: 0.04 });
             const jMatRed = new THREE.MeshStandardMaterial({ color: 0xe11d2e, roughness: 0.4, metalness: 0.1, emissive: 0x45070c, emissiveIntensity: 0.35 });
-            const drawCadJoint = (jType, jx, jy, jz, axis) => {
+            const drawCadJoint = (jType, jx, jy, jz, axis, tiltRx = 0, tiltRz = 0) => {
               if (!jType || jType === 'none') return;
               const g = new THREE.Group();
               g.position.set(jx, jy, jz);
+              g.rotation.order = 'YXZ';
               if (axis === 'x') g.rotation.z = Math.PI / 2;
-              if (axis === 'z') g.rotation.x = Math.PI / 2;
+              else if (axis === 'z') g.rotation.x = Math.PI / 2;
+              else { g.rotation.x = tiltRx; g.rotation.z = tiltRz; }
               if (jType === 'dowel') {
                 [-0.014, 0.014].forEach(off => {
                   const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.036, 10), jMatWood);
@@ -2714,7 +2716,7 @@
                 const mx = lx + lx * 1.1 * exp;
                 const my = (legTopY + seatExpY) * 0.5;
                 const mz = lz + lz * 1.1 * exp;
-                drawCadJoint(jTop, mx, my, mz, 'y');
+                drawCadJoint(jTop, mx, my, mz, 'y', lg.rx || 0, lg.rz || 0);
               });
             }
             // Lateral stretcher-to-leg joints: placed EXACTLY at each leg-rail intersection in the exploded gap
@@ -6079,8 +6081,10 @@
       state.extractedParts = res.cutList;
       state.viewAsCad = true;
       state.importedCutListTemplate = 'actual';
-      if (res.cadParts.some(p => p.name === 'Side Stretcher' || p.name === 'Stretcher Rail')) {
-        if (state.joints) state.joints.bottom = 'halfLapDovetail';
+      const hasCenterRail = res.cadParts.some(p => p.name === 'Center H-Stretcher');
+      const hasSideRails = res.cadParts.some(p => p.name === 'Side Stretcher' || p.name === 'Stretcher Rail');
+      if (state.joints && hasSideRails) {
+        state.joints.bottom = hasCenterRail ? 'halfLapDovetail' : 'mortise';
         if (typeof updateJoineryUI === 'function') updateJoineryUI();
       }
       const trimMsg = res.trimmedPct > 0 ? ` · trimmed ${res.trimmedPct}% floor` : '';
