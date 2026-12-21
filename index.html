@@ -5456,7 +5456,7 @@
           return;
         }
         // Compress data URI to max 1024px JPEG so LTE / multi-view uploads stay tiny & fast
-        const shrinkImg = (dataUrl, maxPx = 1024, q = 0.84) => new Promise((resolve) => {
+        const shrinkImg = (dataUrl, maxPx = 640, q = 0.72) => new Promise((resolve) => {
           if (!dataUrl || !dataUrl.startsWith('data:image/')) { resolve(dataUrl); return; }
           const im = new Image();
           im.onload = () => {
@@ -5482,11 +5482,13 @@
           const payload = { image: mainSmall, format: 'glb' };
           const hasExtra = state.extraViews && (state.extraViews.left || state.extraViews.back || state.extraViews.right);
           if (hasExtra) {
-            payload.views = { front: mainSmall };
+            payload.views = {};
             if (state.extraViews.left) payload.views.left = await shrinkImg(state.extraViews.left);
             if (state.extraViews.back) payload.views.back = await shrinkImg(state.extraViews.back);
             if (state.extraViews.right) payload.views.right = await shrinkImg(state.extraViews.right);
-            setAiProgress('Sending multi-view photos to GPU endpoint…', 25);
+            const approxKb = Math.round(JSON.stringify(payload).length / 1024);
+            const countViews = 1 + Object.keys(payload.views).length;
+            setAiProgress(`Uploading ${countViews} photos (${approxKb} KB) to ZeroGPU…`, 25);
           }
           const baseEndpoint = cleanUrl.replace(/\/+$/, '');
           let blobResult = null;
@@ -5498,6 +5500,11 @@
               headers,
               body: JSON.stringify(payload),
             });
+            if (startRes.status >= 500) {
+              const eTxt = await startRes.text().catch(() => '');
+              showAiError(`Server error (${startRes.status})${eTxt ? ': ' + eTxt.slice(0, 120) : ''}`);
+              return;
+            }
             if (startRes.ok) {
               const startData = await startRes.json();
               if (startData && startData.job_id) {
