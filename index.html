@@ -338,8 +338,32 @@
               <button id="matModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Switch imported mesh between wood species & original texture">
                 <i data-lucide="palette" class="h-3 w-3"></i> <span id="matModeLabel">Wood</span>
               </button>
+              <button id="scanToCadBtn" type="button" class="hidden flex items-center gap-1 rounded-md border border-crimson bg-crimson/15 px-2 py-1 text-[11px] font-semibold text-white hover:bg-crimson transition" title="Convert AI 3D Scan into exact CAD boards & solid-wood cut list">
+                <i data-lucide="cpu" class="h-3 w-3"></i> Scan → CAD
+              </button>
+              <button id="cadViewToggleBtn" type="button" class="hidden flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle between reconstructed CAD parts and raw AI scan">
+                <i data-lucide="box" class="h-3 w-3"></i> <span id="cadViewLabel">CAD</span>
+              </button>
               <button id="wireframeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle CAD Edges">
                 <i data-lucide="grid" class="h-3 w-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- AI Scan -> CAD Controls Bar (shown only when viewing an imported 3D scan) -->
+          <div id="scanCadBar" class="hidden flex flex-wrap items-center justify-between gap-2 border-b border-crimson/40 bg-[#120A0B] px-3 py-2 text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="inline-block h-2 w-2 rounded-full bg-crimson"></span>
+              <span id="scanCadStatus" class="font-semibold text-neutral-200">Raw AI Scan · Unsegmented</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-1.5 text-neutral-400">
+                <span>Trim Floor</span>
+                <input id="scanFloorTrimSlider" type="range" min="0" max="15" step="1" value="0" class="w-16 accent-crimson" />
+                <span id="scanFloorTrimVal" class="w-7 font-mono text-white">Auto</span>
+              </label>
+              <button id="scanToCadBarBtn" type="button" class="rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-500 transition">
+                Convert → CAD Parts
               </button>
             </div>
           </div>
@@ -1650,6 +1674,9 @@
       photoMeshRes: 48,
       showBBox: false,
       imported3DObject: null,
+      scanCadParts: [],
+      viewAsCad: false,
+      scanFloorTrimPct: 0,
       imported3DMeshStats: null,
       imported3DName: '',
       importedCutListTemplate: 'actual',
@@ -1788,7 +1815,7 @@
             add(ep.name || 'Imported Part', ep.qty || 1, ep.L || W, ep.W || D, ep.T || T, ep.role || 'primary', ep.grain || 'Length');
           });
         } else if (state.customParts.length === 0) {
-          add('Measured Outer Envelope (Add real parts below)', 1, W, D, Math.max(19, T), 'primary', 'Length');
+          add('Raw AI Scan (Tap Scan → CAD for parts)', 1, W, D, Math.max(19, T), 'primary', 'Length');
         }
       } else if (presetId === 'credenza') {
         const legH = Math.round(H * 0.24);
@@ -2526,7 +2553,36 @@
         addBox(0.036, 0.09, fd - 2 * legS, fw/2 - legS/2, ly, 0, 'accent');
         addBox(fw - 0.02, 0.02, fd - 0.02, 0, ly + 0.055 + exp * 0.3, 0, 'accent');
       } else if (state.presetId === 'imported3D') {
-        if (state.imported3DObject) {
+        if (state.viewAsCad && state.scanCadParts && state.scanCadParts.length > 0) {
+          // Render crisp reconstructed solid-wood CAD boards (individually explodable!)
+          const mm = 0.001;
+          const midY = (H || 0.76) * 0.5;
+          state.scanCadParts.forEach((part) => {
+            const pL = Math.max(0.015, part.L * mm);
+            const pW = Math.max(0.015, part.W * mm);
+            const pT = Math.max(0.012, part.T * mm);
+            const geo = new THREE.BoxGeometry(pL, pT, pW);
+            const mat = (part.role === 'primary' ? matPrimary : matAccent).clone();
+            const mesh = new THREE.Mesh(geo, mat);
+            const ox = (part.cx || 0) * mm;
+            const oy = (part.cy || 0) * mm;
+            const oz = (part.cz || 0) * mm;
+            const exDirX = ox * 1.1;
+            const exDirY = (oy - midY) * 0.85;
+            const exDirZ = oz * 1.1;
+            mesh.position.set(ox + exDirX * exp, oy + exDirY * exp, oz + exDirZ * exp);
+            mesh.rotation.order = 'YXZ';
+            mesh.rotation.set(part.rx || 0, part.ry || 0, part.rz || 0);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            if (state.wireframe) {
+              const edges = new THREE.EdgesGeometry(geo);
+              const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 }));
+              mesh.add(line);
+            }
+            modelGroup.add(mesh);
+          });
+        } else if (state.imported3DObject) {
           const clone = state.imported3DObject.clone(true);
           // Normalize & scale to user's target W/D/H in meters
           const rawBox = new THREE.Box3().setFromObject(clone);
@@ -3751,15 +3807,39 @@
       document.getElementById('kpiModeLabel').textContent = state.mode === 'exact' ? 'Exact Design' : 'Standard Stock';
       document.getElementById('kpiVolume').textContent = state.unit === 'metric' ? totalVolM3.toFixed(3) : boardFeet.toFixed(1);
       document.getElementById('kpiVolumeUnit').textContent = state.unit === 'metric' ? 'Cubic Meters (m³)' : 'Board Feet (BF)';
+      const isRawScan = state.presetId === 'imported3D' && (!state.extractedParts || state.extractedParts.length === 0) && (!state.importedCutListTemplate || state.importedCutListTemplate === 'actual');
       const stTitle = document.getElementById('kpiSheetsTitle');
-      if (stTitle) stTitle.textContent = sheetCount > 0 ? 'Sheets Required' : 'Boards Required';
-      document.getElementById('kpiSheets').textContent = sheetCount > 0 ? sheetCount : boardCount;
-      document.getElementById('kpiWasteBadge').textContent = `${wastePct}% waste`;
-      document.getElementById('kpiSheetSize').textContent = sheetCount === 0
-        ? `${boardCount} solid board${boardCount===1?'':'s'} (0 ply sheets)`
-        : boardCount === 0
-          ? `${sheetCount} ply sheet${sheetCount===1?'':'s'} (0 solid boards)`
-          : `${sheetCount} ply sheet${sheetCount===1?'':'s'} · ${boardCount} solid board${boardCount===1?'':'s'}`;
+      if (isRawScan) {
+        if (stTitle) stTitle.textContent = 'Scan Status';
+        document.getElementById('kpiSheets').textContent = 'Raw';
+        document.getElementById('kpiWasteBadge').textContent = 'Unsegmented';
+        document.getElementById('kpiSheetSize').textContent = 'Tap Scan → CAD for real parts';
+      } else {
+        if (stTitle) stTitle.textContent = sheetCount > 0 ? 'Sheets Required' : 'Boards Required';
+        document.getElementById('kpiSheets').textContent = sheetCount > 0 ? sheetCount : boardCount;
+        document.getElementById('kpiWasteBadge').textContent = `${wastePct}% waste`;
+        document.getElementById('kpiSheetSize').textContent = sheetCount === 0
+          ? `${boardCount} solid board${boardCount===1?'':'s'} (0 ply sheets)`
+          : boardCount === 0
+            ? `${sheetCount} ply sheet${sheetCount===1?'':'s'} (0 solid boards)`
+            : `${sheetCount} ply sheet${sheetCount===1?'':'s'} · ${boardCount} solid board${boardCount===1?'':'s'}`;
+      }
+      // Keep Scan -> CAD UI controls synced
+      const hasImportedObj = state.presetId === 'imported3D' && !!state.imported3DObject;
+      const scanBar = document.getElementById('scanCadBar');
+      const scanBtn = document.getElementById('scanToCadBtn');
+      const cadToggle = document.getElementById('cadViewToggleBtn');
+      const cadLbl = document.getElementById('cadViewLabel');
+      const scanStat = document.getElementById('scanCadStatus');
+      if (scanBar) scanBar.classList.toggle('hidden', !hasImportedObj);
+      if (scanBtn) scanBtn.classList.toggle('hidden', !hasImportedObj);
+      if (cadToggle) cadToggle.classList.toggle('hidden', !(hasImportedObj && state.scanCadParts.length > 0));
+      if (cadLbl) cadLbl.textContent = state.viewAsCad ? 'CAD' : 'Raw';
+      if (scanStat) {
+        scanStat.textContent = (state.scanCadParts.length > 0 && state.viewAsCad)
+          ? `CAD Mode · ${state.scanCadParts.length} solid parts`
+          : (state.scanCadParts.length > 0 ? `Raw AI Scan (${state.scanCadParts.length} CAD parts ready)` : 'Raw AI Scan · Unsegmented');
+      }
       document.getElementById('kpiWeight').textContent = state.unit === 'metric' ? `${Math.round(weightKg)} kg` : `${Math.round(weightLbs)} lb`;
       document.getElementById('kpiWoodLabel').textContent = WOODS[state.primaryWood].name;
 
@@ -4969,6 +5049,9 @@
       const aspectZ = sz.z / Math.max(0.001, sz.y);
 
       state.imported3DObject = obj;
+      state.scanCadParts = [];
+      state.extractedParts = [];
+      state.viewAsCad = false;
       let _foundMap = false;
       obj.traverse(n => { if (n.isMesh && n.material && n.material.map) _foundMap = true; });
       state.importedUseWood = !_foundMap;
@@ -5286,6 +5369,419 @@
         }
       }
     });
+
+    // =========================================================================
+    // CLIENT-SIDE AI SCAN (.GLB/.OBJ) -> PARAMETRIC CAD PARTS SEGMENTER
+    // =========================================================================
+    function convertScanToCadParts(obj, W_mm, D_mm, H_mm, manualTrimPct) {
+      if (!obj) return { cadParts: [], cutList: [], trimmedPct: 0 };
+      const rawBox = new THREE.Box3().setFromObject(obj);
+      const rawSize = new THREE.Vector3();
+      const rawCenter = new THREE.Vector3();
+      rawBox.getSize(rawSize);
+      rawBox.getCenter(rawCenter);
+      if (rawSize.x < 1e-4 || rawSize.y < 1e-4 || rawSize.z < 1e-4) {
+        return { cadParts: [], cutList: [], trimmedPct: 0 };
+      }
+
+      // Collect sampled vertices normalized to [0..W_mm] x [0..H_mm] x [0..D_mm]
+      const pts = [];
+      const tmpV = new THREE.Vector3();
+      obj.updateMatrixWorld(true);
+      obj.traverse((n) => {
+        if (n.isMesh && n.geometry && n.geometry.attributes && n.geometry.attributes.position) {
+          const pos = n.geometry.attributes.position;
+          const step = Math.max(1, Math.floor(pos.count / 10000));
+          for (let i = 0; i < pos.count; i += step) {
+            tmpV.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld);
+            const nx = ((tmpV.x - rawCenter.x) / rawSize.x) * W_mm;
+            const ny = ((tmpV.y - rawBox.min.y) / rawSize.y) * H_mm;
+            const nz = ((tmpV.z - rawCenter.z) / rawSize.z) * D_mm;
+            pts.push([nx, ny, nz]);
+          }
+        }
+      });
+      if (pts.length < 30) return { cadParts: [], cutList: [], trimmedPct: 0 };
+
+      // Step 1: Auto-detect & trim flat workbench/floor slab glued to bottom
+      let trimPct = manualTrimPct || 0;
+      if (!trimPct) {
+        const sliceCounts = new Array(20).fill(0);
+        const sliceCells = Array.from({ length: 20 }, () => new Set());
+        pts.forEach(([x, y, z]) => {
+          const sy = Math.min(19, Math.max(0, Math.floor((y / H_mm) * 20)));
+          sliceCounts[sy]++;
+          const gx = Math.min(15, Math.max(0, Math.floor(((x + W_mm / 2) / W_mm) * 16)));
+          const gz = Math.min(15, Math.max(0, Math.floor(((z + D_mm / 2) / D_mm) * 16)));
+          sliceCells[sy].add(gx * 16 + gz);
+        });
+        const refFootprint = Math.max(1, sliceCells[3].size, sliceCells[4].size);
+        if (sliceCells[0].size > refFootprint * 2.0) trimPct = 6;
+        else if (sliceCells[1].size > refFootprint * 2.0) trimPct = 10;
+      }
+
+      const cutY = (trimPct / 100) * H_mm;
+      let cleanPts = trimPct > 0 ? pts.filter(p => p[1] >= cutY) : pts;
+      if (cleanPts.length < 30) cleanPts = pts;
+
+      // Recompute clean tight bounding box after stripping floor slab
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      cleanPts.forEach(([x, y, z]) => {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      });
+      const cW = Math.max(40, maxX - minX);
+      const cH = Math.max(40, maxY - minY);
+      const cD = Math.max(40, maxZ - minZ);
+      const midX = (minX + maxX) / 2;
+      const midZ = (minZ + maxZ) / 2;
+      const norm = cleanPts.map(([x, y, z]) => [x - midX, y - minY, z - midZ]);
+
+      // Build voxel occupancy grid
+      const NX = 24, NY = 28, NZ = 24;
+      const grid = new Uint8Array(NX * NY * NZ);
+      const idx3 = (ix, iy, iz) => (iy * NZ + iz) * NX + ix;
+      norm.forEach(([x, y, z]) => {
+        const ix = Math.min(NX - 1, Math.max(0, Math.floor(((x + cW / 2) / cW) * NX)));
+        const iy = Math.min(NY - 1, Math.max(0, Math.floor((y / cH) * NY)));
+        const iz = Math.min(NZ - 1, Math.max(0, Math.floor(((z + cD / 2) / cD) * NZ)));
+        grid[idx3(ix, iy, iz)] = 1;
+      });
+
+      const sliceFill = new Float32Array(NY);
+      for (let iy = 0; iy < NY; iy++) {
+        let count = 0;
+        for (let iz = 0; iz < NZ; iz++) {
+          for (let ix = 0; ix < NX; ix++) count += grid[idx3(ix, iy, iz)];
+        }
+        sliceFill[iy] = count / (NX * NZ);
+      }
+
+      const cadParts = [];
+      let pCount = 1;
+
+      // Step 2: Detect contiguous horizontal slabs (Seat / Top / Shelf)
+      const slabMask = new Uint8Array(NY);
+      let sStart = -1;
+      const maxFill = Math.max(...sliceFill);
+      const slabThresh = Math.max(0.28, maxFill * 0.60);
+      const slabs = [];
+      for (let iy = 0; iy <= NY; iy++) {
+        const isSlab = iy < NY && sliceFill[iy] >= slabThresh;
+        if (isSlab && sStart === -1) sStart = iy;
+        if (!isSlab && sStart !== -1) {
+          slabs.push([sStart, iy - 1]);
+          for (let k = sStart; k < iy; k++) slabMask[k] = 1;
+          sStart = -1;
+        }
+      }
+
+      slabs.forEach(([y0, y1]) => {
+        const yMin = (y0 / NY) * cH;
+        const yMax = ((y1 + 1) / NY) * cH;
+        const slabPts = norm.filter(p => p[1] >= yMin && p[1] <= yMax);
+        if (slabPts.length < 15) return;
+        let sx0 = Infinity, sx1 = -Infinity, sz0 = Infinity, sz1 = -Infinity;
+        slabPts.forEach(([x, , z]) => {
+          if (x < sx0) sx0 = x; if (x > sx1) sx1 = x;
+          if (z < sz0) sz0 = z; if (z > sz1) sz1 = z;
+        });
+        const slabL = Math.max(60, Math.round(sx1 - sx0));
+        const slabW = Math.max(60, Math.round(sz1 - sz0));
+        const slabT = Math.max(18, Math.round(yMax - yMin));
+        const isTop = y1 >= NY - 4;
+        cadParts.push({
+          id: 'CAD-' + (pCount++),
+          name: isTop ? 'Top / Seat Slab' : 'Shelf / Panel',
+          L: slabL, W: slabW, T: slabT,
+          cx: Math.round((sx0 + sx1) / 2),
+          cy: Math.round((yMin + yMax) / 2),
+          cz: Math.round((sz0 + sz1) / 2),
+          rx: 0, ry: 0, rz: 0,
+          role: 'primary',
+          grain: 'Length',
+          stockType: 'solid',
+        });
+      });
+
+      // Step 3: Below the top slab, detect 2D leg clusters at bottom & top of under-structure
+      const topSlabStart = slabs.length > 0 ? slabs[slabs.length - 1][0] : NY - 2;
+      const legMaxY = Math.max(2, topSlabStart);
+
+      const find2DClusters = (yLow, yHigh, minCells) => {
+        const occ = new Uint8Array(NX * NZ);
+        for (let iz = 0; iz < NZ; iz++) {
+          for (let ix = 0; ix < NX; ix++) {
+            let hits = 0;
+            for (let iy = yLow; iy <= yHigh; iy++) {
+              if (grid[idx3(ix, iy, iz)]) hits++;
+            }
+            if (hits >= Math.max(1, Math.floor((yHigh - yLow + 1) * 0.4))) occ[iz * NX + ix] = 1;
+          }
+        }
+        const vis = new Uint8Array(NX * NZ);
+        const clusters = [];
+        for (let iz = 0; iz < NZ; iz++) {
+          for (let ix = 0; ix < NX; ix++) {
+            const id = iz * NX + ix;
+            if (!occ[id] || vis[id]) continue;
+            const q = [[ix, iz]];
+            vis[id] = 1;
+            const cells = [];
+            while (q.length) {
+              const [cx, cz] = q.pop();
+              cells.push([cx, cz]);
+              for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const nx = cx + dx, nz = cz + dz;
+                if (nx >= 0 && nx < NX && nz >= 0 && nz < NZ) {
+                  const nid = nz * NX + nx;
+                  if (occ[nid] && !vis[nid]) { vis[nid] = 1; q.push([nx, nz]); }
+                }
+              }
+            }
+            if (cells.length >= minCells) {
+              let sx = 0, sz = 0, bx0 = 99, bx1 = -1, bz0 = 99, bz1 = -1;
+              cells.forEach(([x, z]) => {
+                sx += x + 0.5; sz += z + 0.5;
+                if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
+                if (z < bz0) bz0 = z; if (z > bz1) bz1 = z;
+              });
+              clusters.push({
+                cx: (sx / cells.length / NX - 0.5) * cW,
+                cz: (sz / cells.length / NZ - 0.5) * cD,
+                w: ((bx1 - bx0 + 1) / NX) * cW,
+                d: ((bz1 - bz0 + 1) / NZ) * cD,
+                area: cells.length,
+                cells,
+              });
+            }
+          }
+        }
+        return clusters;
+      };
+
+      const botY0 = 0, botY1 = Math.max(2, Math.floor(legMaxY * 0.25));
+      const topY0 = Math.max(0, Math.floor(legMaxY * 0.70)), topY1 = Math.max(topY0, legMaxY - 1);
+      const botLegs = find2DClusters(botY0, botY1, 1);
+      const topLegs = find2DClusters(topY0, topY1, 1);
+      const legCellMask = new Set();
+
+      // Match bottom legs to nearest top cluster (computes true leg splay angle!)
+      const underH = (legMaxY / NY) * cH;
+      if (botLegs.length >= 2 && botLegs.length <= 6 && underH > 120) {
+        const usedTop = new Set();
+        const rawLegs = [];
+        botLegs.forEach((bl) => {
+          let best = null, bestD = Infinity, bestI = -1;
+          topLegs.forEach((tl, ti) => {
+            if (usedTop.has(ti)) return;
+            const d = Math.hypot(tl.cx - bl.cx, tl.cz - bl.cz);
+            if (d < bestD && d < Math.max(cW, cD) * 0.45) { bestD = d; best = tl; bestI = ti; }
+          });
+          if (best) usedTop.add(bestI);
+          const tx = best ? best.cx : bl.cx;
+          const tz = best ? best.cz : bl.cz;
+          const dx = tx - bl.cx;
+          const dy = underH;
+          const dz = tz - bl.cz;
+          const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const thick = Math.max(28, Math.min(72, Math.round((bl.w + bl.d + (best ? best.w + best.d : bl.w + bl.d)) / 4)));
+          bl.cells.forEach(([x, z]) => legCellMask.add(z * NX + x));
+          if (best) best.cells.forEach(([x, z]) => legCellMask.add(z * NX + x));
+          // Align BoxGeometry local Y (thickness T) -> wait: box uses (L, T, W), so orient leg with L along Y via rz/rx
+          rawLegs.push({
+            L: Math.round(len),
+            W: thick,
+            T: thick,
+            cx: Math.round((bl.cx + tx) / 2),
+            cy: Math.round(dy / 2),
+            cz: Math.round((bl.cz + tz) / 2),
+            // BoxGeometry is (pL along X, pT along Y, pW along Z). Set rx/rz from upright Y axis!
+            isVertical: true,
+            dx, dy, dz,
+          });
+        });
+
+        // Standardize matching leg lengths & thicknesses cleanly
+        if (rawLegs.length > 0) {
+          const avgLen = Math.round(rawLegs.reduce((a, b) => a + b.L, 0) / rawLegs.length);
+          const avgThick = Math.round(rawLegs.reduce((a, b) => a + b.T, 0) / rawLegs.length);
+          const isSplayed = rawLegs.some(l => Math.hypot(l.dx, l.dz) > 18);
+          rawLegs.forEach((lg) => {
+            const rz = -Math.atan2(lg.dx, lg.dy);
+            const rx = Math.atan2(lg.dz, lg.dy);
+            cadParts.push({
+              id: 'CAD-' + (pCount++),
+              name: isSplayed ? 'Splayed Leg' : 'Leg Post',
+              // Swap L/T so BoxGeometry(pL, pT, pW) stands upright along Y axis cleanly
+              L: avgThick,
+              W: avgThick,
+              T: avgLen,
+              cutL: avgLen,
+              cutW: avgThick,
+              cutT: avgThick,
+              cx: lg.cx,
+              cy: lg.cy,
+              cz: lg.cz,
+              rx, ry: 0, rz,
+              role: 'accent',
+              grain: 'Length',
+              stockType: 'solid',
+            });
+          });
+        }
+      }
+
+      // Step 4: Detect horizontal stretchers/rails between legs
+      const stretcherOcc = new Uint8Array(NY * NZ * NX);
+      for (let iy = Math.max(1, Math.floor(legMaxY * 0.12)); iy < Math.max(2, legMaxY - 1); iy++) {
+        if (slabMask[iy]) continue;
+        for (let iz = 0; iz < NZ; iz++) {
+          for (let ix = 0; ix < NX; ix++) {
+            const id2 = iz * NX + ix;
+            if (!grid[idx3(ix, iy, iz)]) continue;
+            // Exclude immediate leg columns
+            let nearLeg = false;
+            for (const [ox, oz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+              const tx = ix + ox, tz = iz + oz;
+              if (tx >= 0 && tx < NX && tz >= 0 && tz < NZ && legCellMask.has(tz * NX + tx)) {
+                nearLeg = true; break;
+              }
+            }
+            if (!nearLeg) stretcherOcc[idx3(ix, iy, iz)] = 1;
+          }
+        }
+      }
+
+      const vis3 = new Uint8Array(NX * NY * NZ);
+      for (let iy = 0; iy < NY; iy++) {
+        for (let iz = 0; iz < NZ; iz++) {
+          for (let ix = 0; ix < NX; ix++) {
+            const id = idx3(ix, iy, iz);
+            if (!stretcherOcc[id] || vis3[id]) continue;
+            const q = [[ix, iy, iz]];
+            vis3[id] = 1;
+            const voxels = [];
+            while (q.length) {
+              const [x, y, z] = q.pop();
+              voxels.push([x, y, z]);
+              for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+                const nx = x + dx, ny = y + dy, nz = z + dz;
+                if (nx >= 0 && nx < NX && ny >= 0 && ny < NY && nz >= 0 && nz < NZ) {
+                  const nid = idx3(nx, ny, nz);
+                  if (stretcherOcc[nid] && !vis3[nid]) { vis3[nid] = 1; q.push([nx, ny, nz]); }
+                }
+              }
+            }
+            if (voxels.length < 4) continue;
+            let x0 = 99, x1 = -1, y0 = 99, y1 = -1, z0 = 99, z1 = -1;
+            voxels.forEach(([x, y, z]) => {
+              if (x < x0) x0 = x; if (x > x1) x1 = x;
+              if (y < y0) y0 = y; if (y > y1) y1 = y;
+              if (z < z0) z0 = z; if (z > z1) z1 = z;
+            });
+            const spanX = ((x1 - x0 + 1) / NX) * cW;
+            const spanY = ((y1 - y0 + 1) / NY) * cH;
+            const spanZ = ((z1 - z0 + 1) / NZ) * cD;
+            const longSpan = Math.max(spanX, spanZ);
+            if (longSpan < Math.min(cW, cD) * 0.28) continue; // ignore small noise lumps
+            const alongX = spanX >= spanZ;
+            const railL = Math.round(longSpan * 1.12); // include tenon/leg entry margin
+            const railH = Math.max(22, Math.min(70, Math.round(spanY)));
+            const railT = Math.max(18, Math.min(36, Math.round(Math.min(spanX, spanZ) * 0.8)));
+            cadParts.push({
+              id: 'CAD-' + (pCount++),
+              name: alongX ? 'Stretcher Rail' : 'Cross Stretcher',
+              L: alongX ? railL : railT,
+              W: alongX ? railT : railL,
+              T: railH,
+              cutL: railL,
+              cutW: railH,
+              cutT: railT,
+              cx: Math.round(((x0 + x1 + 1) / 2 / NX - 0.5) * cW),
+              cy: Math.round(((y0 + y1 + 1) / 2 / NY) * cH),
+              cz: Math.round(((z0 + z1 + 1) / 2 / NZ - 0.5) * cD),
+              rx: 0, ry: 0, rz: 0,
+              role: 'accent',
+              grain: 'Length',
+              stockType: 'solid',
+            });
+          }
+        }
+      }
+
+      // Fallback if mesh was a solid cabinet box (no separate legs detected)
+      if (cadParts.length < 2) {
+        const pT = Math.max(18, Math.round(state.T || 19));
+        cadParts.push(
+          { id: 'CAD-1', name: 'Top Panel', L: Math.round(cW), W: Math.round(cD), T: pT, cx: 0, cy: Math.round(cH - pT/2), cz: 0, role: 'primary', stockType: 'solid' },
+          { id: 'CAD-2', name: 'Bottom Panel', L: Math.round(cW), W: Math.round(cD), T: pT, cx: 0, cy: Math.round(pT/2), cz: 0, role: 'primary', stockType: 'solid' },
+          { id: 'CAD-3', name: 'Left Side Panel', L: pT, W: Math.round(cD), T: Math.round(cH - 2*pT), cutL: Math.round(cH - 2*pT), cutW: Math.round(cD), cutT: pT, cx: Math.round(-cW/2 + pT/2), cy: Math.round(cH/2), cz: 0, role: 'primary', stockType: 'solid' },
+          { id: 'CAD-4', name: 'Right Side Panel', L: pT, W: Math.round(cD), T: Math.round(cH - 2*pT), cutL: Math.round(cH - 2*pT), cutW: Math.round(cD), cutT: pT, cx: Math.round(cW/2 - pT/2), cy: Math.round(cH/2), cz: 0, role: 'primary', stockType: 'solid' }
+        );
+      }
+
+      // Group identical parts into a clean solid-wood cut list
+      const grouped = new Map();
+      cadParts.forEach((cp) => {
+        const cL = Math.round(cp.cutL || Math.max(cp.L, cp.W, cp.T));
+        const cW2 = Math.round(cp.cutW || [cp.L, cp.W, cp.T].sort((a,b)=>b-a)[1]);
+        const cT = Math.round(cp.cutT || Math.min(cp.L, cp.W, cp.T));
+        const key = `${cp.name}|${Math.round(cL/15)*15}|${Math.round(cW2/10)*10}|${Math.round(cT/5)*5}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { name: cp.name, qty: 1, L: cL, W: cW2, T: cT, role: cp.role, grain: 'Length', stockType: 'solid' });
+        } else {
+          grouped.get(key).qty += 1;
+        }
+      });
+
+      return { cadParts, cutList: Array.from(grouped.values()), trimmedPct: trimPct };
+    }
+
+    function runScanToCad(manualTrim) {
+      if (!state.imported3DObject) {
+        showToast('Load a 3D scan first');
+        return;
+      }
+      const res = convertScanToCadParts(state.imported3DObject, state.W, state.D, state.H, manualTrim);
+      if (!res.cadParts.length) {
+        showToast('Could not detect parts from scan');
+        return;
+      }
+      state.scanCadParts = res.cadParts;
+      state.extractedParts = res.cutList;
+      state.viewAsCad = true;
+      state.importedCutListTemplate = 'actual';
+      const trimMsg = res.trimmedPct > 0 ? ` · trimmed ${res.trimmedPct}% floor` : '';
+      showToast(`CAD ready: ${res.cadParts.length} solid parts${trimMsg}`);
+      renderAll();
+    }
+
+    ['scanToCadBtn', 'scanToCadBarBtn'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => runScanToCad(state.scanFloorTrimPct));
+    });
+    const cadToggleEl = document.getElementById('cadViewToggleBtn');
+    if (cadToggleEl) {
+      cadToggleEl.addEventListener('click', () => {
+        if (!state.scanCadParts.length) return;
+        state.viewAsCad = !state.viewAsCad;
+        renderAll();
+      });
+    }
+    const trimSlider = document.getElementById('scanFloorTrimSlider');
+    if (trimSlider) {
+      trimSlider.addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10) || 0;
+        state.scanFloorTrimPct = v;
+        const lbl = document.getElementById('scanFloorTrimVal');
+        if (lbl) lbl.textContent = v === 0 ? 'Auto' : `${v}%`;
+      });
+      trimSlider.addEventListener('change', () => {
+        if (state.viewAsCad && state.imported3DObject) runScanToCad(state.scanFloorTrimPct);
+      });
+    }
 
     // Window resize handler for 2D canvases
     window.addEventListener('resize', () => {
