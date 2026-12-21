@@ -2570,9 +2570,25 @@
             const ox = (part.cx || 0) * mm;
             const oy = (part.cy || 0) * mm;
             const oz = (part.cz || 0) * mm;
-            const exDirX = ox * 1.1;
-            const exDirY = (oy - midY) * 0.85;
-            const exDirZ = oz * 1.1;
+            const isSeatPart = part.name.includes('Seat') || part.name.includes('Top');
+            const isLegPart = part.name.includes('Leg');
+            const isCenterPart = part.name === 'Center H-Stretcher';
+            const isRailPart = part.name === 'Side Stretcher' || part.name === 'Stretcher Rail';
+            let exDirX = ox * 0.85;
+            let exDirY = (oy - midY) * 0.65;
+            let exDirZ = oz * 0.85;
+            if (isSeatPart) {
+              exDirX = 0; exDirY = 0.24; exDirZ = 0;
+            } else if (isLegPart) {
+              exDirX = ox * 1.45; exDirY = -0.04; exDirZ = oz * 1.45;
+            } else if (isRailPart) {
+              const alongZ = pW > pL;
+              exDirX = alongZ ? Math.sign(ox) * 0.10 : 0;
+              exDirY = -0.06;
+              exDirZ = alongZ ? 0 : Math.sign(oz) * 0.10;
+            } else if (isCenterPart) {
+              exDirX = 0; exDirY = -0.14; exDirZ = 0;
+            }
 
             if (useHalfLapDT) {
               // Build true Half-Lap Sliding Dovetail rail matching the user's close-up photo:
@@ -2685,12 +2701,12 @@
                 const ch = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.008, 0.026), jMatRed);
                 g.add(ch);
               } else {
-                // mortise & tenon (default)
-                const tenon = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.038, 0.014), jMatWood);
+                // Carved continuous wood tenon using exact same leg material (matAccent)
+                const tenon = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.072, 0.016), matAccent);
+                tenon.position.y = 0.006;
+                tenon.castShadow = true;
+                tenon.receiveShadow = true;
                 g.add(tenon);
-                const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 0.004), jMatRed);
-                wedge.position.y = 0.016;
-                g.add(wedge);
               }
               modelGroup.add(g);
             };
@@ -2704,19 +2720,24 @@
             const sideRails = state.scanCadParts.filter(p => p.name === 'Side Stretcher' || p.name === 'Stretcher Rail');
             const centerRail = state.scanCadParts.find(p => p.name === 'Center H-Stretcher');
 
-            // Top leg-to-seat joints: centered between exploded leg top and exploded seat underside
+            // Top leg-to-seat joints: attached cleanly right at the exploded top of each leg
+            // plus flush dark end-grain through-tenon caps on the top surface of the seat!
             if (seat) {
+              const seatTopY = ((seat.cy || 0) + (seat.T || 40) * 0.5) * mm + 0.24 * exp;
               const seatBotY = ((seat.cy || 0) - (seat.T || 40) * 0.5) * mm;
-              const seatExpY = seatBotY + (((seat.cy || 0) * mm) - midY) * 0.85 * exp;
+              const endGrainMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.78, metalness: 0.04 });
               legs.forEach(lg => {
                 const lx = (lg.cx || 0) * mm;
-                const ly = (lg.cy || 0) * mm;
                 const lz = (lg.cz || 0) * mm;
-                const legTopY = seatBotY + (ly - midY) * 0.85 * exp;
-                const mx = lx + lx * 1.1 * exp;
-                const my = (legTopY + seatExpY) * 0.5;
-                const mz = lz + lz * 1.1 * exp;
-                drawCadJoint(jTop, mx, my, mz, 'y', lg.rx || 0, lg.rz || 0);
+                const legExpX = lx + lx * 1.45 * exp;
+                const legExpZ = lz + lz * 1.45 * exp;
+                const legTopY = seatBotY - 0.04 * exp + 0.008;
+                drawCadJoint(jTop, legExpX, legTopY, legExpZ, 'y', lg.rx || 0, lg.rz || 0);
+                if (jTop === 'mortise') {
+                  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.004, 0.022), endGrainMat);
+                  cap.position.set(lx, seatTopY + 0.001, lz);
+                  modelGroup.add(cap);
+                }
               });
             }
             // Lateral stretcher-to-leg joints: placed EXACTLY at each leg-rail intersection in the exploded gap
@@ -2728,15 +2749,15 @@
                 const sz = (sr.cz || 0) * mm;
                 const alongZ = sr.W > sr.L;
                 const railLen = Math.max(sr.L, sr.W) * mm;
-                const railExpX = sx + sx * 1.1 * exp;
-                const railExpY = sy + (sy - midY) * 0.85 * exp;
-                const railExpZ = sz + sz * 1.1 * exp;
+                const railExpX = sx + (alongZ ? Math.sign(sx) * 0.10 * exp : 0);
+                const railExpY = sy - 0.06 * exp;
+                const railExpZ = sz + (alongZ ? 0 : Math.sign(sz) * 0.10 * exp);
                 const matchedLegs = legs.filter(lg => alongZ ? Math.sign(lg.cx) === Math.sign(sr.cx) : Math.sign(lg.cz) === Math.sign(sr.cz));
                 matchedLegs.forEach(lg => {
                   const lx = (lg.cx || 0) * mm;
                   const lz = (lg.cz || 0) * mm;
-                  const legExpX = lx + lx * 1.1 * exp;
-                  const legExpZ = lz + lz * 1.1 * exp;
+                  const legExpX = lx + lx * 1.45 * exp;
+                  const legExpZ = lz + lz * 1.45 * exp;
                   // Place joint ONLY at the actual rail end facing the leg (never mid-rail!)
                   if (alongZ) {
                     const endSign = Math.sign(lz) || 1;
@@ -2753,7 +2774,7 @@
             // Center H-stretcher joints: ONLY when a center rail actually exists, right at its ends!
             if (centerRail) {
               const cyM = (centerRail.cy || 0) * mm;
-              const jy = cyM + (cyM - midY) * 0.85 * exp;
+              const jy = cyM - 0.14 * exp;
               const alongX = centerRail.L >= centerRail.W;
               const cHalf = Math.max(centerRail.L, centerRail.W) * mm * 0.5;
               [-1, 1].forEach(s => {
