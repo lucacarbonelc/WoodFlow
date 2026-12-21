@@ -5212,24 +5212,45 @@
           showAiError('Network/CORS error calling Meshy directly from the browser. Use a lightweight proxy/Colab endpoint, or generate in Meshy and click Load .GLB/.OBJ.');
         }
       } else {
-        if (!customUrl) {
+        const cleanUrl = (customUrl || '').trim().replace(/[,;\s]+$/g, '');
+        if (!cleanUrl) {
           showAiError('Enter your self-hosted / Colab endpoint URL.');
           return;
         }
+        // Compress data URI to max 1024px JPEG so LTE / multi-view uploads stay tiny & fast
+        const shrinkImg = (dataUrl, maxPx = 1024, q = 0.84) => new Promise((resolve) => {
+          if (!dataUrl || !dataUrl.startsWith('data:image/')) { resolve(dataUrl); return; }
+          const im = new Image();
+          im.onload = () => {
+            const scale = Math.min(1, maxPx / Math.max(im.width || 1, im.height || 1));
+            const w = Math.max(1, Math.round(im.width * scale));
+            const h = Math.max(1, Math.round(im.height * scale));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(im, 0, 0, w, h);
+            try { resolve(c.toDataURL('image/jpeg', q)); } catch (_) { resolve(dataUrl); }
+          };
+          im.onerror = () => resolve(dataUrl);
+          im.src = dataUrl;
+        });
         try {
-          setAiProgress('Sending photo to custom GPU endpoint…', 20);
+          setAiProgress('Compressing & sending photo to GPU endpoint…', 18);
           const headers = { 'Content-Type': 'application/json' };
           if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-          const payload = { image: state.lastPhotoDataUrl, format: 'glb' };
+          const mainSmall = await shrinkImg(state.lastPhotoDataUrl);
+          const payload = { image: mainSmall, format: 'glb' };
           const hasExtra = state.extraViews && (state.extraViews.left || state.extraViews.back || state.extraViews.right);
           if (hasExtra) {
-            payload.views = { front: state.lastPhotoDataUrl };
-            if (state.extraViews.left) payload.views.left = state.extraViews.left;
-            if (state.extraViews.back) payload.views.back = state.extraViews.back;
-            if (state.extraViews.right) payload.views.right = state.extraViews.right;
-            setAiProgress('Sending multi-view photos to GPU endpoint…', 20);
+            payload.views = { front: mainSmall };
+            if (state.extraViews.left) payload.views.left = await shrinkImg(state.extraViews.left);
+            if (state.extraViews.back) payload.views.back = await shrinkImg(state.extraViews.back);
+            if (state.extraViews.right) payload.views.right = await shrinkImg(state.extraViews.right);
+            setAiProgress('Sending multi-view photos to GPU endpoint…', 25);
           }
-          const res = await fetch(customUrl, {
+          const res = await fetch(cleanUrl, {
             method: 'POST',
             headers,
             body: JSON.stringify(payload),
@@ -5261,7 +5282,7 @@
             loadRemoteGlbUrl(objUrl, 'Custom GPU 360° Mesh');
           }
         } catch (err) {
-          showAiError('Could not reach custom GPU endpoint (check URL and CORS headers).');
+          showAiError(`Could not reach ${cleanUrl} (${err && err.message ? err.message : 'network/CORS error'}).`);
         }
       }
     });
