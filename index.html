@@ -5333,37 +5333,81 @@
             if (state.extraViews.right) payload.views.right = await shrinkImg(state.extraViews.right);
             setAiProgress('Sending multi-view photos to GPU endpoint…', 25);
           }
-          const res = await fetch(cleanUrl, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(payload),
-          });
-          if (!res.ok) {
-            let detail = '';
-            try {
-              const errBody = await res.json();
-              detail = errBody.detail || errBody.error || '';
-            } catch (_) {
-              try { detail = (await res.text()).slice(0, 180); } catch (__) {}
+          const baseEndpoint = cleanUrl.replace(/\/+$/, '');
+          let blobResult = null;
+          let handledAsync = false;
+          // Try async job queue first (/image-to-3d/start -> poll /status -> /result) so multi-view never times out on LTE
+          try {
+            const startRes = await fetch(`${baseEndpoint}/start`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(payload),
+            });
+            if (startRes.ok) {
+              const startData = await startRes.json();
+              if (startData && startData.job_id) {
+                handledAsync = true;
+                const jobId = startData.job_id;
+                let done = false;
+                for (let attempt = 0; attempt < 90; attempt++) {
+                  await new Promise(r => setTimeout(r, 2500));
+                  const pct = Math.min(92, 30 + attempt * 2);
+                  setAiProgress(`Generating 360° mesh on ZeroGPU (${attempt * 2.5 | 0}s)…`, pct);
+                  const stRes = await fetch(`${baseEndpoint}/status/${jobId}`, { headers: apiKey ? { 'Authorization': `Bearer ${apiKey}` } : {} });
+                  if (!stRes.ok) continue;
+                  const st = await stRes.json();
+                  if (st.status === 'done') {
+                    setAiProgress(`Downloading ${st.size_mb ? st.size_mb + ' MB ' : ''}3D model…`, 96);
+                    const resFile = await fetch(`${baseEndpoint}/result/${jobId}`, { headers: apiKey ? { 'Authorization': `Bearer ${apiKey}` } : {} });
+                    if (!resFile.ok) { showAiError(`Result download failed (HTTP ${resFile.status}).`); return; }
+                    blobResult = await resFile.blob();
+                    done = true;
+                    break;
+                  } else if (st.status === 'error') {
+                    showAiError(`GPU error: ${st.error || 'generation failed'}`);
+                    return;
+                  }
+                }
+                if (!done) { showAiError('Timed out waiting for ZeroGPU job.'); return; }
+              }
             }
-            showAiError(`HTTP ${res.status}${detail ? ': ' + detail : '.'}`);
-            return;
+          } catch (_) {
+            // Fall through to synchronous POST if /start is unavailable on older server
           }
-          const ct = res.headers.get('content-type') || '';
-          if (ct.includes('json')) {
-            const data = await res.json();
-            if (data.model_url) {
-              setAiProgress('Loading returned 360° model…', 100);
-              loadRemoteGlbUrl(data.model_url, 'Custom GPU 360° Mesh');
-            } else {
-              showAiError('JSON response missing "model_url".');
+          if (!handledAsync) {
+            const res = await fetch(cleanUrl, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(payload),
+            });
+            if (!res.ok) {
+              let detail = '';
+              try {
+                const errBody = await res.json();
+                detail = errBody.detail || errBody.error || '';
+              } catch (_) {
+                try { detail = (await res.text()).slice(0, 180); } catch (__) {}
+              }
+              showAiError(`HTTP ${res.status}${detail ? ': ' + detail : '.'}`);
+              return;
             }
-          } else {
-            const blob = await res.blob();
-            const objUrl = URL.createObjectURL(blob);
-            setAiProgress('Loading returned .GLB stream…', 100);
-            loadRemoteGlbUrl(objUrl, 'Custom GPU 360° Mesh');
+            const ct = res.headers.get('content-type') || '';
+            if (ct.includes('json')) {
+              const data = await res.json();
+              if (data.model_url) {
+                setAiProgress('Loading returned 360° model…', 100);
+                loadRemoteGlbUrl(data.model_url, 'Custom GPU 360° Mesh');
+                return;
+              } else {
+                showAiError('JSON response missing "model_url".');
+                return;
+              }
+            }
+            blobResult = await res.blob();
           }
+          const objUrl = URL.createObjectURL(blobResult);
+          setAiProgress('Loading returned .GLB stream…', 100);
+          loadRemoteGlbUrl(objUrl, 'Custom GPU 360° Mesh');
         } catch (err) {
           showAiError(`Could not reach ${cleanUrl} (${err && err.message ? err.message : 'network/CORS error'}).`);
         }
@@ -5384,47 +5428,46 @@
         return { cadParts: [], cutList: [], trimmedPct: 0 };
       }
 
-      // Collect sampled vertices normalized to [0..W_mm] x [0..H_mm] x [0..D_mm]
+      // Collect sampled vertices normalized to [-W/2..W/2] x [0..H] x [-D/2..D/2]
       const pts = [];
       const tmpV = new THREE.Vector3();
       obj.updateMatrixWorld(true);
       obj.traverse((n) => {
         if (n.isMesh && n.geometry && n.geometry.attributes && n.geometry.attributes.position) {
           const pos = n.geometry.attributes.position;
-          const step = Math.max(1, Math.floor(pos.count / 10000));
+          const step = Math.max(1, Math.floor(pos.count / 16000));
           for (let i = 0; i < pos.count; i += step) {
             tmpV.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld);
             const nx = ((tmpV.x - rawCenter.x) / rawSize.x) * W_mm;
             const ny = ((tmpV.y - rawBox.min.y) / rawSize.y) * H_mm;
             const nz = ((tmpV.z - rawCenter.z) / rawSize.z) * D_mm;
-            pts.push([nx, ny, nz]);
+            if (Number.isFinite(nx) && Number.isFinite(ny) && Number.isFinite(nz)) {
+              pts.push([nx, ny, nz]);
+            }
           }
         }
       });
-      if (pts.length < 30) return { cadParts: [], cutList: [], trimmedPct: 0 };
+      if (pts.length < 40) return { cadParts: [], cutList: [], trimmedPct: 0 };
 
       // Step 1: Auto-detect & trim flat workbench/floor slab glued to bottom
       let trimPct = manualTrimPct || 0;
       if (!trimPct) {
-        const sliceCounts = new Array(20).fill(0);
         const sliceCells = Array.from({ length: 20 }, () => new Set());
         pts.forEach(([x, y, z]) => {
           const sy = Math.min(19, Math.max(0, Math.floor((y / H_mm) * 20)));
-          sliceCounts[sy]++;
           const gx = Math.min(15, Math.max(0, Math.floor(((x + W_mm / 2) / W_mm) * 16)));
           const gz = Math.min(15, Math.max(0, Math.floor(((z + D_mm / 2) / D_mm) * 16)));
           sliceCells[sy].add(gx * 16 + gz);
         });
-        const refFootprint = Math.max(1, sliceCells[3].size, sliceCells[4].size);
-        if (sliceCells[0].size > refFootprint * 2.0) trimPct = 6;
-        else if (sliceCells[1].size > refFootprint * 2.0) trimPct = 10;
+        const refFootprint = Math.max(4, sliceCells[3].size, sliceCells[4].size);
+        if (sliceCells[0].size > refFootprint * 2.2) trimPct = 6;
+        else if (sliceCells[1].size > refFootprint * 2.2) trimPct = 10;
       }
 
       const cutY = (trimPct / 100) * H_mm;
       let cleanPts = trimPct > 0 ? pts.filter(p => p[1] >= cutY) : pts;
-      if (cleanPts.length < 30) cleanPts = pts;
+      if (cleanPts.length < 40) cleanPts = pts;
 
-      // Recompute clean tight bounding box after stripping floor slab
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
       cleanPts.forEach(([x, y, z]) => {
         if (x < minX) minX = x; if (x > maxX) maxX = x;
@@ -5438,280 +5481,316 @@
       const midZ = (minZ + maxZ) / 2;
       const norm = cleanPts.map(([x, y, z]) => [x - midX, y - minY, z - midZ]);
 
-      // Build voxel occupancy grid
-      const NX = 24, NY = 28, NZ = 24;
-      const grid = new Uint8Array(NX * NY * NZ);
-      const idx3 = (ix, iy, iz) => (iy * NZ + iz) * NX + ix;
-      norm.forEach(([x, y, z]) => {
-        const ix = Math.min(NX - 1, Math.max(0, Math.floor(((x + cW / 2) / cW) * NX)));
-        const iy = Math.min(NY - 1, Math.max(0, Math.floor((y / cH) * NY)));
-        const iz = Math.min(NZ - 1, Math.max(0, Math.floor(((z + cD / 2) / cD) * NZ)));
-        grid[idx3(ix, iy, iz)] = 1;
-      });
-
-      const sliceFill = new Float32Array(NY);
-      for (let iy = 0; iy < NY; iy++) {
-        let count = 0;
-        for (let iz = 0; iz < NZ; iz++) {
-          for (let ix = 0; ix < NX; ix++) count += grid[idx3(ix, iy, iz)];
-        }
-        sliceFill[iy] = count / (NX * NZ);
-      }
-
       const cadParts = [];
       let pCount = 1;
 
-      // Step 2: Detect contiguous horizontal slabs (Seat / Top / Shelf)
-      const slabMask = new Uint8Array(NY);
-      let sStart = -1;
-      const maxFill = Math.max(...sliceFill);
-      const slabThresh = Math.max(0.28, maxFill * 0.60);
-      const slabs = [];
-      for (let iy = 0; iy <= NY; iy++) {
-        const isSlab = iy < NY && sliceFill[iy] >= slabThresh;
-        if (isSlab && sStart === -1) sStart = iy;
-        if (!isSlab && sStart !== -1) {
-          slabs.push([sStart, iy - 1]);
-          for (let k = sStart; k < iy; k++) slabMask[k] = 1;
-          sStart = -1;
+      // Step 2: Detect SOLID Top / Seat Slab (handles hollow .GLB shell cleanly!)
+      // Look in the upper 24% of height where footprint span is wide (top/bottom faces of the seat)
+      const NY = 40;
+      const sliceXMin = new Float32Array(NY).fill(Infinity);
+      const sliceXMax = new Float32Array(NY).fill(-Infinity);
+      const sliceZMin = new Float32Array(NY).fill(Infinity);
+      const sliceZMax = new Float32Array(NY).fill(-Infinity);
+      const sliceCnt = new Int32Array(NY);
+
+      norm.forEach(([x, y, z]) => {
+        const iy = Math.min(NY - 1, Math.max(0, Math.floor((y / cH) * NY)));
+        sliceCnt[iy]++;
+        if (x < sliceXMin[iy]) sliceXMin[iy] = x;
+        if (x > sliceXMax[iy]) sliceXMax[iy] = x;
+        if (z < sliceZMin[iy]) sliceZMin[iy] = z;
+        if (z > sliceZMax[iy]) sliceZMax[iy] = z;
+      });
+
+      let seatY0 = -1;
+      let seatY1 = NY - 1;
+      // Find lowest slice in top 22% that still has a broad seat-like span (>= 72% of full width & depth)
+      const topBandStart = Math.floor(NY * 0.78);
+      for (let iy = topBandStart; iy < NY; iy++) {
+        if (sliceCnt[iy] < 8) continue;
+        const sw = sliceXMax[iy] - sliceXMin[iy];
+        const sd = sliceZMax[iy] - sliceZMin[iy];
+        if (sw >= cW * 0.72 && sd >= cD * 0.72) {
+          seatY0 = iy;
+          break;
         }
       }
 
-      slabs.forEach(([y0, y1]) => {
-        const yMin = (y0 / NY) * cH;
-        const yMax = ((y1 + 1) / NY) * cH;
-        const slabPts = norm.filter(p => p[1] >= yMin && p[1] <= yMax);
-        if (slabPts.length < 15) return;
-        let sx0 = Infinity, sx1 = -Infinity, sz0 = Infinity, sz1 = -Infinity;
-        slabPts.forEach(([x, , z]) => {
-          if (x < sx0) sx0 = x; if (x > sx1) sx1 = x;
-          if (z < sz0) sz0 = z; if (z > sz1) sz1 = z;
-        });
-        const slabL = Math.max(60, Math.round(sx1 - sx0));
-        const slabW = Math.max(60, Math.round(sz1 - sz0));
-        const slabT = Math.max(18, Math.round(yMax - yMin));
-        const isTop = y1 >= NY - 4;
+      let seatBottomY = cH - 38;
+      if (seatY0 !== -1) {
+        const yMin = (seatY0 / NY) * cH;
+        const yMax = cH;
+        const seatT = Math.max(22, Math.min(90, Math.round(yMax - yMin)));
+        seatBottomY = cH - seatT;
+        const slabPts = norm.filter(p => p[1] >= seatBottomY);
+        let sx0 = -cW / 2, sx1 = cW / 2, sz0 = -cD / 2, sz1 = cD / 2;
+        if (slabPts.length > 20) {
+          sx0 = Infinity; sx1 = -Infinity; sz0 = Infinity; sz1 = -Infinity;
+          slabPts.forEach(([x, , z]) => {
+            if (x < sx0) sx0 = x; if (x > sx1) sx1 = x;
+            if (z < sz0) sz0 = z; if (z > sz1) sz1 = z;
+          });
+        }
         cadParts.push({
           id: 'CAD-' + (pCount++),
-          name: isTop ? 'Top / Seat Slab' : 'Shelf / Panel',
-          L: slabL, W: slabW, T: slabT,
+          name: 'Top / Seat Slab',
+          L: Math.max(100, Math.round(sx1 - sx0)),
+          W: Math.max(100, Math.round(sz1 - sz0)),
+          T: seatT,
           cx: Math.round((sx0 + sx1) / 2),
-          cy: Math.round((yMin + yMax) / 2),
+          cy: Math.round(seatBottomY + seatT / 2),
           cz: Math.round((sz0 + sz1) / 2),
           rx: 0, ry: 0, rz: 0,
           role: 'primary',
           grain: 'Length',
           stockType: 'solid',
         });
-      });
+      }
 
-      // Step 3: Below the top slab, detect 2D leg clusters at bottom & top of under-structure
-      const topSlabStart = slabs.length > 0 ? slabs[slabs.length - 1][0] : NY - 2;
-      const legMaxY = Math.max(2, topSlabStart);
-
-      const find2DClusters = (yLow, yHigh, minCells) => {
-        const occ = new Uint8Array(NX * NZ);
-        for (let iz = 0; iz < NZ; iz++) {
-          for (let ix = 0; ix < NX; ix++) {
-            let hits = 0;
-            for (let iy = yLow; iy <= yHigh; iy++) {
-              if (grid[idx3(ix, iy, iz)]) hits++;
-            }
-            if (hits >= Math.max(1, Math.floor((yHigh - yLow + 1) * 0.4))) occ[iz * NX + ix] = 1;
-          }
+      // Step 3: Quadrant-based 4-leg detection (always finds ALL 4 splayed legs cleanly!)
+      const quadStats = (y0, y1) => {
+        const qs = [
+          { sx: -1, sz: -1, pts: [] },
+          { sx:  1, sz: -1, pts: [] },
+          { sx: -1, sz:  1, pts: [] },
+          { sx:  1, sz:  1, pts: [] },
+        ];
+        for (let i = 0; i < norm.length; i++) {
+          const [x, y, z] = norm[i];
+          if (y < y0 || y > y1) continue;
+          const qi = (z >= 0 ? 2 : 0) + (x >= 0 ? 1 : 0);
+          qs[qi].pts.push([x, z]);
         }
-        const vis = new Uint8Array(NX * NZ);
-        const clusters = [];
-        for (let iz = 0; iz < NZ; iz++) {
-          for (let ix = 0; ix < NX; ix++) {
-            const id = iz * NX + ix;
-            if (!occ[id] || vis[id]) continue;
-            const q = [[ix, iz]];
-            vis[id] = 1;
-            const cells = [];
-            while (q.length) {
-              const [cx, cz] = q.pop();
-              cells.push([cx, cz]);
-              for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-                const nx = cx + dx, nz = cz + dz;
-                if (nx >= 0 && nx < NX && nz >= 0 && nz < NZ) {
-                  const nid = nz * NX + nx;
-                  if (occ[nid] && !vis[nid]) { vis[nid] = 1; q.push([nx, nz]); }
-                }
-              }
-            }
-            if (cells.length >= minCells) {
-              let sx = 0, sz = 0, bx0 = 99, bx1 = -1, bz0 = 99, bz1 = -1;
-              cells.forEach(([x, z]) => {
-                sx += x + 0.5; sz += z + 0.5;
-                if (x < bx0) bx0 = x; if (x > bx1) bx1 = x;
-                if (z < bz0) bz0 = z; if (z > bz1) bz1 = z;
-              });
-              clusters.push({
-                cx: (sx / cells.length / NX - 0.5) * cW,
-                cz: (sz / cells.length / NZ - 0.5) * cD,
-                w: ((bx1 - bx0 + 1) / NX) * cW,
-                d: ((bz1 - bz0 + 1) / NZ) * cD,
-                area: cells.length,
-                cells,
-              });
-            }
-          }
-        }
-        return clusters;
+        return qs.map((q) => {
+          if (q.pts.length < 10) return null;
+          let mx = 0, mz = 0;
+          let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+          q.pts.forEach(([x, z]) => {
+            mx += x; mz += z;
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (z < z0) z0 = z; if (z > z1) z1 = z;
+          });
+          // Trim outer outliers using median-ish bounds
+          const cx = mx / q.pts.length;
+          const cz = mz / q.pts.length;
+          const ds = q.pts.map(([x, z]) => Math.hypot(x - cx, z - cz)).sort((a, b) => a - b);
+          const p80 = ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.8))];
+          return { cx, cz, thick: Math.max(28, Math.min(72, Math.round(p80 * 1.9))), count: q.pts.length };
+        });
       };
 
-      const botY0 = 0, botY1 = Math.max(2, Math.floor(legMaxY * 0.25));
-      const topY0 = Math.max(0, Math.floor(legMaxY * 0.70)), topY1 = Math.max(topY0, legMaxY - 1);
-      const botLegs = find2DClusters(botY0, botY1, 1);
-      const topLegs = find2DClusters(topY0, topY1, 1);
-      const legCellMask = new Set();
+      // Sample lower legs (6%–16% height, below stretchers) and upper legs (62%–82% of seatBottomY)
+      const qLow = quadStats(seatBottomY * 0.05, seatBottomY * 0.16);
+      const qHigh = quadStats(seatBottomY * 0.62, seatBottomY * 0.82);
+      const validLegs = [0, 1, 2, 3].filter(i => qLow[i] && qHigh[i]);
+      const legLines = [null, null, null, null];
 
-      // Match bottom legs to nearest top cluster (computes true leg splay angle!)
-      const underH = (legMaxY / NY) * cH;
-      if (botLegs.length >= 2 && botLegs.length <= 6 && underH > 120) {
-        const usedTop = new Set();
+      if (validLegs.length >= 3) {
+        const yLowMid = seatBottomY * 0.105;
+        const yHighMid = seatBottomY * 0.72;
+        const dySample = Math.max(50, yHighMid - yLowMid);
+
+        // Extrapolate each leg smoothly from y=0 to y=seatBottomY
         const rawLegs = [];
-        botLegs.forEach((bl) => {
-          let best = null, bestD = Infinity, bestI = -1;
-          topLegs.forEach((tl, ti) => {
-            if (usedTop.has(ti)) return;
-            const d = Math.hypot(tl.cx - bl.cx, tl.cz - bl.cz);
-            if (d < bestD && d < Math.max(cW, cD) * 0.45) { bestD = d; best = tl; bestI = ti; }
-          });
-          if (best) usedTop.add(bestI);
-          const tx = best ? best.cx : bl.cx;
-          const tz = best ? best.cz : bl.cz;
-          const dx = tx - bl.cx;
-          const dy = underH;
-          const dz = tz - bl.cz;
-          const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          const thick = Math.max(28, Math.min(72, Math.round((bl.w + bl.d + (best ? best.w + best.d : bl.w + bl.d)) / 4)));
-          bl.cells.forEach(([x, z]) => legCellMask.add(z * NX + x));
-          if (best) best.cells.forEach(([x, z]) => legCellMask.add(z * NX + x));
-          // Align BoxGeometry local Y (thickness T) -> wait: box uses (L, T, W), so orient leg with L along Y via rz/rx
+        validLegs.forEach((qi) => {
+          const lo = qLow[qi], hi = qHigh[qi];
+          const vx = (hi.cx - lo.cx) / dySample;
+          const vz = (hi.cz - lo.cz) / dySample;
+          const bx = lo.cx + vx * (0 - yLowMid);
+          const bz = lo.cz + vz * (0 - yLowMid);
+          const tx = lo.cx + vx * (seatBottomY - yLowMid);
+          const tz = lo.cz + vz * (seatBottomY - yLowMid);
+          const len = Math.sqrt((tx - bx) ** 2 + seatBottomY ** 2 + (tz - bz) ** 2);
           rawLegs.push({
-            L: Math.round(len),
-            W: thick,
-            T: thick,
-            cx: Math.round((bl.cx + tx) / 2),
-            cy: Math.round(dy / 2),
-            cz: Math.round((bl.cz + tz) / 2),
-            // BoxGeometry is (pL along X, pT along Y, pW along Z). Set rx/rz from upright Y axis!
-            isVertical: true,
-            dx, dy, dz,
+            qi, bx, bz, tx, tz, len,
+            thick: Math.round((lo.thick + hi.thick) / 2),
+          });
+          legLines[qi] = { bx, bz, tx, tz };
+        });
+
+        const avgLen = Math.round(rawLegs.reduce((a, b) => a + b.len, 0) / rawLegs.length);
+        const avgThick = Math.max(30, Math.min(64, Math.round(rawLegs.reduce((a, b) => a + b.thick, 0) / rawLegs.length)));
+        const isSplayed = rawLegs.some(l => Math.hypot(l.tx - l.bx, l.tz - l.bz) > 16);
+
+        rawLegs.forEach((lg) => {
+          const dx = lg.tx - lg.bx;
+          const dz = lg.tz - lg.bz;
+          const rz = -Math.atan2(dx, seatBottomY);
+          const rx = Math.atan2(dz, seatBottomY);
+          cadParts.push({
+            id: 'CAD-' + (pCount++),
+            name: isSplayed ? 'Splayed Leg' : 'Leg Post',
+            L: avgThick,
+            W: avgThick,
+            T: avgLen,
+            cutL: avgLen,
+            cutW: avgThick,
+            cutT: avgThick,
+            cx: Math.round((lg.bx + lg.tx) / 2),
+            cy: Math.round(seatBottomY / 2),
+            cz: Math.round((lg.bz + lg.tz) / 2),
+            rx, ry: 0, rz,
+            role: 'accent',
+            grain: 'Length',
+            stockType: 'solid',
           });
         });
 
-        // Standardize matching leg lengths & thicknesses cleanly
-        if (rawLegs.length > 0) {
-          const avgLen = Math.round(rawLegs.reduce((a, b) => a + b.L, 0) / rawLegs.length);
-          const avgThick = Math.round(rawLegs.reduce((a, b) => a + b.T, 0) / rawLegs.length);
-          const isSplayed = rawLegs.some(l => Math.hypot(l.dx, l.dz) > 18);
-          rawLegs.forEach((lg) => {
-            const rz = -Math.atan2(lg.dx, lg.dy);
-            const rx = Math.atan2(lg.dz, lg.dy);
-            cadParts.push({
-              id: 'CAD-' + (pCount++),
-              name: isSplayed ? 'Splayed Leg' : 'Leg Post',
-              // Swap L/T so BoxGeometry(pL, pT, pW) stands upright along Y axis cleanly
-              L: avgThick,
-              W: avgThick,
-              T: avgLen,
-              cutL: avgLen,
-              cutW: avgThick,
-              cutT: avgThick,
-              cx: lg.cx,
-              cy: lg.cy,
-              cz: lg.cz,
-              rx, ry: 0, rz,
-              role: 'accent',
-              grain: 'Length',
-              stockType: 'solid',
-            });
-          });
-        }
-      }
+        // Step 4: Detect Stretchers / Rails directly between leg pairs!
+        // Pairs: Front (2-3), Back (0-1), Left (0-2), Right (1-3)
+        const legAtY = (qi, y) => {
+          const L = legLines[qi];
+          if (!L) return null;
+          const t = y / Math.max(1, seatBottomY);
+          return [L.bx + (L.tx - L.bx) * t, L.bz + (L.tz - L.bz) * t];
+        };
 
-      // Step 4: Detect horizontal stretchers/rails between legs
-      const stretcherOcc = new Uint8Array(NY * NZ * NX);
-      for (let iy = Math.max(1, Math.floor(legMaxY * 0.12)); iy < Math.max(2, legMaxY - 1); iy++) {
-        if (slabMask[iy]) continue;
-        for (let iz = 0; iz < NZ; iz++) {
-          for (let ix = 0; ix < NX; ix++) {
-            const id2 = iz * NX + ix;
-            if (!grid[idx3(ix, iy, iz)]) continue;
-            // Exclude immediate leg columns
-            let nearLeg = false;
-            for (const [ox, oz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
-              const tx = ix + ox, tz = iz + oz;
-              if (tx >= 0 && tx < NX && tz >= 0 && tz < NZ && legCellMask.has(tz * NX + tx)) {
-                nearLeg = true; break;
-              }
+        const findRailY = (pA, pB, label, alongX) => {
+          // Sample points near the middle 50% of the segment between leg A and leg B (avoids leg vertices)
+          const bins = new Int32Array(28);
+          const yStart = seatBottomY * 0.14;
+          const yEnd = seatBottomY * 0.85;
+          const segDx = pB[0] - pA[0], segDz = pB[1] - pA[1];
+          const segLen = Math.hypot(segDx, segDz);
+          if (segLen < 80) return null;
+          const ux = segDx / segLen, uz = segDz / segLen;
+          const ys = [];
+          for (let i = 0; i < norm.length; i++) {
+            const [x, y, z] = norm[i];
+            if (y < yStart || y > yEnd) continue;
+            const px = x - pA[0], pz = z - pA[1];
+            const proj = px * ux + pz * uz;
+            if (proj < segLen * 0.25 || proj > segLen * 0.75) continue;
+            const perp = Math.abs(px * (-uz) + pz * ux);
+            if (perp <= 32) {
+              const bi = Math.min(27, Math.max(0, Math.floor(((y - yStart) / (yEnd - yStart)) * 28)));
+              bins[bi]++;
+              ys.push(y);
             }
-            if (!nearLeg) stretcherOcc[idx3(ix, iy, iz)] = 1;
           }
-        }
-      }
+          let bestBi = -1, bestCnt = 0;
+          for (let bi = 0; bi < 28; bi++) {
+            if (bins[bi] > bestCnt) { bestCnt = bins[bi]; bestBi = bi; }
+          }
+          if (bestCnt < 8) return null;
+          const railY = yStart + ((bestBi + 0.5) / 28) * (yEnd - yStart);
+          // Collect all points near railY to estimate thickness/height
+          const nearPts = [];
+          for (let i = 0; i < norm.length; i++) {
+            const [x, y, z] = norm[i];
+            if (Math.abs(y - railY) > 45) continue;
+            const px = x - pA[0], pz = z - pA[1];
+            const proj = px * ux + pz * uz;
+            if (proj < segLen * 0.25 || proj > segLen * 0.75) continue;
+            const perp = Math.abs(px * (-uz) + pz * ux);
+            if (perp <= 32) nearPts.push(y);
+          }
+          let rH = 34;
+          if (nearPts.length >= 6) {
+            nearPts.sort((a, b) => a - b);
+            rH = Math.max(24, Math.min(62, Math.round(nearPts[Math.floor(nearPts.length * 0.9)] - nearPts[Math.floor(nearPts.length * 0.1)])));
+          }
+          return { railY: Math.round(railY), railH: rH, railT: 22, label, alongX };
+        };
 
-      const vis3 = new Uint8Array(NX * NY * NZ);
-      for (let iy = 0; iy < NY; iy++) {
-        for (let iz = 0; iz < NZ; iz++) {
-          for (let ix = 0; ix < NX; ix++) {
-            const id = idx3(ix, iy, iz);
-            if (!stretcherOcc[id] || vis3[id]) continue;
-            const q = [[ix, iy, iz]];
-            vis3[id] = 1;
-            const voxels = [];
-            while (q.length) {
-              const [x, y, z] = q.pop();
-              voxels.push([x, y, z]);
-              for (const [dx, dy, dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
-                const nx = x + dx, ny = y + dy, nz = z + dz;
-                if (nx >= 0 && nx < NX && ny >= 0 && ny < NY && nz >= 0 && nz < NZ) {
-                  const nid = idx3(nx, ny, nz);
-                  if (stretcherOcc[nid] && !vis3[nid]) { vis3[nid] = 1; q.push([nx, ny, nz]); }
-                }
-              }
-            }
-            if (voxels.length < 4) continue;
-            let x0 = 99, x1 = -1, y0 = 99, y1 = -1, z0 = 99, z1 = -1;
-            voxels.forEach(([x, y, z]) => {
-              if (x < x0) x0 = x; if (x > x1) x1 = x;
-              if (y < y0) y0 = y; if (y > y1) y1 = y;
-              if (z < z0) z0 = z; if (z > z1) z1 = z;
-            });
-            const spanX = ((x1 - x0 + 1) / NX) * cW;
-            const spanY = ((y1 - y0 + 1) / NY) * cH;
-            const spanZ = ((z1 - z0 + 1) / NZ) * cD;
-            const longSpan = Math.max(spanX, spanZ);
-            if (longSpan < Math.min(cW, cD) * 0.28) continue; // ignore small noise lumps
-            const alongX = spanX >= spanZ;
-            const railL = Math.round(longSpan * 1.12); // include tenon/leg entry margin
-            const railH = Math.max(22, Math.min(70, Math.round(spanY)));
-            const railT = Math.max(18, Math.min(36, Math.round(Math.min(spanX, spanZ) * 0.8)));
+        const midPt = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const railDefs = [
+          [0, 1, 'Back Stretcher Rail', true],
+          [2, 3, 'Front Stretcher Rail', true],
+          [0, 2, 'Left Stretcher Rail', false],
+          [1, 3, 'Right Stretcher Rail', false],
+        ];
+        const foundRails = [];
+        railDefs.forEach(([a, b, lbl, alongX]) => {
+          if (!legLines[a] || !legLines[b]) return;
+          const pA = legAtY(a, seatBottomY * 0.35);
+          const pB = legAtY(b, seatBottomY * 0.35);
+          const hit = findRailY(pA, pB, lbl, alongX);
+          if (hit) {
+            const exactA = legAtY(a, hit.railY);
+            const exactB = legAtY(b, hit.railY);
+            const span = Math.hypot(exactB[0] - exactA[0], exactB[1] - exactA[1]);
+            const railL = Math.max(80, Math.round(span));
+            const cx = Math.round((exactA[0] + exactB[0]) / 2);
+            const cz = Math.round((exactA[1] + exactB[1]) / 2);
+            foundRails.push({ a, b, alongX, exactA, exactB, railY: hit.railY, railH: hit.railH, railT: hit.railT });
             cadParts.push({
               id: 'CAD-' + (pCount++),
-              name: alongX ? 'Stretcher Rail' : 'Cross Stretcher',
-              L: alongX ? railL : railT,
-              W: alongX ? railT : railL,
-              T: railH,
+              name: alongX ? 'Stretcher Rail' : 'Side Stretcher',
+              L: alongX ? railL : hit.railT,
+              W: alongX ? hit.railT : railL,
+              T: hit.railH,
               cutL: railL,
-              cutW: railH,
-              cutT: railT,
-              cx: Math.round(((x0 + x1 + 1) / 2 / NX - 0.5) * cW),
-              cy: Math.round(((y0 + y1 + 1) / 2 / NY) * cH),
-              cz: Math.round(((z0 + z1 + 1) / 2 / NZ - 0.5) * cD),
+              cutW: hit.railH,
+              cutT: hit.railT,
+              cx, cy: hit.railY, cz,
               rx: 0, ry: 0, rz: 0,
               role: 'accent',
               grain: 'Length',
               stockType: 'solid',
             });
           }
+        });
+
+        // Also check for Center H-Stretcher connecting the two parallel side/front-back rails!
+        const leftR = foundRails.find(r => r.a === 0 && r.b === 2);
+        const rightR = foundRails.find(r => r.a === 1 && r.b === 3);
+        if (leftR && rightR) {
+          const pL = midPt(leftR.exactA, leftR.exactB);
+          const pR = midPt(rightR.exactA, rightR.exactB);
+          const hHit = findRailY(pL, pR, 'Center H-Stretcher', true);
+          if (hHit) {
+            const span = Math.hypot(pR[0] - pL[0], pR[1] - pL[1]);
+            cadParts.push({
+              id: 'CAD-' + (pCount++),
+              name: 'Center H-Stretcher',
+              L: Math.max(80, Math.round(span)),
+              W: hHit.railT,
+              T: hHit.railH,
+              cutL: Math.max(80, Math.round(span)),
+              cutW: hHit.railH,
+              cutT: hHit.railT,
+              cx: Math.round((pL[0] + pR[0]) / 2),
+              cy: hHit.railY,
+              cz: Math.round((pL[1] + pR[1]) / 2),
+              rx: 0, ry: 0, rz: 0,
+              role: 'accent',
+              grain: 'Length',
+              stockType: 'solid',
+            });
+          }
+        } else {
+          const backR = foundRails.find(r => r.a === 0 && r.b === 1);
+          const frontR = foundRails.find(r => r.a === 2 && r.b === 3);
+          if (backR && frontR) {
+            const pBk = midPt(backR.exactA, backR.exactB);
+            const pFr = midPt(frontR.exactA, frontR.exactB);
+            const hHit = findRailY(pBk, pFr, 'Center H-Stretcher', false);
+            if (hHit) {
+              const span = Math.hypot(pFr[0] - pBk[0], pFr[1] - pBk[1]);
+              cadParts.push({
+                id: 'CAD-' + (pCount++),
+                name: 'Center H-Stretcher',
+                L: hHit.railT,
+                W: Math.max(80, Math.round(span)),
+                T: hHit.railH,
+                cutL: Math.max(80, Math.round(span)),
+                cutW: hHit.railH,
+                cutT: hHit.railT,
+                cx: Math.round((pBk[0] + pFr[0]) / 2),
+                cy: hHit.railY,
+                cz: Math.round((pBk[1] + pFr[1]) / 2),
+                rx: 0, ry: 0, rz: 0,
+                role: 'accent',
+                grain: 'Length',
+                stockType: 'solid',
+              });
+            }
+          }
         }
       }
 
-      // Fallback if mesh was a solid cabinet box (no separate legs detected)
+      // Fallback for box cabinets with no legs
       if (cadParts.length < 2) {
         const pT = Math.max(18, Math.round(state.T || 19));
         cadParts.push(
@@ -5726,9 +5805,9 @@
       const grouped = new Map();
       cadParts.forEach((cp) => {
         const cL = Math.round(cp.cutL || Math.max(cp.L, cp.W, cp.T));
-        const cW2 = Math.round(cp.cutW || [cp.L, cp.W, cp.T].sort((a,b)=>b-a)[1]);
+        const cW2 = Math.round(cp.cutW || [cp.L, cp.W, cp.T].sort((a, b) => b - a)[1]);
         const cT = Math.round(cp.cutT || Math.min(cp.L, cp.W, cp.T));
-        const key = `${cp.name}|${Math.round(cL/15)*15}|${Math.round(cW2/10)*10}|${Math.round(cT/5)*5}`;
+        const key = `${cp.name}|${Math.round(cL / 15) * 15}|${Math.round(cW2 / 10) * 10}|${Math.round(cT / 5) * 5}`;
         if (!grouped.has(key)) {
           grouped.set(key, { name: cp.name, qty: 1, L: cL, W: cW2, T: cT, role: cp.role, grain: 'Length', stockType: 'solid' });
         } else {
