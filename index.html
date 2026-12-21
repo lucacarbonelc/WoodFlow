@@ -390,6 +390,7 @@
               <button type="button" data-joint="dowels" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dowels</button>
               <button type="button" data-joint="mortise" class="joint-btn rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white transition">Mortise &amp; Tenon</button>
               <button type="button" data-joint="dovetail" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dovetail</button>
+              <button type="button" data-joint="halfLapDovetail" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Half-Lap DT</button>
               <button type="button" data-joint="box" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Box Joint</button>
               <button type="button" data-joint="dado" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
               <button type="button" data-joint="domino" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
@@ -1366,6 +1367,7 @@
       dowels:   'Ø8 × 35 mm dowels · Fast alignment, hidden',
       mortise:  'Mortise & Tenon · Max strength (+25 mm tenon)',
       dovetail: 'Through Dovetail · Mechanical pull resistance',
+      halfLapDovetail: 'Half-Lap Sliding Dovetail · Flared V-shoulder wrap (+proud lip)',
       box:      'Box / Finger Joint · High glue surface area',
       dado:     'Dado / Rabbet · 6 mm groove, easy shelf load',
       domino:   'Domino Loose Tenon · Precision floating joint',
@@ -2561,26 +2563,83 @@
             const pL = Math.max(0.015, part.L * mm);
             const pW = Math.max(0.015, part.W * mm);
             const pT = Math.max(0.012, part.T * mm);
-            const geo = new THREE.BoxGeometry(pL, pT, pW);
+            const isLatRail = part.name === 'Side Stretcher' || part.name === 'Stretcher Rail';
+            const jBotActive = (state.joints && state.joints.bottom) || 'halfLapDovetail';
+            const useHalfLapDT = isLatRail && (jBotActive === 'halfLapDovetail' || jBotActive === 'dovetail');
             const mat = (part.role === 'primary' ? matPrimary : matAccent).clone();
-            const mesh = new THREE.Mesh(geo, mat);
             const ox = (part.cx || 0) * mm;
             const oy = (part.cy || 0) * mm;
             const oz = (part.cz || 0) * mm;
             const exDirX = ox * 1.1;
             const exDirY = (oy - midY) * 0.85;
             const exDirZ = oz * 1.1;
-            mesh.position.set(ox + exDirX * exp, oy + exDirY * exp, oz + exDirZ * exp);
-            mesh.rotation.order = 'YXZ';
-            mesh.rotation.set(part.rx || 0, part.ry || 0, part.rz || 0);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            if (state.wireframe) {
-              const edges = new THREE.EdgesGeometry(geo);
-              const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 }));
-              mesh.add(line);
+
+            if (useHalfLapDT) {
+              // Build true Half-Lap Sliding Dovetail rail matching the user's close-up photo:
+              // narrow center stretcher body + flared trapezoidal V-shaped dovetail tails on BOTH ends!
+              const alongZ = pW > pL;
+              const railLen = Math.max(pL, pW);
+              const railThick = Math.min(pL, pW);
+              const railH = pT;
+              const dtLen = Math.min(railLen * 0.20, 0.056); // tail length wrapping across leg face
+              const innerLen = Math.max(0.06, railLen - dtLen * 2);
+              const neckHalf = railH * 0.30; // narrower waist at leg inner shoulder
+              const flareHalf = railH * 0.62; // flared V-shoulder across outer leg face
+
+              const grp = new THREE.Group();
+              // Main straight rail body
+              const bodyGeo = new THREE.BoxGeometry(alongZ ? railThick : innerLen, railH, alongZ ? innerLen : railThick);
+              const bodyMesh = new THREE.Mesh(bodyGeo, mat);
+              bodyMesh.castShadow = true; bodyMesh.receiveShadow = true;
+              if (state.wireframe) {
+                bodyMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(bodyGeo), new THREE.LineBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 })));
+              }
+              grp.add(bodyMesh);
+
+              // Flared trapezoidal V-shaped dovetail tails on BOTH ends
+              [-1, 1].forEach((dir) => {
+                const shp = new THREE.Shape();
+                // Profile in (length, height) plane: narrows at leg entry -> flares wide toward outer proud end
+                shp.moveTo(0, -neckHalf);
+                shp.lineTo(dtLen, -flareHalf);
+                shp.lineTo(dtLen, flareHalf);
+                shp.lineTo(0, neckHalf);
+                shp.closePath();
+
+                const dtGeo = new THREE.ExtrudeGeometry(shp, { depth: railThick, bevelEnabled: true, bevelThickness: 0.001, bevelSize: 0.001, bevelSegments: 1 });
+                dtGeo.translate(0, 0, -railThick / 2);
+                const dtMesh = new THREE.Mesh(dtGeo, mat);
+                dtMesh.castShadow = true; dtMesh.receiveShadow = true;
+                if (state.wireframe) {
+                  dtMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(dtGeo), new THREE.LineBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 })));
+                }
+                if (alongZ) {
+                  dtMesh.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+                  dtMesh.position.z = dir * (innerLen / 2);
+                } else {
+                  if (dir < 0) dtMesh.rotation.y = Math.PI;
+                  dtMesh.position.x = dir * (innerLen / 2);
+                }
+                grp.add(dtMesh);
+              });
+
+              grp.position.set(ox + exDirX * exp, oy + exDirY * exp, oz + exDirZ * exp);
+              modelGroup.add(grp);
+            } else {
+              const geo = new THREE.BoxGeometry(pL, pT, pW);
+              const mesh = new THREE.Mesh(geo, mat);
+              mesh.position.set(ox + exDirX * exp, oy + exDirY * exp, oz + exDirZ * exp);
+              mesh.rotation.order = 'YXZ';
+              mesh.rotation.set(part.rx || 0, part.ry || 0, part.rz || 0);
+              mesh.castShadow = true;
+              mesh.receiveShadow = true;
+              if (state.wireframe) {
+                const edges = new THREE.EdgesGeometry(geo);
+                const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 }));
+                mesh.add(line);
+              }
+              modelGroup.add(mesh);
             }
-            modelGroup.add(mesh);
           });
 
           // Render interactive per-zone joinery markers when exploded in CAD mode
@@ -2602,11 +2661,11 @@
                 const ring = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0018, 6, 18), jMatRed);
                 ring.rotation.x = Math.PI / 2;
                 g.add(ring);
-              } else if (jType === 'dovetail') {
-                const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.032, 4), jMatWood);
+              } else if (jType === 'dovetail' || jType === 'halfLapDovetail') {
+                const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.025, 0.034, 4), jMatRed);
                 tail.rotation.y = Math.PI / 4;
                 g.add(tail);
-                const cap = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.004, 0.022), jMatRed);
+                const cap = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.005, 0.022), jMatWood);
                 cap.position.y = 0.016;
                 g.add(cap);
               } else if (jType === 'box') {
@@ -4663,7 +4722,7 @@
       rebuild3DModel();
     });
 
-    const JOINT_SHORT = { none: 'None', dowels: 'Dowels', mortise: 'Mortise', dovetail: 'Dovetail', box: 'Box', dado: 'Dado', domino: 'Domino' };
+    const JOINT_SHORT = { none: 'None', dowels: 'Dowels', mortise: 'Mortise', dovetail: 'Dovetail', halfLapDovetail: 'Half-Lap DT', box: 'Box', dado: 'Dado', domino: 'Domino' };
     function updateJoineryUI() {
       const z = state.jointZone || 'all';
       const jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
@@ -5979,6 +6038,10 @@
       state.extractedParts = res.cutList;
       state.viewAsCad = true;
       state.importedCutListTemplate = 'actual';
+      if (res.cadParts.some(p => p.name === 'Side Stretcher' || p.name === 'Stretcher Rail')) {
+        if (state.joints) state.joints.bottom = 'halfLapDovetail';
+        if (typeof updateJoineryUI === 'function') updateJoineryUI();
+      }
       const trimMsg = res.trimmedPct > 0 ? ` · trimmed ${res.trimmedPct}% floor` : '';
       showToast(`CAD ready: ${res.cadParts.length} solid parts${trimMsg}`);
       renderAll();
