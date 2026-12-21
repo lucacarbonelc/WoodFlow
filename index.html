@@ -2697,42 +2697,61 @@
             const jBot = (state.joints && state.joints.bottom) || 'dovetail';
             const jShf = (state.joints && state.joints.shelf) || 'mortise';
 
+            const seat = state.scanCadParts.find(p => p.name.includes('Seat') || p.name.includes('Top'));
             const legs = state.scanCadParts.filter(p => p.name.includes('Leg'));
             const sideRails = state.scanCadParts.filter(p => p.name === 'Side Stretcher' || p.name === 'Stretcher Rail');
             const centerRail = state.scanCadParts.find(p => p.name === 'Center H-Stretcher');
 
-            // Top leg-to-seat joints
-            legs.forEach(lg => {
-              const ox = (lg.cx || 0) * mm;
-              const oy = ((lg.cy || 0) + (lg.cutL || lg.T || 400) * 0.5) * mm;
-              const oz = (lg.cz || 0) * mm;
-              drawCadJoint(jTop, ox + ox * 1.1 * exp, oy + (oy - midY) * 0.55 * exp, oz + oz * 1.1 * exp, 'y');
-            });
-            // Lateral stretcher-to-leg joints (both ends of each rail)
-            sideRails.forEach(sr => {
-              const ox = (sr.cx || 0) * mm;
-              const oy = (sr.cy || 0) * mm;
-              const oz = (sr.cz || 0) * mm;
-              const alongZ = sr.W > sr.L;
-              const half = Math.max(sr.L, sr.W) * mm * 0.38;
-              [-1, 1].forEach(s => {
-                const jx = ox + (alongZ ? 0 : s * half) + ox * 1.1 * exp;
-                const jy = oy + (oy - midY) * 0.85 * exp;
-                const jz = oz + (alongZ ? s * half : 0) + oz * 1.1 * exp;
-                drawCadJoint(jBot, jx, jy, jz, alongZ ? 'x' : 'z');
+            // Top leg-to-seat joints: centered between exploded leg top and exploded seat underside
+            if (seat) {
+              const seatBotY = ((seat.cy || 0) - (seat.T || 40) * 0.5) * mm;
+              const seatExpY = seatBotY + (((seat.cy || 0) * mm) - midY) * 0.85 * exp;
+              legs.forEach(lg => {
+                const lx = (lg.cx || 0) * mm;
+                const ly = (lg.cy || 0) * mm;
+                const lz = (lg.cz || 0) * mm;
+                const legTopY = seatBotY + (ly - midY) * 0.85 * exp;
+                const mx = lx + lx * 1.1 * exp;
+                const my = (legTopY + seatExpY) * 0.5;
+                const mz = lz + lz * 1.1 * exp;
+                drawCadJoint(jTop, mx, my, mz, 'y');
               });
-            });
-            // Center H-stretcher through-joints (both ends)
+            }
+            // Lateral stretcher-to-leg joints: placed EXACTLY at each leg-rail intersection in the exploded gap
+            // (Skip separate marker when Half-Lap DT is active since the 3D flared dovetail tail IS rendered on the rail!)
+            if (jBot !== 'halfLapDovetail') {
+              sideRails.forEach(sr => {
+                const sx = (sr.cx || 0) * mm;
+                const sy = (sr.cy || 0) * mm;
+                const sz = (sr.cz || 0) * mm;
+                const alongZ = sr.W > sr.L;
+                const matchedLegs = legs.filter(lg => alongZ ? Math.sign(lg.cx) === Math.sign(sr.cx) : Math.sign(lg.cz) === Math.sign(sr.cz));
+                matchedLegs.forEach(lg => {
+                  const lx = (lg.cx || 0) * mm;
+                  const lz = (lg.cz || 0) * mm;
+                  const railExpX = sx + sx * 1.1 * exp;
+                  const railExpZ = sz + sz * 1.1 * exp;
+                  const legExpX = lx + lx * 1.1 * exp;
+                  const legExpZ = lz + lz * 1.1 * exp;
+                  const jx = (railExpX + legExpX) * 0.5;
+                  const jy = sy + (sy - midY) * 0.85 * exp;
+                  const jz = (railExpZ + legExpZ) * 0.5;
+                  drawCadJoint(jBot, jx, jy, jz, alongZ ? 'x' : 'z');
+                });
+              });
+            }
+            // Center H-stretcher through-joints: centered between center rail end and each mating side rail
             if (centerRail) {
-              const ox = (centerRail.cx || 0) * mm;
-              const oy = (centerRail.cy || 0) * mm;
-              const oz = (centerRail.cz || 0) * mm;
+              const cyM = (centerRail.cy || 0) * mm;
+              const jy = cyM + (cyM - midY) * 0.85 * exp;
               const alongX = centerRail.L >= centerRail.W;
-              const half = Math.max(centerRail.L, centerRail.W) * mm * 0.42;
-              [-1, 1].forEach(s => {
-                const jx = ox + (alongX ? s * half : 0);
-                const jy = oy + (oy - midY) * 0.85 * exp;
-                const jz = oz + (alongX ? 0 : s * half);
+              sideRails.forEach(sr => {
+                const sx = (sr.cx || 0) * mm;
+                const sz = (sr.cz || 0) * mm;
+                const railExpX = sx + sx * 1.1 * exp;
+                const railExpZ = sz + sz * 1.1 * exp;
+                const jx = alongX ? railExpX * 0.52 : 0;
+                const jz = alongX ? 0 : railExpZ * 0.52;
                 drawCadJoint(jShf, jx, jy, jz, alongX ? 'x' : 'z');
               });
             }
@@ -3964,6 +3983,7 @@
       document.getElementById('kpiVolumeUnit').textContent = state.unit === 'metric' ? 'Cubic Meters (m³)' : 'Board Feet (BF)';
       const isRawScan = state.presetId === 'imported3D' && (!state.extractedParts || state.extractedParts.length === 0) && (!state.importedCutListTemplate || state.importedCutListTemplate === 'actual');
       const stTitle = document.getElementById('kpiSheetsTitle');
+      if (typeof updateJoineryUI === 'function') updateJoineryUI();
       if (isRawScan) {
         if (stTitle) stTitle.textContent = 'Scan Status';
         document.getElementById('kpiSheets').textContent = 'Raw';
@@ -4723,12 +4743,26 @@
     });
 
     const JOINT_SHORT = { none: 'None', dowels: 'Dowels', mortise: 'Mortise', dovetail: 'Dovetail', halfLapDovetail: 'Half-Lap DT', box: 'Box', dado: 'Dado', domino: 'Domino' };
+    function getJoineryZoneLabels() {
+      const hasCadLegs = state.presetId === 'imported3D' && state.scanCadParts && state.scanCadParts.some(p => p.name && p.name.includes('Leg'));
+      const isLegged = ['stool', 'bench', 'diningTable', 'workbench'].includes(state.presetId) || hasCadLegs;
+      if (isLegged) {
+        return { top: 'Seat / Top', bottom: 'Legs ↔ Rails', shelf: 'Center Rail', sTop: 'Seat', sBot: 'Rails', sShelf: 'Center' };
+      }
+      return { top: 'Top Corners', bottom: 'Bottom Corners', shelf: 'Shelves', sTop: 'Top', sBot: 'Bottom', sShelf: 'Shelves' };
+    }
+
     function updateJoineryUI() {
+      const labels = getJoineryZoneLabels();
       const z = state.jointZone || 'all';
       const jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
       const shownJoint = z === 'all' ? state.jointType : (jMap[z] || 'none');
       document.querySelectorAll('.joint-zone-btn').forEach(b => {
-        const active = b.dataset.zone === z;
+        const bz = b.dataset.zone;
+        if (bz === 'top') b.textContent = labels.top;
+        else if (bz === 'bottom') b.textContent = labels.bottom;
+        else if (bz === 'shelf') b.textContent = labels.shelf;
+        const active = bz === z;
         b.className = active
           ? 'joint-zone-btn rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian transition'
           : 'joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition';
@@ -4741,7 +4775,7 @@
       });
       const badge = document.getElementById('jointMetaBadge');
       if (badge) {
-        badge.textContent = `Top: ${JOINT_SHORT[jMap.top] || 'None'} · Bottom: ${JOINT_SHORT[jMap.bottom] || 'None'} · Shelves: ${JOINT_SHORT[jMap.shelf] || 'None'}`;
+        badge.textContent = `${labels.sTop}: ${JOINT_SHORT[jMap.top] || 'None'} · ${labels.sBot}: ${JOINT_SHORT[jMap.bottom] || 'None'} · ${labels.sShelf}: ${JOINT_SHORT[jMap.shelf] || 'None'}`;
       }
     }
 
