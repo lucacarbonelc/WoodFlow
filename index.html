@@ -2565,7 +2565,7 @@
             const pT = Math.max(0.012, part.T * mm);
             const isLatRail = part.name === 'Side Stretcher' || part.name === 'Stretcher Rail';
             const jBotActive = (state.joints && state.joints.bottom) || 'halfLapDovetail';
-            const useHalfLapDT = isLatRail && (jBotActive === 'halfLapDovetail' || jBotActive === 'dovetail');
+            const useHalfLapDT = isLatRail && (jBotActive === 'halfLapDovetail');
             const mat = (part.role === 'primary' ? matPrimary : matAccent).clone();
             const ox = (part.cx || 0) * mm;
             const oy = (part.cy || 0) * mm;
@@ -2727,33 +2727,38 @@
                 const sy = (sr.cy || 0) * mm;
                 const sz = (sr.cz || 0) * mm;
                 const alongZ = sr.W > sr.L;
+                const railLen = Math.max(sr.L, sr.W) * mm;
+                const railExpX = sx + sx * 1.1 * exp;
+                const railExpY = sy + (sy - midY) * 0.85 * exp;
+                const railExpZ = sz + sz * 1.1 * exp;
                 const matchedLegs = legs.filter(lg => alongZ ? Math.sign(lg.cx) === Math.sign(sr.cx) : Math.sign(lg.cz) === Math.sign(sr.cz));
                 matchedLegs.forEach(lg => {
                   const lx = (lg.cx || 0) * mm;
                   const lz = (lg.cz || 0) * mm;
-                  const railExpX = sx + sx * 1.1 * exp;
-                  const railExpZ = sz + sz * 1.1 * exp;
                   const legExpX = lx + lx * 1.1 * exp;
                   const legExpZ = lz + lz * 1.1 * exp;
-                  const jx = (railExpX + legExpX) * 0.5;
-                  const jy = sy + (sy - midY) * 0.85 * exp;
-                  const jz = (railExpZ + legExpZ) * 0.5;
-                  drawCadJoint(jBot, jx, jy, jz, alongZ ? 'x' : 'z');
+                  // Place joint ONLY at the actual rail end facing the leg (never mid-rail!)
+                  if (alongZ) {
+                    const endSign = Math.sign(lz) || 1;
+                    const railEndZ = railExpZ + endSign * (railLen * 0.5);
+                    drawCadJoint(jBot, (railExpX + legExpX) * 0.5, railExpY, (railEndZ + legExpZ) * 0.5, 'z');
+                  } else {
+                    const endSign = Math.sign(lx) || 1;
+                    const railEndX = railExpX + endSign * (railLen * 0.5);
+                    drawCadJoint(jBot, (railEndX + legExpX) * 0.5, railExpY, (railExpZ + legExpZ) * 0.5, 'x');
+                  }
                 });
               });
             }
-            // Center H-stretcher through-joints: centered between center rail end and each mating side rail
+            // Center H-stretcher joints: ONLY when a center rail actually exists, right at its ends!
             if (centerRail) {
               const cyM = (centerRail.cy || 0) * mm;
               const jy = cyM + (cyM - midY) * 0.85 * exp;
               const alongX = centerRail.L >= centerRail.W;
-              sideRails.forEach(sr => {
-                const sx = (sr.cx || 0) * mm;
-                const sz = (sr.cz || 0) * mm;
-                const railExpX = sx + sx * 1.1 * exp;
-                const railExpZ = sz + sz * 1.1 * exp;
-                const jx = alongX ? railExpX * 0.52 : 0;
-                const jz = alongX ? 0 : railExpZ * 0.52;
+              const cHalf = Math.max(centerRail.L, centerRail.W) * mm * 0.5;
+              [-1, 1].forEach(s => {
+                const jx = alongX ? s * cHalf * 0.92 : 0;
+                const jz = alongX ? 0 : s * cHalf * 0.92;
                 drawCadJoint(jShf, jx, jy, jz, alongX ? 'x' : 'z');
               });
             }
@@ -6081,12 +6086,7 @@
       state.extractedParts = res.cutList;
       state.viewAsCad = true;
       state.importedCutListTemplate = 'actual';
-      const hasCenterRail = res.cadParts.some(p => p.name === 'Center H-Stretcher');
-      const hasSideRails = res.cadParts.some(p => p.name === 'Side Stretcher' || p.name === 'Stretcher Rail');
-      if (state.joints && hasSideRails) {
-        state.joints.bottom = hasCenterRail ? 'halfLapDovetail' : 'mortise';
-        if (typeof updateJoineryUI === 'function') updateJoineryUI();
-      }
+      if (typeof updateJoineryUI === 'function') updateJoineryUI();
       const trimMsg = res.trimmedPct > 0 ? ` · trimmed ${res.trimmedPct}% floor` : '';
       showToast(`CAD ready: ${res.cadParts.length} solid parts${trimMsg}`);
       renderAll();
