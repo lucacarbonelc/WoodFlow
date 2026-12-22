@@ -2580,17 +2580,18 @@
             if (isSeatPart) {
               exDirX = 0; exDirY = 0.26; exDirZ = 0;
             } else if (isLegPart) {
-              exDirX = (Math.sign(ox) || 1) * 0.18;
+              exDirX = (Math.sign(ox) || 1) * 0.22;
               exDirY = -0.04;
-              exDirZ = (Math.sign(oz) || 1) * 0.18;
+              exDirZ = (Math.sign(oz) || 1) * 0.22;
             } else if (isRailPart) {
-              // Drop stretchers straight down so ALL 4 cleanly detach from the flaring legs!
-              exDirX = 0;
-              exDirY = -0.10;
-              exDirZ = 0;
+              // Drop stretchers down AND pull slightly inward so ALL 4 completely detach from the legs
+              const alongZ = pW > pL;
+              exDirX = alongZ ? -(Math.sign(ox) || 1) * 0.05 : 0;
+              exDirY = -0.14;
+              exDirZ = alongZ ? 0 : -(Math.sign(oz) || 1) * 0.05;
             } else if (isCenterPart) {
               exDirX = 0;
-              exDirY = -0.18;
+              exDirY = -0.22;
               exDirZ = 0;
             }
 
@@ -2733,44 +2734,54 @@
               legs.forEach(lg => {
                 const lx = (lg.cx || 0) * mm;
                 const lz = (lg.cz || 0) * mm;
-                const legExpX = lx + (Math.sign(lx) || 1) * 0.18 * exp;
-                const legExpZ = lz + (Math.sign(lz) || 1) * 0.18 * exp;
-                const legTopY = seatBotY - 0.04 * exp + 0.008;
-                drawCadJoint(jTop, legExpX, legTopY, legExpZ, 'y', lg.rx || 0, lg.rz || 0);
+                // Compute true splayed leg top center (never offset to the side!)
+                const legH = (lg.cutL || lg.T || 500) * mm;
+                const tx = (lg.topX !== undefined) ? lg.topX * mm : (lx - Math.sin(lg.rz || 0) * (legH * 0.5));
+                const tz = (lg.topZ !== undefined) ? lg.topZ * mm : (lz + Math.sin(lg.rx || 0) * (legH * 0.5));
+                const exX = (Math.sign(lx) || 1) * 0.22 * exp;
+                const exZ = (Math.sign(lz) || 1) * 0.22 * exp;
+                const legTopY = seatBotY - 0.04 * exp + 0.014;
+                // Draw carved through-tenon dead-center on the leg top face, matching leg splay angle
+                drawCadJoint(jTop, tx + exX, legTopY, tz + exZ, 'y', lg.rx || 0, lg.rz || 0);
                 if (jTop === 'mortise') {
-                  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.004, 0.022), endGrainMat);
-                  cap.position.set(lx, seatTopY + 0.001, lz);
+                  // Flush dark end-grain through-tenon cap on top of seat aligned with true leg top
+                  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.004, 0.020), endGrainMat);
+                  cap.position.set(tx, seatTopY + 0.001, tz);
                   modelGroup.add(cap);
                 }
               });
             }
             // Lateral stretcher-to-leg joints: placed EXACTLY at each leg-rail intersection in the exploded gap
             // (Skip separate marker when Half-Lap DT is active since the 3D flared dovetail tail IS rendered on the rail!)
-            if (jBot !== 'halfLapDovetail') {
+            if (jBot !== 'halfLapDovetail' && jBot !== 'none') {
               sideRails.forEach(sr => {
                 const sx = (sr.cx || 0) * mm;
                 const sy = (sr.cy || 0) * mm;
                 const sz = (sr.cz || 0) * mm;
                 const alongZ = sr.W > sr.L;
                 const railLen = Math.max(sr.L, sr.W) * mm;
-                const railExpX = sx;
-                const railExpY = sy - 0.10 * exp;
-                const railExpZ = sz;
-                const matchedLegs = legs.filter(lg => alongZ ? Math.sign(lg.cx) === Math.sign(sr.cx) : Math.sign(lg.cz) === Math.sign(sr.cz));
-                matchedLegs.forEach(lg => {
-                  const lx = (lg.cx || 0) * mm;
-                  const lz = (lg.cz || 0) * mm;
-                  const legExpX = lx + (Math.sign(lx) || 1) * 0.18 * exp;
-                  const legExpZ = lz + (Math.sign(lz) || 1) * 0.18 * exp;
-                  // Place joint ONLY at the actual rail end facing the leg (never mid-rail!)
-                  if (alongZ) {
-                    const endSign = Math.sign(lz) || 1;
-                    const railEndZ = railExpZ + endSign * (railLen * 0.5);
-                    drawCadJoint(jBot, (railExpX + legExpX) * 0.5, railExpY, (railEndZ + legExpZ) * 0.5, 'z');
+                const railT = Math.min(sr.L, sr.W) * mm;
+                const railH = (sr.T || 34) * mm;
+                const railExpX = sx + (alongZ ? -(Math.sign(sx) || 1) * 0.05 * exp : 0);
+                const railExpY = sy - 0.14 * exp;
+                const railExpZ = sz + (alongZ ? 0 : -(Math.sign(sz) || 1) * 0.05 * exp);
+                [-1, 1].forEach(endSign => {
+                  if (jBot === 'mortise') {
+                    // True carved tenon tongue emerging straight from the center of the rail end!
+                    const tLen = 0.028;
+                    const tGeo = new THREE.BoxGeometry(alongZ ? railT * 0.55 : tLen, railH * 0.62, alongZ ? tLen : railT * 0.55);
+                    const tMesh = new THREE.Mesh(tGeo, matAccent);
+                    tMesh.position.set(
+                      railExpX + (alongZ ? 0 : endSign * (railLen * 0.5 + tLen * 0.5 - 0.002)),
+                      railExpY,
+                      railExpZ + (alongZ ? endSign * (railLen * 0.5 + tLen * 0.5 - 0.002) : 0)
+                    );
+                    tMesh.castShadow = true;
+                    modelGroup.add(tMesh);
                   } else {
-                    const endSign = Math.sign(lx) || 1;
-                    const railEndX = railExpX + endSign * (railLen * 0.5);
-                    drawCadJoint(jBot, (railEndX + legExpX) * 0.5, railExpY, (railExpZ + legExpZ) * 0.5, 'x');
+                    const jx = railExpX + (alongZ ? 0 : endSign * (railLen * 0.5 + 0.012));
+                    const jz = railExpZ + (alongZ ? endSign * (railLen * 0.5 + 0.012) : 0);
+                    drawCadJoint(jBot, jx, railExpY, jz, alongZ ? 'z' : 'x');
                   }
                 });
               });
@@ -2778,7 +2789,7 @@
             // Center H-stretcher joints: ONLY when a center rail actually exists, right at its ends!
             if (centerRail) {
               const cyM = (centerRail.cy || 0) * mm;
-              const jy = cyM - 0.18 * exp;
+              const jy = cyM - 0.22 * exp;
               const alongX = centerRail.L >= centerRail.W;
               const cHalf = Math.max(centerRail.L, centerRail.W) * mm * 0.5;
               [-1, 1].forEach(s => {
@@ -5881,6 +5892,8 @@
             cx: Math.round((lg.bx + lg.tx) / 2),
             cy: Math.round(seatBottomY / 2),
             cz: Math.round((lg.bz + lg.tz) / 2),
+            topX: Math.round(lg.tx),
+            topZ: Math.round(lg.tz),
             rx, ry: 0, rz,
             role: 'accent',
             grain: 'Length',
