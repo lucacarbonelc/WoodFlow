@@ -2564,7 +2564,7 @@
             const pW = Math.max(0.015, part.W * mm);
             const pT = Math.max(0.012, part.T * mm);
             const isLatRail = part.name === 'Side Stretcher' || part.name === 'Stretcher Rail';
-            const jBotActive = (state.joints && state.joints.bottom) || 'halfLapDovetail';
+            const jBotActive = (state.joints && state.joints.bottom) || 'none';
             const useHalfLapDT = isLatRail && (jBotActive === 'halfLapDovetail');
             const mat = (part.role === 'primary' ? matPrimary : matAccent).clone();
             const ox = (part.cx || 0) * mm;
@@ -2645,7 +2645,10 @@
                 grp.add(dtMesh);
               });
 
-              grp.position.set(ox + exDirX * exp, oy + exDirY * exp, oz + exDirZ * exp);
+              const hlOut = 0.022;
+              const hlOx = alongZ ? (Math.sign(ox) || 1) * hlOut : 0;
+              const hlOz = alongZ ? 0 : (Math.sign(oz) || 1) * hlOut;
+              grp.position.set(ox + hlOx + exDirX * exp, oy + exDirY * exp, oz + hlOz + exDirZ * exp);
               modelGroup.add(grp);
             } else {
               const geo = new THREE.BoxGeometry(pL, pT, pW);
@@ -2718,7 +2721,7 @@
             };
 
             const jTop = (state.joints && state.joints.top) || 'mortise';
-            const jBot = (state.joints && state.joints.bottom) || 'dovetail';
+            const jBot = (state.joints && state.joints.bottom) || 'none';
             const jShf = (state.joints && state.joints.shelf) || 'mortise';
 
             const seat = state.scanCadParts.find(p => p.name.includes('Seat') || p.name.includes('Top'));
@@ -5812,31 +5815,26 @@
         }
         return qs.map((q) => {
           if (q.pts.length < 10) return null;
-          let mx = 0, mz = 0;
-          let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-          q.pts.forEach(([x, z]) => {
-            mx += x; mz += z;
-            if (x < x0) x0 = x; if (x > x1) x1 = x;
-            if (z < z0) z0 = z; if (z > z1) z1 = z;
-          });
-          // Trim outer outliers using median-ish bounds
-          const cx = mx / q.pts.length;
-          const cz = mz / q.pts.length;
+          const xs = q.pts.map(p => p[0]).sort((a, b) => a - b);
+          const zs = q.pts.map(p => p[1]).sort((a, b) => a - b);
+          const mid = Math.floor(xs.length / 2);
+          const cx = xs[mid];
+          const cz = zs[mid];
           const ds = q.pts.map(([x, z]) => Math.hypot(x - cx, z - cz)).sort((a, b) => a - b);
-          const p80 = ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.8))];
-          return { cx, cz, thick: Math.max(28, Math.min(72, Math.round(p80 * 1.9))), count: q.pts.length };
+          const p65 = ds[Math.min(ds.length - 1, Math.floor(ds.length * 0.65))];
+          return { cx, cz, thick: Math.max(28, Math.min(48, Math.round(p65 * 1.55))), count: q.pts.length };
         });
       };
 
-      // Sample lower legs (6%–16% height, below stretchers) and upper legs (62%–82% of seatBottomY)
-      const qLow = quadStats(seatBottomY * 0.05, seatBottomY * 0.16);
-      const qHigh = quadStats(seatBottomY * 0.62, seatBottomY * 0.82);
+      // Sample clean mid-lower (6%–18%) and mid-upper (56%–74%) bands, avoiding floor bevels and seat apron flare
+      const qLow = quadStats(seatBottomY * 0.06, seatBottomY * 0.18);
+      const qHigh = quadStats(seatBottomY * 0.56, seatBottomY * 0.74);
       const validLegs = [0, 1, 2, 3].filter(i => qLow[i] && qHigh[i]);
       const legLines = [null, null, null, null];
 
       if (validLegs.length >= 3) {
-        const yLowMid = seatBottomY * 0.105;
-        const yHighMid = seatBottomY * 0.72;
+        const yLowMid = seatBottomY * 0.12;
+        const yHighMid = seatBottomY * 0.65;
         const dySample = Math.max(50, yHighMid - yLowMid);
 
         // Extrapolate each leg smoothly from y=0 to y=seatBottomY
@@ -5859,10 +5857,17 @@
 
         // Symmetrize 4-corner leg stance when all 4 quadrants are detected (crisp CAD symmetry)
         if (rawLegs.length === 4) {
-          const avgBx = rawLegs.reduce((a, b) => a + Math.abs(b.bx), 0) / 4;
-          const avgBz = rawLegs.reduce((a, b) => a + Math.abs(b.bz), 0) / 4;
-          const avgTx = rawLegs.reduce((a, b) => a + Math.abs(b.tx), 0) / 4;
-          const avgTz = rawLegs.reduce((a, b) => a + Math.abs(b.tz), 0) / 4;
+          let avgBx = rawLegs.reduce((a, b) => a + Math.abs(b.bx), 0) / 4;
+          let avgBz = rawLegs.reduce((a, b) => a + Math.abs(b.bz), 0) / 4;
+          let avgTx = rawLegs.reduce((a, b) => a + Math.abs(b.tx), 0) / 4;
+          let avgTz = rawLegs.reduce((a, b) => a + Math.abs(b.tz), 0) / 4;
+          // Guard against AI wobble making legs lean inward (knock-kneed) instead of straight/splayed out
+          if (avgTx > avgBx) { const m = (avgTx + avgBx) / 2; avgTx = m; avgBx = m; }
+          if (avgTz > avgBz) { const m = (avgTz + avgBz) / 2; avgTz = m; avgBz = m; }
+          // Clamp extreme AI splay tilt to realistic furniture angles (max ~10 deg / 0.175 * H)
+          const maxSplay = seatBottomY * 0.16;
+          if (avgBx - avgTx > maxSplay) avgTx = avgBx - maxSplay;
+          if (avgBz - avgTz > maxSplay) avgTz = avgBz - maxSplay;
           rawLegs.forEach((lg) => {
             const sx = (lg.qi % 2 === 0) ? -1 : 1;
             const sz = (lg.qi < 2) ? -1 : 1;
@@ -5873,7 +5878,7 @@
           });
         }
         const avgLen = Math.round(rawLegs.reduce((a, b) => a + b.len, 0) / rawLegs.length);
-        const avgThick = Math.max(30, Math.min(64, Math.round(rawLegs.reduce((a, b) => a + b.thick, 0) / rawLegs.length)));
+        const avgThick = Math.max(28, Math.min(48, Math.round(rawLegs.reduce((a, b) => a + b.thick, 0) / rawLegs.length)));
         const isSplayed = rawLegs.some(l => Math.hypot(l.tx - l.bx, l.tz - l.bz) > 16);
 
         rawLegs.forEach((lg) => {
@@ -5938,7 +5943,7 @@
           for (let bi = 0; bi < 28; bi++) {
             if (bins[bi] > bestCnt) { bestCnt = bins[bi]; bestBi = bi; }
           }
-          if (bestCnt < 8) return null;
+          if (bestCnt < Math.max(16, Math.round(norm.length * 0.002))) return null;
           const railY = yStart + ((bestBi + 0.5) / 28) * (yEnd - yStart);
           // Collect all points near railY to estimate thickness/height
           const nearPts = [];
@@ -6009,18 +6014,15 @@
             r.exactB = legAtY(r.b, sharedY);
             const cp = cadParts.find(p => p.name === (axisAlongX ? 'Stretcher Rail' : 'Side Stretcher') && Math.sign(p.cx) === Math.sign((r.exactA[0] + r.exactB[0]) / 2) && Math.sign(p.cz) === Math.sign((r.exactA[1] + r.exactB[1]) / 2));
             if (cp) {
-              // Add leg thickness + proud shoulder so lateral stretchers wrap outer leg faces like the real stool
-              const span = Math.max(80, Math.round(Math.hypot(r.exactB[0] - r.exactA[0], r.exactB[1] - r.exactA[1]) + avgThick * 1.15));
-              const outSignX = Math.sign((r.exactA[0] + r.exactB[0]) / 2) || 1;
-              const outSignZ = Math.sign((r.exactA[1] + r.exactB[1]) / 2) || 1;
-              const offOut = Math.round(avgThick * 0.42);
+              // Center rails cleanly between leg centers (renderer adds proud offset only when Half-Lap DT is selected)
+              const span = Math.max(80, Math.round(Math.hypot(r.exactB[0] - r.exactA[0], r.exactB[1] - r.exactA[1])));
               cp.cy = sharedY;
               cp.T = sharedH;
               cp.L = axisAlongX ? span : sharedT;
               cp.W = axisAlongX ? sharedT : span;
               cp.cutL = span; cp.cutW = sharedH; cp.cutT = sharedT;
-              cp.cx = Math.round((r.exactA[0] + r.exactB[0]) / 2 + (axisAlongX ? 0 : outSignX * offOut));
-              cp.cz = Math.round((r.exactA[1] + r.exactB[1]) / 2 + (axisAlongX ? outSignZ * offOut : 0));
+              cp.cx = Math.round((r.exactA[0] + r.exactB[0]) / 2);
+              cp.cz = Math.round((r.exactA[1] + r.exactB[1]) / 2);
               cp.jointZone = 'bottom';
             }
           });
@@ -6038,7 +6040,7 @@
           if (hHit) {
             const snapY = Math.abs(hHit.railY - sharedY) < 70 ? sharedY : hHit.railY;
             // Through-tenon protrusion past outer faces of both lateral stretchers
-            const span = Math.max(80, Math.round(Math.hypot(pR[0] - pL[0], pR[1] - pL[1]) + avgThick * 0.85 + sharedT * 2 + 44));
+            const span = Math.max(80, Math.round(Math.hypot(pR[0] - pL[0], pR[1] - pL[1])));
             cadParts.push({
               id: 'CAD-' + (pCount++),
               name: 'Center H-Stretcher',
@@ -6068,7 +6070,7 @@
             const hHit = findRailY(pBk, pFr, 'Center H-Stretcher', false);
             if (hHit) {
               const snapY = Math.abs(hHit.railY - sharedY) < 70 ? sharedY : hHit.railY;
-              const span = Math.max(80, Math.round(Math.hypot(pFr[0] - pBk[0], pFr[1] - pBk[1]) + avgThick * 0.85 + sharedT * 2 + 44));
+              const span = Math.max(80, Math.round(Math.hypot(pFr[0] - pBk[0], pFr[1] - pBk[1])));
               cadParts.push({
                 id: 'CAD-' + (pCount++),
                 name: 'Center H-Stretcher',
