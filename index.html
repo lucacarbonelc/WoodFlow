@@ -2513,14 +2513,14 @@
         addBox(bayW + 0.004, bodyH - 2 * T - 0.006, Math.max(0.014, T - 0.002), (bayW / 2 + T / 2), bodyBaseY + bodyH / 2, D / 2 - T * 1.8 + exp * 0.7, 'primary');
         // Back panel
         addBox(W - 0.01, bodyH - 0.01, 0.006, 0, bodyBaseY + bodyH / 2, -D / 2 + 0.006 - exp * 1.1, 'accent');
-        // Legs & stretchers
+        // Legs & stretchers (each piece separates cleanly when exploded!)
         const lx = W / 2 - 0.09;
         const lz = D / 2 - 0.06;
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
-          addBox(legS, legH, legS, px, legH / 2 - exp * 0.5, pz, 'accent');
+          addBox(legS, legH, legS, px + Math.sign(px) * exp * 0.8, legH / 2 - exp * 0.7, pz + Math.sign(pz) * exp * 0.7, 'accent');
         });
-        addBox(W - 0.18, 0.056, 0.022, 0, legH * 0.55 - exp * 0.5, -lz, 'accent');
-        addBox(W - 0.18, 0.056, 0.022, 0, legH * 0.55 - exp * 0.5, lz, 'accent');
+        addBox(W - 0.18, 0.056, 0.022, 0, legH * 0.55 - exp * 1.15, -lz - exp * 1.25, 'accent');
+        addBox(W - 0.18, 0.056, 0.022, 0, legH * 0.55 - exp * 1.15, lz + exp * 1.25, 'accent');
       } else if (state.presetId === 'diningTable') {
         const legS = Math.max(0.06, T * 2.2);
         const ov = 0.11;
@@ -2578,20 +2578,21 @@
             let exDirY = (oy - midY) * 0.65;
             let exDirZ = oz * 0.85;
             if (isSeatPart) {
-              exDirX = 0; exDirY = 0.26; exDirZ = 0;
+              exDirX = 0; exDirY = 1.25; exDirZ = 0;
             } else if (isLegPart) {
-              exDirX = (Math.sign(ox) || 1) * 0.22;
-              exDirY = -0.04;
-              exDirZ = (Math.sign(oz) || 1) * 0.22;
+              // Flare all 4 legs widely outward (exp=0.14 -> ~15cm separation!)
+              exDirX = (Math.sign(ox) || 1) * 1.05;
+              exDirY = -0.2;
+              exDirZ = (Math.sign(oz) || 1) * 1.05;
             } else if (isRailPart) {
-              // Drop stretchers down AND pull slightly inward so ALL 4 completely detach from the legs
+              // Separate every stretcher sharply down & outward on its own normal
               const alongZ = pW > pL;
-              exDirX = alongZ ? -(Math.sign(ox) || 1) * 0.05 : 0;
-              exDirY = -0.14;
-              exDirZ = alongZ ? 0 : -(Math.sign(oz) || 1) * 0.05;
+              exDirX = alongZ ? (Math.sign(ox) || 1) * 0.35 : 0;
+              exDirY = -0.85;
+              exDirZ = alongZ ? 0 : (Math.sign(oz) || 1) * 0.35;
             } else if (isCenterPart) {
               exDirX = 0;
-              exDirY = -0.22;
+              exDirY = -1.45;
               exDirZ = 0;
             }
 
@@ -2728,7 +2729,7 @@
             // Top leg-to-seat joints: attached cleanly right at the exploded top of each leg
             // plus flush dark end-grain through-tenon caps on the top surface of the seat!
             if (seat) {
-              const seatTopY = ((seat.cy || 0) + (seat.T || 40) * 0.5) * mm + 0.26 * exp;
+              const seatTopY = ((seat.cy || 0) + (seat.T || 40) * 0.5) * mm + 1.25 * exp;
               const seatBotY = ((seat.cy || 0) - (seat.T || 40) * 0.5) * mm;
               const endGrainMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.78, metalness: 0.04 });
               legs.forEach(lg => {
@@ -2738,9 +2739,9 @@
                 const legH = (lg.cutL || lg.T || 500) * mm;
                 const tx = (lg.topX !== undefined) ? lg.topX * mm : (lx - Math.sin(lg.rz || 0) * (legH * 0.5));
                 const tz = (lg.topZ !== undefined) ? lg.topZ * mm : (lz + Math.sin(lg.rx || 0) * (legH * 0.5));
-                const exX = (Math.sign(lx) || 1) * 0.22 * exp;
-                const exZ = (Math.sign(lz) || 1) * 0.22 * exp;
-                const legTopY = seatBotY - 0.04 * exp + 0.014;
+                const exX = (Math.sign(lx) || 1) * 1.05 * exp;
+                const exZ = (Math.sign(lz) || 1) * 1.05 * exp;
+                const legTopY = seatBotY - 0.2 * exp + 0.014;
                 // Draw carved through-tenon dead-center on the leg top face, matching leg splay angle
                 drawCadJoint(jTop, tx + exX, legTopY, tz + exZ, 'y', lg.rx || 0, lg.rz || 0);
                 if (jTop === 'mortise') {
@@ -2762,9 +2763,9 @@
                 const railLen = Math.max(sr.L, sr.W) * mm;
                 const railT = Math.min(sr.L, sr.W) * mm;
                 const railH = (sr.T || 34) * mm;
-                const railExpX = sx + (alongZ ? -(Math.sign(sx) || 1) * 0.05 * exp : 0);
-                const railExpY = sy - 0.14 * exp;
-                const railExpZ = sz + (alongZ ? 0 : -(Math.sign(sz) || 1) * 0.05 * exp);
+                const railExpX = sx + (alongZ ? (Math.sign(sx) || 1) * 0.35 * exp : 0);
+                const railExpY = sy - 0.85 * exp;
+                const railExpZ = sz + (alongZ ? 0 : (Math.sign(sz) || 1) * 0.35 * exp);
                 [-1, 1].forEach(endSign => {
                   if (jBot === 'mortise') {
                     // True carved tenon tongue emerging straight from the center of the rail end!
@@ -2789,7 +2790,7 @@
             // Center H-stretcher joints: ONLY when a center rail actually exists, right at its ends!
             if (centerRail) {
               const cyM = (centerRail.cy || 0) * mm;
-              const jy = cyM - 0.22 * exp;
+              const jy = cyM - 1.45 * exp;
               const alongX = centerRail.L >= centerRail.W;
               const cHalf = Math.max(centerRail.L, centerRail.W) * mm * 0.5;
               [-1, 1].forEach(s => {
