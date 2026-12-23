@@ -3083,6 +3083,47 @@
                     );
                     tMesh.castShadow = true;
                     modelGroup.add(tMesh);
+
+                    // Draw matching dark recessed mortise pocket in the exact position on the facing leg!
+                    if (legs.length > 0) {
+                      const endX = sx + (alongZ ? 0 : endSign * (railLen * 0.5));
+                      const endZ = sz + (alongZ ? endSign * (railLen * 0.5) : 0);
+                      let bestLeg = legs[0], bestD = Infinity;
+                      legs.forEach(lg => {
+                        const d = Math.hypot((lg.cx || 0) * mm - endX, (lg.cz || 0) * mm - endZ);
+                        if (d < bestD) { bestD = d; bestLeg = lg; }
+                      });
+                      const lOx = (bestLeg.cx || 0) * mm;
+                      const lOy = (bestLeg.cy || 0) * mm;
+                      const lOz = (bestLeg.cz || 0) * mm;
+                      const lEx = lOx + (Math.sign(lOx) || 1) * 1.05 * exp;
+                      const lEy = lOy - 0.2 * exp;
+                      const lEz = lOz + (Math.sign(lOz) || 1) * 1.05 * exp;
+                      const mY = sy - 0.2 * exp;
+                      const dyLeg = mY - lEy;
+                      const lRx = bestLeg.rx || 0;
+                      const lRz = bestLeg.rz || 0;
+                      const cxAtY = lEx - Math.sin(lRz) * dyLeg;
+                      const czAtY = lEz + Math.sin(lRx) * dyLeg;
+                      const legHalf = ((bestLeg.L || 36) * mm) * 0.5;
+                      const mortMat = new THREE.MeshStandardMaterial({ color: 0x160f0a, roughness: 0.96, metalness: 0.0 });
+                      const mortRimMat = new THREE.LineBasicMaterial({ color: 0x3b2618, transparent: true, opacity: 0.9 });
+                      const mW = alongZ ? railT * 0.58 : 0.004;
+                      const mH = railH * 0.65;
+                      const mD = alongZ ? 0.004 : railT * 0.58;
+                      const mGeo = new THREE.BoxGeometry(mW, mH, mD);
+                      const mMesh = new THREE.Mesh(mGeo, mortMat);
+                      mMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mGeo), mortRimMat));
+                      mMesh.rotation.order = 'YXZ';
+                      mMesh.rotation.set(lRx, 0, lRz);
+                      // Shift inward onto the leg face that receives this rail end (-endSign)
+                      mMesh.position.set(
+                        cxAtY + (alongZ ? 0 : -endSign * (legHalf + 0.0012)),
+                        mY,
+                        czAtY + (alongZ ? -endSign * (legHalf + 0.0012) : 0)
+                      );
+                      modelGroup.add(mMesh);
+                    }
                   } else {
                     const jx = railExpX + (alongZ ? 0 : endSign * (railLen * 0.5 + 0.012));
                     const jz = railExpZ + (alongZ ? endSign * (railLen * 0.5 + 0.012) : 0);
@@ -3097,10 +3138,33 @@
               const jy = cyM - 1.45 * exp;
               const alongX = centerRail.L >= centerRail.W;
               const cHalf = Math.max(centerRail.L, centerRail.W) * mm * 0.5;
+              const cT = Math.min(centerRail.L, centerRail.W) * mm;
+              const cH = (centerRail.T || 34) * mm;
               [-1, 1].forEach(s => {
                 const jx = alongX ? s * cHalf * 0.92 : 0;
                 const jz = alongX ? 0 : s * cHalf * 0.92;
                 drawCadJoint(jShf, jx, jy, jz, alongX ? 'x' : 'z');
+                if (jShf === 'mortise' && sideRails.length > 0) {
+                  let bestSr = sideRails[0], bestD = Infinity;
+                  sideRails.forEach(sr => {
+                    const d = Math.hypot((sr.cx || 0) * mm - (alongX ? s * cHalf : 0), (sr.cz || 0) * mm - (alongX ? 0 : s * cHalf));
+                    if (d < bestD) { bestD = d; bestSr = sr; }
+                  });
+                  const sAlongZ = bestSr.W > bestSr.L;
+                  const sOx = (bestSr.cx || 0) * mm, sOy = (bestSr.cy || 0) * mm, sOz = (bestSr.cz || 0) * mm;
+                  const sEx = sOx + (sAlongZ ? (Math.sign(sOx) || 1) * 0.35 * exp : 0);
+                  const sEy = sOy - 0.85 * exp;
+                  const sEz = sOz + (sAlongZ ? 0 : (Math.sign(sOz) || 1) * 0.35 * exp);
+                  const srHalf = (Math.min(bestSr.L, bestSr.W) * mm) * 0.5;
+                  const mGeo = new THREE.BoxGeometry(alongX ? 0.004 : cT * 0.58, cH * 0.65, alongX ? cT * 0.58 : 0.004);
+                  const mMesh = new THREE.Mesh(mGeo, new THREE.MeshStandardMaterial({ color: 0x160f0a, roughness: 0.96, metalness: 0.0 }));
+                  mMesh.position.set(
+                    sEx + (alongX ? -s * (srHalf + 0.0012) : 0),
+                    sEy,
+                    sEz + (alongX ? 0 : -s * (srHalf + 0.0012))
+                  );
+                  modelGroup.add(mMesh);
+                }
               });
             }
           }
