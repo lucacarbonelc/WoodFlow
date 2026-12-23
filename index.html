@@ -223,6 +223,9 @@
         <button data-tab="costs" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="calculator" class="h-3.5 w-3.5"></i> Costs
         </button>
+        <button data-tab="shop" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
+        </button>
         <button data-tab="transform" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
         </button>
@@ -252,19 +255,6 @@
       </div>
     </div>
 
-    <!-- Mobile Full-Width Segmented Mode Bar (VaultFlow-style iPhone control) -->
-    <div id="mobileModeBar" class="lg:hidden px-4 pb-2.5 pt-0.5">
-      <div class="flex items-center gap-2">
-        <div class="grid flex-1 grid-cols-2 rounded-2xl border border-white/10 bg-surface/90 p-1" role="group" aria-label="Cut Mode Mobile">
-          <button type="button" id="mobileModeExactBtn" class="rounded-xl py-2 text-xs font-semibold transition bg-crimson text-white shadow-sm">Exact Design</button>
-          <button type="button" id="mobileModeStandardBtn" class="rounded-xl py-2 text-xs font-semibold transition text-neutral-400">Standard Stock</button>
-        </div>
-        <button type="button" id="mobileQuickScanBtn" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-surface/90 text-neutral-200 active:scale-95 transition" aria-label="Scan or Transform">
-          <i data-lucide="camera" class="h-4 w-4"></i>
-        </button>
-      </div>
-    </div>
-
     <!-- Mobile Nav Drawer -->
     <div id="mobileNav" class="hidden lg:hidden border-t border-borderline bg-surface px-4 py-2.5">
       <div class="grid grid-cols-3 gap-2">
@@ -279,6 +269,9 @@
         </button>
         <button data-tab="costs" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="calculator" class="h-3.5 w-3.5"></i> Costs
+        </button>
+        <button data-tab="shop" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
         </button>
         <button data-tab="transform" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
@@ -1345,7 +1338,265 @@
         </div>
       </div>
     </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 7: SHOP (Brussels Cabinetmaking Tracker) -->
+    <!-- ========================================== -->
+    <section id="tab-shop" class="tab-view hidden space-y-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="hammer" class="h-5 w-5 text-crimson"></i>
+            <h2 class="text-xl font-bold tracking-tight text-white">Cabinetmaking Workshop</h2>
+          </div>
+          <p class="mt-0.5 text-xs text-neutral-400">Bijberoep commissions, materials/waste, reclaimable 21% Belgian VAT &amp; time tracking — saved locally on your device.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="shopAddCommBtn" class="inline-flex items-center gap-1.5 rounded-full bg-crimson px-3.5 py-2 text-xs font-semibold text-white shadow-sm active:scale-95 transition">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i> Commission
+          </button>
+          <button type="button" id="shopAddMatBtn" class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-surface px-3.5 py-2 text-xs font-semibold text-white active:scale-95 transition">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i> Material
+          </button>
+          <button type="button" id="shopAddTimeBtn" class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-surface px-3.5 py-2 text-xs font-semibold text-white active:scale-95 transition">
+            <i data-lucide="clock" class="h-3.5 w-3.5"></i> Log Time
+          </button>
+          <button type="button" id="shopExportCsvBtn" class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-elevated px-3 py-2 text-xs font-medium text-neutral-300 hover:text-white transition">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i> CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Shop Sub-Tabs (Scrollable Pills) -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" role="tablist" aria-label="Workshop Views">
+        <button type="button" data-shop-tab="summary" class="shop-sub-btn shrink-0 inline-flex items-center gap-1.5 rounded-full bg-crimson px-4 py-2 text-xs font-semibold text-white transition">
+          <i data-lucide="layout-dashboard" class="h-3.5 w-3.5"></i> Summary
+        </button>
+        <button type="button" data-shop-tab="commissions" class="shop-sub-btn shrink-0 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface px-4 py-2 text-xs font-medium text-neutral-300 transition">
+          <i data-lucide="list-checks" class="h-3.5 w-3.5"></i> Commissions
+        </button>
+        <button type="button" data-shop-tab="materials" class="shop-sub-btn shrink-0 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface px-4 py-2 text-xs font-medium text-neutral-300 transition">
+          <i data-lucide="package" class="h-3.5 w-3.5"></i> Materials &amp; Waste
+        </button>
+        <button type="button" data-shop-tab="timelog" class="shop-sub-btn shrink-0 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface px-4 py-2 text-xs font-medium text-neutral-300 transition">
+          <i data-lucide="timer" class="h-3.5 w-3.5"></i> Time Log
+        </button>
+      </div>
+
+      <!-- SUB-VIEW 1: SUMMARY DASHBOARD -->
+      <div id="shopViewSummary" class="shop-view space-y-4">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="rounded-2xl border border-white/10 bg-surface/95 p-4">
+            <div class="text-[11px] font-medium text-neutral-400">Revenue (excl. VAT)</div>
+            <div id="shopKpiRev" class="mt-1.5 font-mono text-xl font-bold tabular-nums text-white sm:text-2xl">0,00 €</div>
+            <div id="shopKpiDeposits" class="mt-1 text-[11px] text-neutral-500">Deposits: 0,00 €</div>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-surface/95 p-4">
+            <div class="text-[11px] font-medium text-neutral-400">Gross Margin</div>
+            <div id="shopKpiMargin" class="mt-1.5 font-mono text-xl font-bold tabular-nums text-emerald-400 sm:text-2xl">0,00 €</div>
+            <div id="shopKpiDirect" class="mt-1 text-[11px] text-neutral-500">Direct costs: 0,00 €</div>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-surface/95 p-4">
+            <div class="text-[11px] font-medium text-neutral-400">Avg Hourly (Pre / Net)</div>
+            <div class="mt-1.5 flex flex-wrap items-baseline gap-1 font-mono tabular-nums">
+              <span id="shopKpiPreHr" class="text-lg font-bold text-white sm:text-xl">0.00 €</span>
+              <span id="shopKpiNetHr" class="text-xs text-neutral-400">/ 0.00 €</span>
+            </div>
+            <div id="shopKpiHours" class="mt-1 text-[11px] text-neutral-500">0.0 h logged</div>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-surface/95 p-4">
+            <div class="text-[11px] font-medium text-neutral-400">Waste / Offcuts</div>
+            <div id="shopKpiWaste" class="mt-1.5 font-mono text-xl font-bold tabular-nums text-amber-400 sm:text-2xl">0,00 €</div>
+            <div id="shopKpiVatReclaim" class="mt-1 text-[11px] text-neutral-500">VAT reclaim: 0,00 €</div>
+          </div>
+        </div>
+
+        <!-- Tax & Workshop Assumptions -->
+        <div class="rounded-2xl border border-white/10 bg-surface/95 p-4 sm:p-5">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="sliders-horizontal" class="mt-0.5 h-4 w-4 text-crimson shrink-0"></i>
+            <div>
+              <h3 class="text-sm font-bold text-white">Tax &amp; Workshop Assumptions (Brussels / Saint-Gilles)</h3>
+              <p class="text-[11px] text-neutral-400">Changes update all net hourly rates and reclaimable VAT live.</p>
+            </div>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <label class="block">
+              <span class="text-[11px] font-medium text-neutral-400">VAT Rate (%)</span>
+              <input id="shopVatPct" type="number" step="0.1" min="0" max="30" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-medium text-neutral-400">Bijberoep Social (%)</span>
+              <input id="shopSocialPct" type="number" step="0.1" min="0" max="50" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-medium text-neutral-400">Marginal Tax (%)</span>
+              <input id="shopTaxPct" type="number" step="0.5" min="0" max="65" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+            </label>
+            <label class="block">
+              <span class="text-[11px] font-medium text-neutral-400">Saint-Gilles Surcharge (%)</span>
+              <input id="shopMuniPct" type="number" step="0.1" min="0" max="15" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 2 Live Bar Charts -->
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-surface/95 p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Quoted vs. Actual Hours</h3>
+              <div class="flex items-center gap-3 text-[10px] text-neutral-400">
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-white/30"></span>Quoted</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-crimson"></span>Actual</span>
+              </div>
+            </div>
+            <div id="shopChartHours" class="space-y-3"></div>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-surface/95 p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-300">Pre-Tax vs. Est. Net Hourly (€/h)</h3>
+              <div class="flex items-center gap-3 text-[10px] text-neutral-400">
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-white"></span>Pre-Tax</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-emerald-400"></span>Est. Net</span>
+              </div>
+            </div>
+            <div id="shopChartHourly" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW 2: COMMISSIONS TRACKER -->
+      <div id="shopViewCommissions" class="shop-view hidden space-y-3">
+        <div id="shopCommList" class="space-y-3"></div>
+      </div>
+
+      <!-- SUB-VIEW 3: MATERIALS & WASTE LOG -->
+      <div id="shopViewMaterials" class="shop-view hidden space-y-3">
+        <div id="shopMatSummary" class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-xl border border-white/10 bg-surface p-3">
+            <div class="text-[10px] text-neutral-400">Total (excl. VAT)</div>
+            <div id="shopMatTotal" class="mt-0.5 font-mono text-sm font-bold text-white">0,00 €</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-surface p-3">
+            <div class="text-[10px] text-neutral-400">Offcut Waste</div>
+            <div id="shopMatWaste" class="mt-0.5 font-mono text-sm font-bold text-amber-400">0,00 €</div>
+          </div>
+          <div class="rounded-xl border border-white/10 bg-surface p-3">
+            <div class="text-[10px] text-neutral-400">Reclaim 21% VAT</div>
+            <div id="shopMatVat" class="mt-0.5 font-mono text-sm font-bold text-emerald-400">0,00 €</div>
+          </div>
+        </div>
+        <div id="shopMatList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- SUB-VIEW 4: TIME LOG -->
+      <div id="shopViewTimelog" class="shop-view hidden space-y-2.5">
+        <div id="shopTimeList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- INLINE MODAL: ADD COMMISSION -->
+      <div id="shopCommModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-5 space-y-3 max-h-[88vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">New Commission</h3>
+            <button type="button" data-close-modal="shopCommModal" class="text-neutral-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Project Title</span><input id="scTitle" type="text" placeholder="e.g. Oak Hallway Bench" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Client</span><input id="scClient" type="text" placeholder="Client name" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Status</span>
+              <select id="scStatus" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson">
+                <option>Quote</option><option>Approved</option><option>In Build</option><option>Delivered</option><option>Paid</option>
+              </select>
+            </label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Price excl. VAT (€)</span><input id="scPrice" type="number" step="10" value="1800" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Deposit Paid (€)</span><input id="scDeposit" type="number" step="10" value="0" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Materials (€)</span><input id="scMaterials" type="number" step="1" value="420" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Hardware (€)</span><input id="scHardware" type="number" step="1" value="85" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Waste / Offcuts (€)</span><input id="scWaste" type="number" step="1" value="40" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Outsourced CNC/Finish (€)</span><input id="scOutsource" type="number" step="1" value="0" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Quoted Hours</span><input id="scQuotedH" type="number" step="0.5" value="14" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+          </div>
+          <button type="button" id="scSaveBtn" class="w-full rounded-xl bg-crimson py-2.5 text-xs font-bold text-white active:scale-[0.99] transition">Save Commission</button>
+        </div>
+      </div>
+
+      <!-- INLINE MODAL: ADD MATERIAL -->
+      <div id="shopMatModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Log Material / Offcut</h3>
+            <button type="button" data-close-modal="shopMatModal" class="text-neutral-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Item / SKU</span><input id="smItem" type="text" placeholder="e.g. Birch Ply 18mm 2500×1250" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Project ID</span><select id="smProj" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson"></select></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Supplier</span><input id="smSupplier" type="text" placeholder="e.g. Cras / Van Marcke" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Cost excl. VAT (€)</span><input id="smCost" type="number" step="0.5" value="120" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Waste / Offcut (%)</span><input id="smWastePct" type="number" step="1" min="0" max="100" value="12" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+          </div>
+          <button type="button" id="smSaveBtn" class="w-full rounded-xl bg-crimson py-2.5 text-xs font-bold text-white active:scale-[0.99] transition">Save Material Entry</button>
+        </div>
+      </div>
+
+      <!-- INLINE MODAL: LOG TIME -->
+      <div id="shopTimeModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Log Workshop Hours</h3>
+            <button type="button" data-close-modal="shopTimeModal" class="text-neutral-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="block"><span class="text-[11px] text-neutral-400">Project ID</span><select id="stProj" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson"></select></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Date</span><input id="stDate" type="date" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Stage</span>
+              <select id="stStage" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson">
+                <option>Quoting / CAD</option><option>Milling / Prep</option><option>Joinery</option><option>Assembly</option><option>Finishing</option><option>Delivery / Admin</option>
+              </select>
+            </label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Hours</span><input id="stHours" type="number" step="0.25" min="0.25" value="2" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Notes / Bottleneck</span><input id="stNotes" type="text" placeholder="e.g. Dovetail fitting took extra sanding" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+          </div>
+          <button type="button" id="stSaveBtn" class="w-full rounded-xl bg-crimson py-2.5 text-xs font-bold text-white active:scale-[0.99] transition">Save Time Log</button>
+        </div>
+      </div>
+    </section>
+
   </main>
+
+  <!-- NATIVE iOS BOTTOM TAB BAR (Placed BEFORE scripts so Lucide & click handlers bind properly!) -->
+  <nav id="mobileBottomNav" class="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-white/10 px-1.5 pt-1.5" aria-label="Mobile Bottom Navigation">
+    <div class="mx-auto grid max-w-lg grid-cols-7 gap-0.5">
+      <button type="button" data-tab="studio" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="box" class="h-[18px] w-[18px]"></i>
+        <span>Studio</span>
+      </button>
+      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="list" class="h-[18px] w-[18px]"></i>
+        <span>Cuts</span>
+      </button>
+      <button type="button" data-tab="materials" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
+        <span>Materials</span>
+      </button>
+      <button type="button" data-tab="costs" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="calculator" class="h-[18px] w-[18px]"></i>
+        <span>Costs</span>
+      </button>
+      <button type="button" data-tab="shop" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="hammer" class="h-[18px] w-[18px]"></i>
+        <span>Shop</span>
+      </button>
+      <button type="button" data-tab="transform" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="sparkles" class="h-[18px] w-[18px]"></i>
+        <span>Scan</span>
+      </button>
+      <button type="button" data-tab="bridge" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="arrow-left-right" class="h-[18px] w-[18px]"></i>
+        <span>Bridge</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- ADD CUSTOM PART MODAL -->
   <div id="addPartModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
@@ -4119,12 +4370,6 @@
       const isExact = state.mode === 'exact';
       document.getElementById('modeExactBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${isExact ? 'bg-crimson text-white' : 'text-neutral-400 hover:text-white'}`;
       document.getElementById('modeStandardBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${!isExact ? 'bg-crimson text-white' : 'text-neutral-400 hover:text-white'}`;
-      const mmExact = document.getElementById('mobileModeExactBtn');
-      const mmStd = document.getElementById('mobileModeStandardBtn');
-      if (mmExact && mmStd) {
-        mmExact.className = `rounded-xl py-2 text-xs font-semibold transition ${isExact ? 'bg-crimson text-white shadow-sm' : 'text-neutral-400'}`;
-        mmStd.className = `rounded-xl py-2 text-xs font-semibold transition ${!isExact ? 'bg-crimson text-white shadow-sm' : 'text-neutral-400'}`;
-      }
 
       document.getElementById('cardExactBtn').className = `rounded-xl border p-3 text-left transition ${isExact ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian hover:border-white/30'}`;
       document.getElementById('cardStandardBtn').className = `rounded-xl border p-3 text-left transition ${!isExact ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian hover:border-white/30'}`;
@@ -4273,13 +4518,14 @@
         btn.classList.toggle('nav-btn-bottom-active', btn.dataset.tab === tabId);
       });
       document.getElementById('mobileNav').classList.add('hidden');
-      document.getElementById('kpiBar').classList.toggle('hidden', tabId === 'materials' || tabId === 'transform' || tabId === 'bridge');
+      document.getElementById('kpiBar').classList.toggle('hidden', tabId === 'materials' || tabId === 'transform' || tabId === 'bridge' || tabId === 'shop');
 
       if (tabId === 'studio') { setTimeout(resizeThree, 40); }
       if (tabId === 'cutlist') { setTimeout(() => renderNestingCanvas(computeNesting(generateParts(), state.nestingView)), 40); }
       if (tabId === 'materials') { if (typeof renderAllSpecPanels === 'function') renderAllSpecPanels(); }
       if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
       if (tabId === 'bridge') renderBridge(generateParts());
+      if (tabId === 'shop') { if (typeof renderShop === 'function') renderShop(); }
     }
 
     document.querySelectorAll('.nav-btn, .nav-btn-mobile, .nav-btn-bottom').forEach(b => {
@@ -4288,21 +4534,16 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
-    const mqScan = document.getElementById('mobileQuickScanBtn');
-    if (mqScan) mqScan.addEventListener('click', () => switchTab('transform'));
-    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-      document.getElementById('mobileNav').classList.toggle('hidden');
-    });
 
     // Unit & Mode toggles
     document.getElementById('unitImperialBtn').addEventListener('click', () => { state.unit = 'imperial'; renderAll(); });
     document.getElementById('unitMetricBtn').addEventListener('click', () => { state.unit = 'metric'; renderAll(); });
     document.getElementById('fractionCheck').addEventListener('change', (e) => { state.fractions = e.target.checked; renderAll(); });
 
-    ['modeExactBtn', 'cardExactBtn', 'mobileModeExactBtn'].forEach(id => {
+    ['modeExactBtn', 'cardExactBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => { state.mode = 'exact'; renderAll(); });
     });
-    ['modeStandardBtn', 'cardStandardBtn', 'mobileModeStandardBtn'].forEach(id => {
+    ['modeStandardBtn', 'cardStandardBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => { state.mode = 'standard'; renderAll(); });
     });
 
@@ -6271,36 +6512,302 @@
     }
 
     if (window.lucide) lucide.createIcons();
-  </script>
+  
+    // =========================================================================
+    // SHOP / BRUSSELS CABINETMAKING WORKSHOP TRACKER (woodflow_shop_v1)
+    // =========================================================================
+    const SHOP_KEY = 'woodflow_shop_v1';
+    const DEFAULT_SHOP = {
+      assumptions: { vatPct: 21, socialPct: 20.5, taxPct: 50.0, muniPct: 6.3 },
+      commissions: [
+        { id: 'P-001', title: 'White Oak Entry Credenza', client: 'M. Peeters', status: 'Paid', price: 2400, deposit: 1200, materials: 620, hardware: 145, waste: 52, outsource: 0, quotedHours: 12 },
+        { id: 'P-002', title: 'Birch Ply Studio Shelving', client: 'Atelier Nord', status: 'In Build', price: 1550, deposit: 775, materials: 410, hardware: 68, waste: 38, outsource: 120, quotedHours: 8.5 },
+        { id: 'P-003', title: 'Ash Saddle Stool (Pair)', client: 'L. Janssens', status: 'Approved', price: 1150, deposit: 500, materials: 210, hardware: 0, waste: 22, outsource: 50, quotedHours: 6 }
+      ],
+      materials: [
+        { id: 'M-1', projId: 'P-001', item: 'Solid White Oak 26mm', supplier: 'Houthandel Cras', cost: 480, wastePct: 8 },
+        { id: 'M-2', projId: 'P-001', item: 'Blum Soft-Close Slides (4×)', supplier: 'Lecot', cost: 145, wastePct: 0 },
+        { id: 'M-3', projId: 'P-002', item: 'Baltic Birch Ply 18mm (4 sht)', supplier: 'Houthandel Cras', cost: 410, wastePct: 9.3 },
+        { id: 'M-4', projId: 'P-003', item: 'European Ash 40mm Plank', supplier: 'Woodstock Brussels', cost: 210, wastePct: 10.5 }
+      ],
+      timeLogs: [
+        { id: 'T-1', projId: 'P-001', date: '2026-12-08', stage: 'Quoting / CAD', hours: 1.5, notes: 'Shop drawings & cut list' },
+        { id: 'T-2', projId: 'P-001', date: '2026-12-10', stage: 'Milling / Prep', hours: 3.0, notes: 'Jointing & planing oak' },
+        { id: 'T-3', projId: 'P-001', date: '2026-12-12', stage: 'Joinery', hours: 4.0, notes: 'Casework & splines' },
+        { id: 'T-4', projId: 'P-001', date: '2026-12-14', stage: 'Finishing', hours: 2.5, notes: 'Rubio Monocoat Pure' },
+        { id: 'T-5', projId: 'P-002', date: '2026-12-16', stage: 'Milling / Prep', hours: 4.5, notes: 'Track saw breakdown' },
+        { id: 'T-6', projId: 'P-002', date: '2026-12-18', stage: 'Assembly', hours: 4.5, notes: 'Dry fit & pocket screws' },
+        { id: 'T-7', projId: 'P-003', date: '2026-12-20', stage: 'Joinery', hours: 4.5, notes: 'Splayed legs & half-lap DT' }
+      ]
+    };
 
-  <!-- NATIVE iOS BOTTOM TAB BAR (Mobile Only) -->
-  <nav id="mobileBottomNav" class="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-white/10 px-2 pt-1.5" aria-label="Mobile Bottom Navigation">
-    <div class="mx-auto grid max-w-md grid-cols-6 gap-1">
-      <button type="button" data-tab="studio" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
-        <i data-lucide="box" class="h-[18px] w-[18px]"></i>
-        <span>Studio</span>
-      </button>
-      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
-        <i data-lucide="list" class="h-[18px] w-[18px]"></i>
-        <span>Cuts</span>
-      </button>
-      <button type="button" data-tab="materials" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
-        <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
-        <span>Wood</span>
-      </button>
-      <button type="button" data-tab="costs" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
-        <i data-lucide="calculator" class="h-[18px] w-[18px]"></i>
-        <span>Costs</span>
-      </button>
-      <button type="button" data-tab="transform" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
-        <i data-lucide="sparkles" class="h-[18px] w-[18px]"></i>
-        <span>Scan</span>
-      </button>
-      <button type="button" data-tab="bridge" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
-        <i data-lucide="arrow-left-right" class="h-[18px] w-[18px]"></i>
-        <span>Bridge</span>
-      </button>
-    </div>
-  </nav>
+    let shopData;
+    try {
+      const saved = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null');
+      shopData = (saved && saved.commissions) ? saved : JSON.parse(JSON.stringify(DEFAULT_SHOP));
+    } catch { shopData = JSON.parse(JSON.stringify(DEFAULT_SHOP)); }
+    let shopSubTab = 'summary';
+
+    function saveShop() {
+      try { localStorage.setItem(SHOP_KEY, JSON.stringify(shopData)); } catch {}
+    }
+    function fmtEur(v) {
+      const n = Number(v || 0);
+      return n.toLocaleString('de-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+    function netFactor() {
+      const a = shopData.assumptions;
+      const social = (Number(a.socialPct) || 0) / 100;
+      const tax = (Number(a.taxPct) || 0) / 100;
+      const muni = (Number(a.muniPct) || 0) / 100;
+      return Math.max(0.05, (1 - social) * (1 - tax * (1 + muni)));
+    }
+    function projHours(id) {
+      return shopData.timeLogs.filter(t => t.projId === id).reduce((s, t) => s + (Number(t.hours) || 0), 0);
+    }
+    function populateShopProjSelects() {
+      const opts = shopData.commissions.map(c => `<option value="${c.id}">${c.id} · ${c.title}</option>`).join('');
+      ['smProj', 'stProj'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = opts;
+      });
+    }
+
+    function renderShop() {
+      const a = shopData.assumptions;
+      document.getElementById('shopVatPct').value = a.vatPct;
+      document.getElementById('shopSocialPct').value = a.socialPct;
+      document.getElementById('shopTaxPct').value = a.taxPct;
+      document.getElementById('shopMuniPct').value = a.muniPct;
+
+      const nf = netFactor();
+      const vatRate = (Number(a.vatPct) || 0) / 100;
+      let totRev = 0, totDep = 0, totDirect = 0, totWaste = 0, totHrs = 0;
+      const metrics = shopData.commissions.map(c => {
+        const direct = (Number(c.materials)||0) + (Number(c.hardware)||0) + (Number(c.waste)||0) + (Number(c.outsource)||0);
+        const margin = (Number(c.price)||0) - direct;
+        const hrs = projHours(c.id);
+        const preHr = hrs > 0 ? margin / hrs : 0;
+        const netHr = preHr * nf;
+        totRev += Number(c.price)||0; totDep += Number(c.deposit)||0;
+        totDirect += direct; totWaste += Number(c.waste)||0; totHrs += hrs;
+        return { ...c, direct, margin, hrs, preHr, netHr };
+      });
+      const totMargin = totRev - totDirect;
+      const avgPre = totHrs > 0 ? totMargin / totHrs : 0;
+      const avgNet = avgPre * nf;
+      const matTotal = shopData.materials.reduce((s, m) => s + (Number(m.cost)||0), 0);
+      const matWaste = shopData.materials.reduce((s, m) => s + (Number(m.cost)||0) * ((Number(m.wastePct)||0)/100), 0);
+      const vatReclaim = matTotal * vatRate;
+
+      document.getElementById('shopKpiRev').textContent = fmtEur(totRev);
+      document.getElementById('shopKpiDeposits').textContent = 'Deposits: ' + fmtEur(totDep);
+      document.getElementById('shopKpiMargin').textContent = fmtEur(totMargin);
+      document.getElementById('shopKpiDirect').textContent = 'Direct costs: ' + fmtEur(totDirect);
+      document.getElementById('shopKpiPreHr').textContent = avgPre.toFixed(2) + ' €';
+      document.getElementById('shopKpiNetHr').textContent = '/ ' + avgNet.toFixed(2) + ' €';
+      document.getElementById('shopKpiHours').textContent = totHrs.toFixed(1) + ' h logged';
+      document.getElementById('shopKpiWaste').textContent = fmtEur(Math.max(totWaste, matWaste));
+      document.getElementById('shopKpiVatReclaim').textContent = 'VAT reclaim: ' + fmtEur(vatReclaim);
+
+      const maxH = Math.max(4, ...metrics.map(m => Math.max(m.quotedHours || 0, m.hrs || 0)));
+      document.getElementById('shopChartHours').innerHTML = metrics.map(m => {
+        const qW = Math.round(((m.quotedHours || 0) / maxH) * 100);
+        const aW = Math.round(((m.hrs || 0) / maxH) * 100);
+        const over = m.hrs > (m.quotedHours || 0);
+        return `<div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="text-white font-medium truncate pr-2">${m.id} · ${m.title}</span><span class="font-mono ${over ? 'text-crimson' : 'text-emerald-400'}">${m.hrs.toFixed(1)} / ${(m.quotedHours||0).toFixed(1)} h</span></div>
+          <div class="space-y-1">
+            <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full rounded-full bg-white/30" style="width:${qW}%"></div></div>
+            <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full rounded-full ${over ? 'bg-crimson' : 'bg-emerald-400'}" style="width:${aW}%"></div></div>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-neutral-500">No commissions yet.</p>';
+
+      const maxRate = Math.max(40, ...metrics.map(m => m.preHr || 0));
+      document.getElementById('shopChartHourly').innerHTML = metrics.map(m => {
+        const pW = Math.max(0, Math.min(100, Math.round(((m.preHr || 0) / maxRate) * 100)));
+        const nW = Math.max(0, Math.min(100, Math.round(((m.netHr || 0) / maxRate) * 100)));
+        return `<div>
+          <div class="flex justify-between text-[11px] mb-1"><span class="text-white font-medium truncate pr-2">${m.id} · ${m.title}</span><span class="font-mono text-neutral-300">${m.preHr.toFixed(0)} € / <span class="text-emerald-400">${m.netHr.toFixed(0)} €</span></span></div>
+          <div class="space-y-1">
+            <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full rounded-full bg-white" style="width:${pW}%"></div></div>
+            <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full rounded-full bg-emerald-400" style="width:${nW}%"></div></div>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-neutral-500">No commissions yet.</p>';
+
+      const statusOpts = ['Quote', 'Approved', 'In Build', 'Delivered', 'Paid'];
+      document.getElementById('shopCommList').innerHTML = metrics.map(m => {
+        const varH = m.hrs - (m.quotedHours || 0);
+        const varCls = varH > 0.05 ? 'text-crimson bg-crimson/15' : 'text-emerald-400 bg-emerald-500/15';
+        return `<div class="rounded-2xl border border-white/10 bg-surface/95 p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2"><span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">${m.id}</span><span class="truncate text-sm font-bold text-white">${m.title}</span></div>
+              <div class="text-[11px] text-neutral-400 mt-0.5">${m.client} · Deposit ${fmtEur(m.deposit)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select data-comm-status="${m.id}" class="rounded-lg border border-white/10 bg-obsidian px-2 py-1 text-[11px] text-white outline-none focus:border-crimson">
+                ${statusOpts.map(s => `<option ${m.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <button type="button" data-del-comm="${m.id}" class="rounded-lg p-1 text-neutral-500 hover:text-crimson" aria-label="Delete"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-[11px]">
+            <div class="rounded-lg bg-obsidian/70 p-2"><div class="text-neutral-500 text-[10px]">Price</div><div class="font-mono font-bold text-white">${fmtEur(m.price)}</div></div>
+            <div class="rounded-lg bg-obsidian/70 p-2"><div class="text-neutral-500 text-[10px]">Margin</div><div class="font-mono font-bold text-emerald-400">${fmtEur(m.margin)}</div></div>
+            <div class="rounded-lg bg-obsidian/70 p-2"><div class="text-neutral-500 text-[10px]">Hours</div><div class="font-mono font-bold text-white">${m.hrs.toFixed(1)}h <span class="rounded px-1 text-[9px] ${varCls}">${varH > 0 ? '+' : ''}${varH.toFixed(1)}</span></div></div>
+            <div class="rounded-lg bg-obsidian/70 p-2"><div class="text-neutral-500 text-[10px]">Net €/h</div><div class="font-mono font-bold text-white">${m.netHr.toFixed(2)}</div></div>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-neutral-500 text-center py-8">No commissions logged yet.</p>';
+
+      document.getElementById('shopMatTotal').textContent = fmtEur(matTotal);
+      document.getElementById('shopMatWaste').textContent = fmtEur(matWaste);
+      document.getElementById('shopMatVat').textContent = fmtEur(vatReclaim);
+      document.getElementById('shopMatList').innerHTML = shopData.materials.map(m => {
+        const wCost = (Number(m.cost)||0) * ((Number(m.wastePct)||0)/100);
+        const vat = (Number(m.cost)||0) * vatRate;
+        return `<div class="rounded-xl border border-white/10 bg-surface p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${m.item}</div>
+            <div class="text-[11px] text-neutral-400 mt-0.5">${m.projId} · ${m.supplier} · Offcut ${m.wastePct}% (${fmtEur(wCost)}) · VAT ${fmtEur(vat)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono text-xs font-bold text-white">${fmtEur(m.cost)}</span>
+            <button type="button" data-del-mat="${m.id}" class="text-neutral-500 hover:text-crimson"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+          </div>
+        </div>`;
+      }).join('') || '<p class="text-xs text-neutral-500 text-center py-8">No materials logged yet.</p>';
+
+      document.getElementById('shopTimeList').innerHTML = shopData.timeLogs.slice().reverse().map(t => `
+        <div class="rounded-xl border border-white/10 bg-surface p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+              <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">${t.projId}</span>
+              <span>${t.stage}</span>
+            </div>
+            <div class="text-[11px] text-neutral-400 mt-0.5 truncate">${t.date}${t.notes ? ' · ' + t.notes : ''}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono text-xs font-bold text-crimson">${Number(t.hours).toFixed(2)} h</span>
+            <button type="button" data-del-time="${t.id}" class="text-neutral-500 hover:text-crimson"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+          </div>
+        </div>`).join('') || '<p class="text-xs text-neutral-500 text-center py-8">No time logs yet.</p>';
+
+      populateShopProjSelects();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.querySelectorAll('.shop-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        shopSubTab = btn.dataset.shopTab;
+        document.querySelectorAll('.shop-sub-btn').forEach(b => {
+          const act = b.dataset.shopTab === shopSubTab;
+          b.className = act
+            ? 'shop-sub-btn shrink-0 inline-flex items-center gap-1.5 rounded-full bg-crimson px-4 py-2 text-xs font-semibold text-white transition'
+            : 'shop-sub-btn shrink-0 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface px-4 py-2 text-xs font-medium text-neutral-300 transition';
+        });
+        document.getElementById('shopViewSummary').classList.toggle('hidden', shopSubTab !== 'summary');
+        document.getElementById('shopViewCommissions').classList.toggle('hidden', shopSubTab !== 'commissions');
+        document.getElementById('shopViewMaterials').classList.toggle('hidden', shopSubTab !== 'materials');
+        document.getElementById('shopViewTimelog').classList.toggle('hidden', shopSubTab !== 'timelog');
+      });
+    });
+
+    [['shopVatPct', 'vatPct'], ['shopSocialPct', 'socialPct'], ['shopTaxPct', 'taxPct'], ['shopMuniPct', 'muniPct']].forEach(([elId, key]) => {
+      const el = document.getElementById(elId);
+      if (el) el.addEventListener('input', () => { shopData.assumptions[key] = parseFloat(el.value) || 0; saveShop(); renderShop(); });
+    });
+
+    document.getElementById('shopAddCommBtn').addEventListener('click', () => document.getElementById('shopCommModal').classList.remove('hidden'));
+    document.getElementById('shopAddMatBtn').addEventListener('click', () => { populateShopProjSelects(); document.getElementById('shopMatModal').classList.remove('hidden'); });
+    document.getElementById('shopAddTimeBtn').addEventListener('click', () => {
+      populateShopProjSelects();
+      document.getElementById('stDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('shopTimeModal').classList.remove('hidden');
+    });
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal).classList.add('hidden'));
+    });
+
+    document.getElementById('scSaveBtn').addEventListener('click', () => {
+      const nextNum = shopData.commissions.length + 1;
+      const id = 'P-' + String(nextNum).padStart(3, '0');
+      shopData.commissions.push({
+        id,
+        title: document.getElementById('scTitle').value.trim() || 'Custom Commission',
+        client: document.getElementById('scClient').value.trim() || 'Private Client',
+        status: document.getElementById('scStatus').value,
+        price: parseFloat(document.getElementById('scPrice').value) || 0,
+        deposit: parseFloat(document.getElementById('scDeposit').value) || 0,
+        materials: parseFloat(document.getElementById('scMaterials').value) || 0,
+        hardware: parseFloat(document.getElementById('scHardware').value) || 0,
+        waste: parseFloat(document.getElementById('scWaste').value) || 0,
+        outsource: parseFloat(document.getElementById('scOutsource').value) || 0,
+        quotedHours: parseFloat(document.getElementById('scQuotedH').value) || 0
+      });
+      saveShop(); renderShop();
+      document.getElementById('shopCommModal').classList.add('hidden');
+    });
+
+    document.getElementById('smSaveBtn').addEventListener('click', () => {
+      shopData.materials.push({
+        id: 'M-' + Date.now(),
+        projId: document.getElementById('smProj').value || 'P-001',
+        item: document.getElementById('smItem').value.trim() || 'Sheet Material',
+        supplier: document.getElementById('smSupplier').value.trim() || 'Supplier',
+        cost: parseFloat(document.getElementById('smCost').value) || 0,
+        wastePct: parseFloat(document.getElementById('smWastePct').value) || 0
+      });
+      saveShop(); renderShop();
+      document.getElementById('shopMatModal').classList.add('hidden');
+    });
+
+    document.getElementById('stSaveBtn').addEventListener('click', () => {
+      shopData.timeLogs.push({
+        id: 'T-' + Date.now(),
+        projId: document.getElementById('stProj').value || 'P-001',
+        date: document.getElementById('stDate').value || new Date().toISOString().slice(0, 10),
+        stage: document.getElementById('stStage').value,
+        hours: parseFloat(document.getElementById('stHours').value) || 0.5,
+        notes: document.getElementById('stNotes').value.trim()
+      });
+      saveShop(); renderShop();
+      document.getElementById('shopTimeModal').classList.add('hidden');
+    });
+
+    document.getElementById('tab-shop').addEventListener('change', (e) => {
+      if (e.target.dataset && e.target.dataset.commStatus) {
+        const c = shopData.commissions.find(x => x.id === e.target.dataset.commStatus);
+        if (c) { c.status = e.target.value; saveShop(); }
+      }
+    });
+    document.getElementById('tab-shop').addEventListener('click', (e) => {
+      const delC = e.target.closest('[data-del-comm]');
+      if (delC) { shopData.commissions = shopData.commissions.filter(x => x.id !== delC.dataset.delComm); saveShop(); renderShop(); return; }
+      const delM = e.target.closest('[data-del-mat]');
+      if (delM) { shopData.materials = shopData.materials.filter(x => x.id !== delM.dataset.delMat); saveShop(); renderShop(); return; }
+      const delT = e.target.closest('[data-del-time]');
+      if (delT) { shopData.timeLogs = shopData.timeLogs.filter(x => x.id !== delT.dataset.delTime); saveShop(); renderShop(); return; }
+    });
+
+    document.getElementById('shopExportCsvBtn').addEventListener('click', () => {
+      const nf = netFactor();
+      const rows = [['ID','Title','Client','Status','Price excl. VAT','Deposit','Materials','Hardware','Waste','Outsourced','Quoted Hours','Actual Hours','Gross Margin','Pre-Tax €/h','Est. Net €/h']];
+      shopData.commissions.forEach(c => {
+        const d = (Number(c.materials)||0)+(Number(c.hardware)||0)+(Number(c.waste)||0)+(Number(c.outsource)||0);
+        const m = (Number(c.price)||0)-d;
+        const h = projHours(c.id);
+        const pre = h > 0 ? m/h : 0;
+        rows.push([c.id, `"${(c.title||'').replace(/"/g,'""')}"`, `"${(c.client||'').replace(/"/g,'""')}"`, c.status, c.price, c.deposit, c.materials, c.hardware, c.waste, c.outsource, c.quotedHours, h.toFixed(2), m.toFixed(2), pre.toFixed(2), (pre*nf).toFixed(2)]);
+      });
+      const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'woodflow_commissions.csv'; a.click();
+    });
+    renderShop();
+
+  </script>
 </body>
 </html>
