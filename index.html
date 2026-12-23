@@ -156,8 +156,33 @@
     }
       @media print {
       body { background: #fff !important; color: #000 !important; }
-      header, #mainNav, #mobileNav, #viewportWrap, #joineryBar, #myLibrarySection, .no-print { display: none !important; }
+      header, #mainNav, #mobileNav, #mobileBottomNav, #mobileModeBar, #viewportWrap, #joineryBar, #myLibrarySection, .no-print { display: none !important; }
       #studioCutListSection, .rounded-2xl, table, th, td { background: #fff !important; color: #000 !important; border-color: #999 !important; }
+    }
+    /* iPhone native touch & bottom tab polish */
+    html, body { -webkit-tap-highlight-color: transparent; }
+    .nav-btn-bottom {
+      color: #8A8A93;
+      border-radius: 14px;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.1s ease;
+    }
+    .nav-btn-bottom:active { transform: scale(0.95); }
+    .nav-btn-bottom-active {
+      background: rgba(225, 29, 46, 0.18);
+      color: #FF4D5E;
+      font-weight: 600;
+    }
+    .nav-btn-bottom-active svg,
+    .nav-btn-bottom-active i { color: #FF4D5E; }
+    #mobileBottomNav {
+      background: rgba(12, 12, 15, 0.90);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      backdrop-filter: blur(22px) saturate(160%);
+      padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+    }
+    @media (max-width: 1023px) {
+      #viewportWrap { border-radius: 18px; }
+      input[type="range"] { height: 6px; }
     }
   </style>
 </head>
@@ -178,7 +203,7 @@
         <div class="leading-tight">
           <div class="flex items-center gap-1.5">
             <span class="text-base font-bold tracking-tight">Wood<span class="text-crimson">Flow</span></span>
-            <span class="hidden sm:inline-block rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-neutral-300">Studio</span>
+            <span class="inline-block rounded-full bg-crimson/15 border border-crimson/25 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-crimson">Studio</span>
           </div>
           <p class="hidden md:block text-[11px] text-neutral-400">3D Studio · Transform · Cross-Format Bridge</p>
         </div>
@@ -209,7 +234,7 @@
       <!-- Global Controls -->
       <div class="flex items-center gap-2 shrink-0">
         <!-- Unit Switch -->
-        <div class="flex items-center rounded-lg border border-borderline bg-surface p-0.5" role="group" aria-label="Unit System">
+        <div class="flex items-center rounded-xl border border-white/10 bg-surface/90 p-1" role="group" aria-label="Unit System">
           <button id="unitImperialBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition text-neutral-400 hover:text-white">IN</button>
           <button id="unitMetricBtn" class="rounded-md px-2.5 py-1 text-xs font-semibold transition bg-white text-obsidian">MM</button>
         </div>
@@ -221,8 +246,21 @@
         </div>
 
         <!-- Mobile Menu Toggle -->
-        <button id="mobileMenuBtn" class="lg:hidden flex h-9 w-9 items-center justify-center rounded-lg border border-borderline bg-surface text-white hover:bg-elevated" aria-label="Toggle Menu">
+        <button id="mobileMenuBtn" class="hidden flex h-9 w-9 items-center justify-center rounded-lg border border-borderline bg-surface text-white hover:bg-elevated" aria-label="Toggle Menu">
           <i data-lucide="menu" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Full-Width Segmented Mode Bar (VaultFlow-style iPhone control) -->
+    <div id="mobileModeBar" class="lg:hidden px-4 pb-2.5 pt-0.5">
+      <div class="flex items-center gap-2">
+        <div class="grid flex-1 grid-cols-2 rounded-2xl border border-white/10 bg-surface/90 p-1" role="group" aria-label="Cut Mode Mobile">
+          <button type="button" id="mobileModeExactBtn" class="rounded-xl py-2 text-xs font-semibold transition bg-crimson text-white shadow-sm">Exact Design</button>
+          <button type="button" id="mobileModeStandardBtn" class="rounded-xl py-2 text-xs font-semibold transition text-neutral-400">Standard Stock</button>
+        </div>
+        <button type="button" id="mobileQuickScanBtn" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-surface/90 text-neutral-200 active:scale-95 transition" aria-label="Scan or Transform">
+          <i data-lucide="camera" class="h-4 w-4"></i>
         </button>
       </div>
     </div>
@@ -256,40 +294,52 @@
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
+  <main class="mx-auto max-w-[1600px] px-3.5 pb-28 pt-4 sm:px-6 lg:pb-8 lg:pt-5">
 
     <!-- LIVE KPI BAR (Always visible in Studio & Cut List) -->
-    <section id="kpiBar" class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-      <div class="rounded-xl border border-borderline bg-surface px-4 py-3">
-        <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-neutral-400">
+    <section id="kpiBar" class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:mb-5 lg:grid-cols-5">
+      <div class="rounded-2xl border border-white/10 bg-surface/95 p-3.5 sm:px-4 sm:py-3.5">
+        <div class="flex items-center justify-between text-[11px] font-medium text-neutral-400">
           <span>Active Model</span>
-          <span class="h-2 w-2 rounded-full bg-crimson"></span>
+          <i data-lucide="box" class="h-3.5 w-3.5 text-crimson"></i>
         </div>
-        <div id="kpiModelName" class="mt-1 truncate text-sm font-semibold text-white">Credenza 60</div>
+        <div id="kpiModelName" class="mt-1.5 truncate text-sm font-bold text-white">Credenza 60</div>
         <div id="kpiOuterDims" class="mt-0.5 font-mono text-[11px] text-neutral-400 tabular-nums">1524 × 457 × 762 mm</div>
       </div>
-      <div class="rounded-xl border border-borderline bg-surface px-4 py-3">
-        <div class="text-[11px] uppercase tracking-wider text-neutral-400">Total Parts</div>
-        <div id="kpiParts" class="mt-1 font-mono text-2xl font-bold tabular-nums text-white">14</div>
-        <div id="kpiModeLabel" class="text-[11px] text-neutral-400">Exact Design</div>
-      </div>
-      <div class="rounded-xl border border-borderline bg-surface px-4 py-3">
-        <div id="kpiAreaLabel" class="text-[11px] uppercase tracking-wider text-neutral-400">Material Volume</div>
-        <div id="kpiVolume" class="mt-1 font-mono text-2xl font-bold tabular-nums text-white">28.4</div>
-        <div id="kpiVolumeUnit" class="text-[11px] text-neutral-400">Board Feet (BF)</div>
-      </div>
-      <div class="rounded-xl border border-borderline bg-surface px-4 py-3">
-        <div id="kpiSheetsTitle" class="text-[11px] uppercase tracking-wider text-neutral-400">Sheets Required</div>
-        <div class="mt-1 flex items-baseline gap-2">
-          <span id="kpiSheets" class="font-mono text-2xl font-bold tabular-nums text-white">2</span>
-          <span id="kpiWasteBadge" class="rounded bg-crimson/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-crimson tabular-nums">14% waste</span>
+      <div class="rounded-2xl border border-white/10 bg-surface/95 p-3.5 sm:px-4 sm:py-3.5">
+        <div class="flex items-center justify-between text-[11px] font-medium text-neutral-400">
+          <span>Total Parts</span>
+          <i data-lucide="layers" class="h-3.5 w-3.5 text-emerald-400"></i>
         </div>
-        <div id="kpiSheetSize" class="text-[11px] text-neutral-400">2440 × 1220 mm stock</div>
+        <div id="kpiParts" class="mt-1.5 font-mono text-2xl font-bold tabular-nums text-white">14</div>
+        <div id="kpiModeLabel" class="mt-0.5 text-[11px] text-neutral-400">Exact Design</div>
       </div>
-      <div class="hidden lg:block rounded-xl border border-borderline bg-surface px-4 py-3">
-        <div class="text-[11px] uppercase tracking-wider text-neutral-400">Est. Weight</div>
-        <div id="kpiWeight" class="mt-1 font-mono text-2xl font-bold tabular-nums text-white">118</div>
-        <div id="kpiWoodLabel" class="truncate text-[11px] text-neutral-400">American Walnut</div>
+      <div class="rounded-2xl border border-white/10 bg-surface/95 p-3.5 sm:px-4 sm:py-3.5">
+        <div class="flex items-center justify-between text-[11px] font-medium text-neutral-400">
+          <span id="kpiAreaLabel">Material Volume</span>
+          <i data-lucide="ruler" class="h-3.5 w-3.5 text-amber-400"></i>
+        </div>
+        <div id="kpiVolume" class="mt-1.5 font-mono text-2xl font-bold tabular-nums text-white">28.4</div>
+        <div id="kpiVolumeUnit" class="mt-0.5 text-[11px] text-neutral-400">Board Feet (BF)</div>
+      </div>
+      <div class="rounded-2xl border border-white/10 bg-surface/95 p-3.5 sm:px-4 sm:py-3.5">
+        <div class="flex items-center justify-between text-[11px] font-medium text-neutral-400">
+          <span id="kpiSheetsTitle">Sheets Required</span>
+          <i data-lucide="layout-grid" class="h-3.5 w-3.5 text-sky-400"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5 flex-wrap">
+          <span id="kpiSheets" class="font-mono text-2xl font-bold tabular-nums text-white">2</span>
+          <span id="kpiWasteBadge" class="rounded-full bg-crimson/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-crimson tabular-nums">14% waste</span>
+        </div>
+        <div id="kpiSheetSize" class="mt-0.5 text-[11px] text-neutral-400">2440 × 1220 mm stock</div>
+      </div>
+      <div class="hidden lg:block rounded-2xl border border-white/10 bg-surface/95 px-4 py-3.5">
+        <div class="flex items-center justify-between text-[11px] font-medium text-neutral-400">
+          <span>Est. Weight</span>
+          <i data-lucide="scale" class="h-3.5 w-3.5 text-neutral-400"></i>
+        </div>
+        <div id="kpiWeight" class="mt-1.5 font-mono text-2xl font-bold tabular-nums text-white">118</div>
+        <div id="kpiWoodLabel" class="mt-0.5 truncate text-[11px] text-neutral-400">American Walnut</div>
       </div>
     </section>
 
@@ -4069,6 +4119,12 @@
       const isExact = state.mode === 'exact';
       document.getElementById('modeExactBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${isExact ? 'bg-crimson text-white' : 'text-neutral-400 hover:text-white'}`;
       document.getElementById('modeStandardBtn').className = `rounded-md px-2.5 py-1 text-xs font-semibold transition ${!isExact ? 'bg-crimson text-white' : 'text-neutral-400 hover:text-white'}`;
+      const mmExact = document.getElementById('mobileModeExactBtn');
+      const mmStd = document.getElementById('mobileModeStandardBtn');
+      if (mmExact && mmStd) {
+        mmExact.className = `rounded-xl py-2 text-xs font-semibold transition ${isExact ? 'bg-crimson text-white shadow-sm' : 'text-neutral-400'}`;
+        mmStd.className = `rounded-xl py-2 text-xs font-semibold transition ${!isExact ? 'bg-crimson text-white shadow-sm' : 'text-neutral-400'}`;
+      }
 
       document.getElementById('cardExactBtn').className = `rounded-xl border p-3 text-left transition ${isExact ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian hover:border-white/30'}`;
       document.getElementById('cardStandardBtn').className = `rounded-xl border p-3 text-left transition ${!isExact ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian hover:border-white/30'}`;
@@ -4213,6 +4269,9 @@
         btn.classList.toggle('nav-pill-active', active);
         btn.classList.toggle('nav-pill', !active);
       });
+      document.querySelectorAll('.nav-btn-bottom').forEach(btn => {
+        btn.classList.toggle('nav-btn-bottom-active', btn.dataset.tab === tabId);
+      });
       document.getElementById('mobileNav').classList.add('hidden');
       document.getElementById('kpiBar').classList.toggle('hidden', tabId === 'materials' || tabId === 'transform' || tabId === 'bridge');
 
@@ -4223,9 +4282,14 @@
       if (tabId === 'bridge') renderBridge(generateParts());
     }
 
-    document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(b => {
-      b.addEventListener('click', () => switchTab(b.dataset.tab));
+    document.querySelectorAll('.nav-btn, .nav-btn-mobile, .nav-btn-bottom').forEach(b => {
+      b.addEventListener('click', () => {
+        switchTab(b.dataset.tab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
     });
+    const mqScan = document.getElementById('mobileQuickScanBtn');
+    if (mqScan) mqScan.addEventListener('click', () => switchTab('transform'));
     document.getElementById('mobileMenuBtn').addEventListener('click', () => {
       document.getElementById('mobileNav').classList.toggle('hidden');
     });
@@ -4235,10 +4299,10 @@
     document.getElementById('unitMetricBtn').addEventListener('click', () => { state.unit = 'metric'; renderAll(); });
     document.getElementById('fractionCheck').addEventListener('change', (e) => { state.fractions = e.target.checked; renderAll(); });
 
-    ['modeExactBtn', 'cardExactBtn'].forEach(id => {
+    ['modeExactBtn', 'cardExactBtn', 'mobileModeExactBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => { state.mode = 'exact'; renderAll(); });
     });
-    ['modeStandardBtn', 'cardStandardBtn'].forEach(id => {
+    ['modeStandardBtn', 'cardStandardBtn', 'mobileModeStandardBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => { state.mode = 'standard'; renderAll(); });
     });
 
@@ -6208,5 +6272,35 @@
 
     if (window.lucide) lucide.createIcons();
   </script>
+
+  <!-- NATIVE iOS BOTTOM TAB BAR (Mobile Only) -->
+  <nav id="mobileBottomNav" class="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-white/10 px-2 pt-1.5" aria-label="Mobile Bottom Navigation">
+    <div class="mx-auto grid max-w-md grid-cols-6 gap-1">
+      <button type="button" data-tab="studio" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="box" class="h-[18px] w-[18px]"></i>
+        <span>Studio</span>
+      </button>
+      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="list" class="h-[18px] w-[18px]"></i>
+        <span>Cuts</span>
+      </button>
+      <button type="button" data-tab="materials" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
+        <span>Wood</span>
+      </button>
+      <button type="button" data-tab="costs" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="calculator" class="h-[18px] w-[18px]"></i>
+        <span>Costs</span>
+      </button>
+      <button type="button" data-tab="transform" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="sparkles" class="h-[18px] w-[18px]"></i>
+        <span>Scan</span>
+      </button>
+      <button type="button" data-tab="bridge" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="arrow-left-right" class="h-[18px] w-[18px]"></i>
+        <span>Bridge</span>
+      </button>
+    </div>
+  </nav>
 </body>
 </html>
