@@ -1099,6 +1099,53 @@
               Wrap each panel as a SketchUp Component
             </label>
 
+            <!-- Photo -> Parametric CAD Blueprint (AI Vision) -->
+            <div class="rounded-xl border border-crimson/50 bg-obsidian p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="scan-box" class="h-3.5 w-3.5 text-crimson"></i>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-white">Photo → CAD Blueprint (AI)</span>
+                </div>
+                <span class="rounded bg-crimson/20 px-1.5 py-0.5 font-mono text-[9px] text-crimson font-semibold">Any Furniture</span>
+              </div>
+              <p class="text-[11px] text-neutral-400 leading-snug">
+                Sends your uploaded photo(s) directly to <span class="text-white">Gemini Vision</span> to build clean, editable CAD parts (slats, curved runners, armrests, recline, panels) — no brittle scan heuristics.
+              </p>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input id="bpApiKeyInput" type="password" placeholder="Gemini API Key (AIza...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+                <select id="bpModelSelect" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                  <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (Fast / Free)</option>
+                  <option value="gemini-2.5-pro">Gemini 2.5 Pro (Highest Detail)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-neutral-400 mb-1">Optional Scale Anchor</label>
+                  <select id="bpRefAxisSelect" class="w-full rounded-lg border border-borderline bg-surface px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                    <option value="H" selected>Overall Height (H)</option>
+                    <option value="W">Overall Width (W)</option>
+                    <option value="D">Overall Depth (D)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] text-neutral-400 mb-1">Known Size (mm, optional)</label>
+                  <input id="bpRefValInput" type="number" min="100" max="4000" step="10" placeholder="e.g. 1060" class="w-full rounded-lg border border-borderline bg-surface px-2 py-1.5 font-mono text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[10px] text-neutral-400">
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-crimson hover:underline">Get free Gemini API key ↗</a>
+                <span>Uses main + extra angles above</span>
+              </div>
+              <button type="button" id="runBlueprintBtn" class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-crimson px-3 py-2 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">
+                <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Generate CAD Blueprint from Photo(s)
+              </button>
+              <div id="bpStatusWrap" class="hidden rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-neutral-200 flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-crimson animate-pulse shrink-0"></span>
+                <span id="bpStatusText">Analyzing furniture parts…</span>
+              </div>
+              <div id="bpErrorBox" class="hidden rounded-lg border border-crimson/40 bg-crimson/10 px-2.5 py-1.5 text-[10px] text-neutral-200 leading-snug"></div>
+            </div>
+
             <!-- Full 360° AI Photogrammetry / External GPU Connector -->
             <div class="rounded-xl border border-crimson/35 bg-obsidian p-3.5 space-y-2.5">
               <div class="flex items-center justify-between">
@@ -2910,7 +2957,7 @@
               exDirX = 0;
               exDirY = 1.65;
               exDirZ = (Math.sign(oz) || -1) * 0.65;
-            } else if (part.name === 'Backrest Spindle' || part.name === 'Backrest Panel') {
+            } else if (part.name === 'Backrest Spindle' || part.name === 'Backrest Slat' || part.name === 'Backrest Panel') {
               exDirX = 0;
               exDirY = 0.85;
               exDirZ = (Math.sign(oz) || -1) * 0.65;
@@ -2934,6 +2981,18 @@
               exDirX = 0;
               exDirY = 0;
               exDirZ = 0.45;
+            } else if (part.name === 'Armrest') {
+              exDirX = (Math.sign(ox) || 1) * 1.15;
+              exDirY = 0.65;
+              exDirZ = 0;
+            } else if (part.name === 'Front Arm Post') {
+              exDirX = (Math.sign(ox) || 1) * 1.15;
+              exDirY = 0.25;
+              exDirZ = 0.45;
+            } else if (part.name === 'Rocking Runner') {
+              exDirX = (Math.sign(ox) || 1) * 1.05;
+              exDirY = -0.85;
+              exDirZ = 0;
             }
 
             if (useHalfLapDT) {
@@ -2990,6 +3049,26 @@
               const hlOz = alongZ ? 0 : (Math.sign(oz) || 1) * hlOut;
               grp.position.set(ox + hlOx + exDirX * exp, oy + exDirY * exp, oz + hlOz + exDirZ * exp);
               modelGroup.add(grp);
+            } else if (part.name === 'Rocking Runner') {
+              const rLen = Math.max(pL, pW);
+              const rThick = Math.min(pL, pW);
+              const rShape = new THREE.Shape();
+              const halfR = rLen / 2;
+              rShape.moveTo(-halfR, 0.036);
+              rShape.quadraticCurveTo(0, -0.022, halfR, 0.036);
+              rShape.lineTo(halfR, 0.068);
+              rShape.quadraticCurveTo(0, 0.014, -halfR, 0.068);
+              rShape.closePath();
+              const rGeo = new THREE.ExtrudeGeometry(rShape, { depth: rThick, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 });
+              rGeo.translate(0, -0.026, -rThick / 2);
+              rGeo.rotateY(Math.PI / 2);
+              const rMesh = new THREE.Mesh(rGeo, mat);
+              rMesh.position.set(ox + exDirX * exp, oy + exDirY * exp, oz + exDirZ * exp);
+              rMesh.castShadow = true; rMesh.receiveShadow = true;
+              if (state.wireframe) {
+                rMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(rGeo), new THREE.LineBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.75 })));
+              }
+              modelGroup.add(rMesh);
             } else {
               const geo = new THREE.BoxGeometry(pL, pT, pW);
               const mesh = new THREE.Mesh(geo, mat);
@@ -4462,7 +4541,7 @@
       if (cadToggle) cadToggle.classList.toggle('hidden', !(hasImportedObj && state.scanCadParts.length > 0));
       if (cadLbl) cadLbl.textContent = state.viewAsCad ? 'CAD' : 'Raw';
       if (scanStat) {
-        if (typeof renderCadSpacingUI === 'function') renderCadSpacingUI();
+        if (typeof renderCadSpacingUI === 'function' && !window.__cadDragging) renderCadSpacingUI();
         scanStat.textContent = (state.scanCadParts.length > 0 && state.viewAsCad)
           ? `CAD Mode · ${state.scanCadParts.length} solid parts`
           : (state.scanCadParts.length > 0 ? `Raw AI Scan (${state.scanCadParts.length} CAD parts ready)` : 'Raw AI Scan · Unsegmented');
@@ -6242,7 +6321,7 @@
       if (seatY0 !== -1) {
         const yMin = (seatY0 / NY) * cH;
         const yMax = isBenchOrChair ? (((seatY1 + 1) / NY) * cH) : cH;
-        const seatT = Math.max(22, Math.min(72, Math.round(yMax - yMin)));
+        const seatT = Math.max(22, Math.min(isBenchOrChair ? 42 : 72, Math.round(yMax - yMin)));
         seatTopY = isBenchOrChair ? Math.round(yMax) : cH;
         seatBottomY = Math.round(seatTopY - seatT);
         const slabPts = norm.filter(p => p[1] >= seatBottomY && p[1] <= seatTopY + 8);
@@ -6287,26 +6366,45 @@
               const crestH = Math.max(45, Math.min(140, Math.round(cH - crestBandY)));
               const crestT = Math.max(18, Math.min(40, Math.round(cz1 - cz0)));
               const crestBottomY = cH - crestH;
+              // Estimate backrest recline tilt angle (positive rx tilts top backward toward -Z)
+              const backBotPts = upperPts.filter(p => p[1] >= seatTopY + 25 && p[1] <= seatTopY + Math.max(95, (crestBottomY - seatTopY) * 0.25) && p[2] < 0);
+              const backTopPts = upperPts.filter(p => p[1] >= crestBottomY - 55 && p[1] <= cH);
+              let zBotMed = crestZMed, zTopMed = crestZMed;
+              if (backBotPts.length >= 10) {
+                const bz = backBotPts.map(p => p[2]).sort((a, b) => a - b);
+                zBotMed = bz[Math.floor(bz.length / 2)];
+              }
+              if (backTopPts.length >= 10) {
+                const tz = backTopPts.map(p => p[2]).sort((a, b) => a - b);
+                zTopMed = tz[Math.floor(tz.length / 2)];
+              }
+              const backMidY = seatTopY + (crestBottomY - seatTopY) * 0.5;
+              const backMidZ = (zBotMed + zTopMed) * 0.5;
+              const dyBack = Math.max(80, crestBottomY - seatTopY);
+              const rawTilt = Math.atan2(zTopMed - zBotMed, dyBack);
+              const backTilt = Math.max(-0.42, Math.min(0.42, Math.abs(rawTilt) > 0.04 ? rawTilt : 0));
+              const expectedBackZ = (y) => zBotMed + ((y - seatTopY) / dyBack) * (zTopMed - zBotMed);
+
               cadParts.push({
                 id: 'CAD-' + (pCount++),
                 name: 'Backrest Crest Rail',
                 L: Math.max(200, Math.round(cx1 - cx0)),
-                W: crestT,
+                W: Math.min(34, crestT),
                 T: crestH,
                 cutL: Math.max(200, Math.round(cx1 - cx0)),
                 cutW: crestH,
-                cutT: crestT,
+                cutT: Math.min(34, crestT),
                 cx: Math.round((cx0 + cx1) / 2),
                 cy: Math.round(crestBottomY + crestH / 2),
-                cz: Math.round(crestZMed),
-                rx: 0, ry: 0, rz: 0,
+                cz: Math.round(zTopMed),
+                rx: backTilt, ry: 0, rz: 0,
                 role: 'primary',
                 grain: 'Length',
                 stockType: 'solid',
               });
 
-              // Detect individual vertical spindles between seatTopY and crestBottomY
-              const spindlePts = upperPts.filter(p => p[1] > seatTopY + 18 && p[1] < crestBottomY - 12 && Math.abs(p[2] - crestZMed) < 60);
+              // Detect vertical slats or spindles along the tilted backrest plane!
+              const spindlePts = upperPts.filter(p => p[1] > seatTopY + 18 && p[1] < crestBottomY - 12 && Math.abs(p[2] - expectedBackZ(p[1])) < 52);
               if (spindlePts.length > 30) {
                 const NB = 80;
                 const bins = new Int32Array(NB);
@@ -6315,64 +6413,154 @@
                   bins[bi]++;
                 });
                 const maxBin = Math.max(...bins);
-                const thr = Math.max(3, Math.floor(maxBin * 0.28));
+                const thr = Math.max(3, Math.floor(maxBin * 0.34));
                 const occupiedBins = bins.filter(c => c >= thr).length;
-                if (occupiedBins >= NB * 0.72) {
-                  // Solid backrest panel (e.g., solid dining chair / slatted bench panel)
+                if (occupiedBins >= NB * 0.78) {
                   cadParts.push({
                     id: 'CAD-' + (pCount++),
                     name: 'Backrest Panel',
                     L: Math.max(180, Math.round(cx1 - cx0)),
-                    W: Math.max(16, Math.min(36, crestT)),
+                    W: Math.max(16, Math.min(30, crestT)),
                     T: Math.max(100, Math.round(crestBottomY - seatTopY + 12)),
                     cutL: Math.max(180, Math.round(cx1 - cx0)),
                     cutW: Math.max(100, Math.round(crestBottomY - seatTopY + 12)),
-                    cutT: Math.max(16, Math.min(36, crestT)),
+                    cutT: Math.max(16, Math.min(30, crestT)),
                     cx: Math.round((cx0 + cx1) / 2),
-                    cy: Math.round(seatTopY + (crestBottomY - seatTopY) / 2),
-                    cz: Math.round(crestZMed),
-                    rx: 0, ry: 0, rz: 0,
+                    cy: Math.round(backMidY),
+                    cz: Math.round(backMidZ),
+                    rx: backTilt, ry: 0, rz: 0,
                     role: 'primary',
                     grain: 'Length',
                     stockType: 'solid',
                   });
                 } else {
-                const peaks = [];
-                let inRun = false, runStart = 0, runSum = 0, runW = 0;
-                for (let b = 0; b <= NB; b++) {
-                  const hit = b < NB && bins[b] >= thr;
-                  if (hit) {
-                    if (!inRun) { inRun = true; runStart = b; runSum = 0; runW = 0; }
-                    runSum += bins[b] * b;
-                    runW += bins[b];
-                  } else if (inRun) {
-                    const centerB = runSum / Math.max(1, runW);
-                    const px = -cW / 2 + ((centerB + 0.5) / NB) * cW;
-                    peaks.push(px);
-                    inRun = false;
+                  const peaks = [];
+                  let inRun = false, runStart = 0, runSum = 0, runW = 0;
+                  for (let b = 0; b <= NB; b++) {
+                    const hit = b < NB && bins[b] >= thr;
+                    if (hit) {
+                      if (!inRun) { inRun = true; runStart = b; runSum = 0; runW = 0; }
+                      runSum += bins[b] * b;
+                      runW += bins[b];
+                    } else if (inRun) {
+                      const centerB = runSum / Math.max(1, runW);
+                      const px = -cW / 2 + ((centerB + 0.5) / NB) * cW;
+                      const pw = Math.max(18, Math.min(95, Math.round(((b - runStart) / NB) * cW)));
+                      peaks.push({ px, pw });
+                      inRun = false;
+                    }
                   }
-                }
-                const spH = Math.max(120, Math.round(crestBottomY - seatTopY + 16));
-                const spD = 20;
-                peaks.forEach((px) => {
-                  cadParts.push({
-                    id: 'CAD-' + (pCount++),
-                    name: 'Backrest Spindle',
-                    L: spD,
-                    W: spD,
-                    T: spH,
-                    cutL: spH,
-                    cutW: spD,
-                    cutT: spD,
-                    cx: Math.round(px),
-                    cy: Math.round(seatTopY + (crestBottomY - seatTopY) / 2),
-                    cz: Math.round(crestZMed),
-                    rx: 0, ry: 0, rz: 0,
-                    role: 'accent',
-                    grain: 'Length',
-                    stockType: 'solid',
+                  const avgPw = peaks.length ? (peaks.reduce((a, b) => a + b.pw, 0) / peaks.length) : 20;
+                  const isWideSlat = avgPw >= 36;
+                  const spH = Math.max(120, Math.round(Math.hypot(crestBottomY - seatTopY + 12, zTopMed - zBotMed)));
+                  peaks.forEach(({ px, pw }) => {
+                    const useW = isWideSlat ? pw : 20;
+                    const useT = isWideSlat ? 18 : 20;
+                    cadParts.push({
+                      id: 'CAD-' + (pCount++),
+                      name: isWideSlat ? 'Backrest Slat' : 'Backrest Spindle',
+                      L: useW,
+                      W: useT,
+                      T: spH,
+                      cutL: spH,
+                      cutW: useW,
+                      cutT: useT,
+                      cx: Math.round(px),
+                      cy: Math.round(backMidY),
+                      cz: Math.round(backMidZ),
+                      rx: backTilt, ry: 0, rz: 0,
+                      role: 'accent',
+                      grain: 'Length',
+                      stockType: 'solid',
+                    });
                   });
-                });
+                }
+              }
+
+              // Detect Armrests & Front Arm Posts (armchairs / rocking chairs)
+              const armMinY = seatTopY + Math.max(90, (cH - seatTopY) * 0.18);
+              const armMaxY = seatTopY + (cH - seatTopY) * 0.58;
+              const armLeft = upperPts.filter(p => p[0] < -cW * 0.32 && p[1] >= armMinY && p[1] <= armMaxY && p[2] > zBotMed + 45);
+              const armRight = upperPts.filter(p => p[0] > cW * 0.32 && p[1] >= armMinY && p[1] <= armMaxY && p[2] > zBotMed + 45);
+              if (armLeft.length >= 25 && armRight.length >= 25) {
+                const armAll = armLeft.concat(armRight);
+                const armYs = armAll.map(p => p[1]).sort((a, b) => a - b);
+                const armY = Math.round(armYs[Math.floor(armYs.length * 0.65)]);
+                const armZMin = Math.min(...armAll.map(p => p[2]));
+                const armZMax = Math.max(...armAll.map(p => p[2]));
+                const armLen = Math.round(armZMax - armZMin);
+                if (armLen >= cD * 0.35) {
+                  const armAbsX = Math.round((Math.abs(armLeft.reduce((a, p) => a + p[0], 0) / armLeft.length) + Math.abs(armRight.reduce((a, p) => a + p[0], 0) / armRight.length)) / 2);
+                  const armCz = Math.round((armZMin + armZMax) / 2);
+                  const postH = Math.max(80, Math.round(armY - seatTopY));
+                  [-1, 1].forEach((sx) => {
+                    cadParts.push({
+                      id: 'CAD-' + (pCount++),
+                      name: 'Armrest',
+                      L: 58,
+                      W: armLen,
+                      T: 24,
+                      cutL: armLen,
+                      cutW: 58,
+                      cutT: 24,
+                      cx: sx * armAbsX,
+                      cy: armY,
+                      cz: armCz,
+                      rx: 0, ry: 0, rz: 0,
+                      role: 'primary',
+                      grain: 'Length',
+                      stockType: 'solid',
+                    });
+                    cadParts.push({
+                      id: 'CAD-' + (pCount++),
+                      name: 'Front Arm Post',
+                      L: 34,
+                      W: 34,
+                      T: postH,
+                      cutL: postH,
+                      cutW: 34,
+                      cutT: 34,
+                      cx: sx * armAbsX,
+                      cy: Math.round(seatTopY + postH / 2),
+                      cz: Math.round(armZMax - 36),
+                      rx: 0, ry: 0, rz: 0,
+                      role: 'accent',
+                      grain: 'Length',
+                      stockType: 'solid',
+                    });
+                  });
+                }
+              }
+
+              // Detect curved Rocking Runners at bottom on left & right sides
+              const runBandY = Math.max(58, seatBottomY * 0.16);
+              const runL = norm.filter(p => p[0] < -cW * 0.22 && p[1] <= runBandY);
+              const runR = norm.filter(p => p[0] > cW * 0.22 && p[1] <= runBandY);
+              if (runL.length >= 25 && runR.length >= 25) {
+                const lZSpan = Math.max(...runL.map(p => p[2])) - Math.min(...runL.map(p => p[2]));
+                const rZSpan = Math.max(...runR.map(p => p[2])) - Math.min(...runR.map(p => p[2]));
+                if (lZSpan >= cD * 0.72 && rZSpan >= cD * 0.72) {
+                  const rxAbs = Math.round((Math.abs(runL.reduce((a, p) => a + p[0], 0) / runL.length) + Math.abs(runR.reduce((a, p) => a + p[0], 0) / runR.length)) / 2);
+                  const rLen = Math.round((lZSpan + rZSpan) / 2);
+                  [-1, 1].forEach((sx) => {
+                    cadParts.push({
+                      id: 'CAD-' + (pCount++),
+                      name: 'Rocking Runner',
+                      L: 34,
+                      W: rLen,
+                      T: 46,
+                      cutL: rLen,
+                      cutW: 46,
+                      cutT: 34,
+                      cx: sx * rxAbs,
+                      cy: 22,
+                      cz: 0,
+                      rx: 0, ry: 0, rz: 0,
+                      role: 'accent',
+                      grain: 'Length',
+                      stockType: 'solid',
+                    });
+                  });
                 }
               }
             }
@@ -6876,7 +7064,7 @@
       return groups;
     }
 
-    function applyCadSymmetry() {
+    function applyCadSymmetry(skipPanelRebuild = false) {
       const parts = state.scanCadParts || [];
       if (!parts.length) return;
       const mode = state.cadSymmetry || 'even';
@@ -6953,7 +7141,7 @@
           });
         });
       }
-      renderCadSpacingUI();
+      if (!skipPanelRebuild) renderCadSpacingUI();
     }
 
     function renderCadSpacingUI() {
@@ -6991,7 +7179,7 @@
           return `<div class="flex items-center gap-1.5 text-[10px]">
             <span class="w-6 font-mono text-neutral-400">#${k + 1}</span>
             <input type="range" min="-80" max="80" step="2" value="${off}" data-part-offset-idx="${pi}" class="flex-1 accent-crimson" />
-            <span class="w-10 text-right font-mono text-neutral-300">${off > 0 ? '+' : ''}${off}mm</span>
+            <span data-offset-val="${pi}" class="w-10 text-right font-mono text-neutral-300">${off > 0 ? '+' : ''}${off}mm</span>
           </div>`;
         }).join('');
         return `<div class="rounded-xl border border-white/10 bg-obsidian/70 p-2.5 space-y-2">
@@ -7006,9 +7194,9 @@
           <label class="flex items-center gap-2 text-[10px] text-neutral-400">
             <span class="w-14">Spread</span>
             <input type="range" min="60" max="115" step="1" value="${spVal}" data-grp-spread="${gEnc}" class="flex-1 accent-crimson" />
-            <span class="w-9 text-right font-mono text-white">${spVal}%</span>
+            <span data-spread-val="${gEnc}" class="w-9 text-right font-mono text-white">${spVal}%</span>
           </label>
-          <details class="text-[10px]">
+          <details data-grp-details="${gEnc}" ${window.__cadOpenDetails && window.__cadOpenDetails[g.name] ? 'open' : ''} class="text-[10px]">
             <summary class="cursor-pointer text-neutral-400 hover:text-white select-none">Manual piece offsets (uneven / custom spacing)</summary>
             <div class="mt-2 space-y-1 max-h-36 overflow-y-auto pr-1">${sliders}</div>
           </details>
@@ -7038,20 +7226,38 @@
         if (opening) renderCadSpacingUI();
       });
       if (panel) {
+        window.__cadOpenDetails = window.__cadOpenDetails || {};
+        panel.addEventListener('toggle', (e) => {
+          if (e.target && e.target.dataset && e.target.dataset.grpDetails) {
+            window.__cadOpenDetails[decodeURIComponent(e.target.dataset.grpDetails)] = e.target.open;
+          }
+        }, true);
+        const endDrag = () => { window.__cadDragging = false; };
+        panel.addEventListener('pointerup', endDrag);
+        panel.addEventListener('touchend', endDrag);
+        panel.addEventListener('change', endDrag);
         panel.addEventListener('input', (e) => {
+          window.__cadDragging = true;
           if (e.target.dataset.grpSpread !== undefined) {
-            const name = decodeURIComponent(e.target.dataset.grpSpread);
+            const rawKey = e.target.dataset.grpSpread;
+            const name = decodeURIComponent(rawKey);
+            const val = parseInt(e.target.value, 10) || 100;
             state.cadGroupSpreads = state.cadGroupSpreads || {};
-            state.cadGroupSpreads[name] = parseInt(e.target.value, 10) || 100;
+            state.cadGroupSpreads[name] = val;
             state.cadSymmetry = 'even';
-            applyCadSymmetry();
-            renderAll();
+            applyCadSymmetry(true);
+            const lbl = panel.querySelector(`[data-spread-val="${rawKey}"]`);
+            if (lbl) lbl.textContent = val + '%';
+            if (typeof rebuild3DModel === 'function') rebuild3DModel();
           } else if (e.target.dataset.partOffsetIdx !== undefined) {
             const idx = parseInt(e.target.dataset.partOffsetIdx, 10);
+            const val = parseInt(e.target.value, 10) || 0;
             if (state.scanCadParts[idx]) {
-              state.scanCadParts[idx].offsetMm = parseInt(e.target.value, 10) || 0;
-              applyCadSymmetry();
-              renderAll();
+              state.scanCadParts[idx].offsetMm = val;
+              applyCadSymmetry(true);
+              const lbl = panel.querySelector(`[data-offset-val="${idx}"]`);
+              if (lbl) lbl.textContent = (val > 0 ? '+' : '') + val + 'mm';
+              if (typeof rebuild3DModel === 'function') rebuild3DModel();
             }
           }
         });
@@ -7074,13 +7280,16 @@
             state.extractedParts = rebuildCadCutList(state.scanCadParts);
             renderAll();
           } else if (rst) {
+            window.__cadDragging = false;
             const name = decodeURIComponent(rst.dataset.grpReset);
             state.cadGroupSpreads = state.cadGroupSpreads || {};
             state.cadGroupSpreads[name] = 100;
             state.scanCadParts.forEach(p => { if (p.name === name) p.offsetMm = 0; });
             state.cadSymmetry = 'even';
-            applyCadSymmetry();
+            applyCadSymmetry(false);
+            state.extractedParts = rebuildCadCutList(state.scanCadParts);
             renderAll();
+            showToast(`${name} reset evenly`);
           }
         });
       }
@@ -7140,6 +7349,283 @@
         if (state.viewAsCad && state.imported3DObject) runScanToCad(state.scanFloorTrimPct);
       });
     }
+
+    // ==================== PHOTO -> PARAMETRIC CAD BLUEPRINT (GEMINI VISION) ====================
+    (function initBlueprintGenerator() {
+      const keyInput = document.getElementById('bpApiKeyInput');
+      const modelSel = document.getElementById('bpModelSelect');
+      const refAxisSel = document.getElementById('bpRefAxisSelect');
+      const refValInput = document.getElementById('bpRefValInput');
+      const runBtn = document.getElementById('runBlueprintBtn');
+      const statusWrap = document.getElementById('bpStatusWrap');
+      const statusText = document.getElementById('bpStatusText');
+      const errBox = document.getElementById('bpErrorBox');
+      if (!runBtn || !keyInput) return;
+
+      try {
+        const savedGk = localStorage.getItem('woodflow_gemini_key');
+        const savedGm = localStorage.getItem('woodflow_gemini_model');
+        if (savedGk) keyInput.value = savedGk;
+        if (savedGm && modelSel) modelSel.value = savedGm;
+      } catch (_) {}
+
+      keyInput.addEventListener('input', (e) => {
+        try { localStorage.setItem('woodflow_gemini_key', e.target.value.trim()); } catch (_) {}
+      });
+      if (modelSel) {
+        modelSel.addEventListener('change', (e) => {
+          try { localStorage.setItem('woodflow_gemini_model', e.target.value); } catch (_) {}
+        });
+      }
+
+      const showBpError = (msg) => {
+        if (!errBox) return;
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      };
+      const setBpStatus = (msg, visible = true) => {
+        if (!statusWrap || !statusText) return;
+        statusText.textContent = msg;
+        statusWrap.classList.toggle('hidden', !visible);
+      };
+
+      const dataUrlToInlinePart = (dataUrl, maxPx = 1024, q = 0.84) => new Promise((resolve, reject) => {
+        if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+          reject(new Error('Invalid image format'));
+          return;
+        }
+        const im = new Image();
+        im.onload = () => {
+          const scale = Math.min(1, maxPx / Math.max(im.width || 1, im.height || 1));
+          const w = Math.max(1, Math.round(im.width * scale));
+          const h = Math.max(1, Math.round(im.height * scale));
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(im, 0, 0, w, h);
+          const jpegUrl = c.toDataURL('image/jpeg', q);
+          const b64 = jpegUrl.split(',')[1];
+          resolve({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
+        };
+        im.onerror = () => reject(new Error('Could not decode image'));
+        im.src = dataUrl;
+      });
+
+      const BLUEPRINT_PROMPT = `You are a master cabinetmaker and parametric CAD engineer.
+Analyze the provided furniture photo(s) carefully and decompose the EXACT piece shown into clean, buildable solid-wood / sheet-good rectangular or curved CAD parts in strict JSON.
+
+COORDINATE SYSTEM (WoodFlow Studio, millimeters):
+- Units: millimeters (mm).
+- X axis: left (-) to right (+), centered at X = 0.
+- Y axis: vertical UP, floor sits at Y = 0.
+- Z axis: back (-) to front (+), centered near Z = 0.
+- Every part box uses:
+  - "L": size along X axis (mm)
+  - "T": size along Y axis / vertical height (mm)
+  - "W": size along Z axis / front-to-back depth (mm)
+  - "cx", "cy", "cz": center point of the part (mm)
+  - "rx", "ry", "rz": Euler rotation in radians (YXZ order). Use negative rx for a backrest leaning backward (e.g. -0.22 to -0.30 rad). Keep 0 when upright.
+  - "role": "primary" (main body, seat, top, slats, crest rail, arms) or "accent" (legs, stretchers, posts, runners).
+  - "stockType": "solid" or "sheet".
+
+Use canonical WoodFlow part names whenever applicable so explode vectors, symmetry, and curved extrusions activate automatically:
+- "Top / Seat Slab", "Bench Seat Slab", "Top Panel", "Bottom Panel"
+- "Leg", "Side Stretcher", "Stretcher Rail", "Center H-Stretcher"
+- "Backrest Crest Rail", "Backrest Slat", "Backrest Spindle", "Backrest Panel"
+- "Armrest", "Front Arm Post", "Rocking Runner"
+- "Left Side Panel", "Right Side Panel", "Back Panel", "Lower Shelf", "Shelf Panel", "Vertical Divider"
+
+ACCURACY RULES:
+1. Count the EXACT number of visible slats, spindles, shelves, dividers, drawers, or rails in the photo. Do not invent extra slats.
+2. Match slat/board widths faithfully (wide chair backrest slats are typically 60-110 mm wide and 16-22 mm thick; thin spindles are 18-24 mm).
+3. Include armrests, front arm posts, curved rocking runners (on rocking chairs), stretchers, and aprons if present in the photo.
+4. Estimate realistic cabinetmaking proportions and wood thicknesses (typically 18-28 mm for boards/slats, 32-48 mm for legs/posts/runners).
+5. Ensure left/right symmetric parts have mirrored cx values (+X and -X), and all floor-touching parts reach Y = 0 cleanly.
+6. Return ONLY valid JSON matching this schema:
+{
+  "name": "Short descriptive furniture name",
+  "overall_mm": { "W": 650, "D": 820, "H": 1060 },
+  "recommended_wood": "maple",
+  "notes": "Brief 1-sentence summary of detected structure",
+  "parts": [
+    { "name": "Backrest Slat", "L": 85, "W": 18, "T": 540, "cx": -130, "cy": 720, "cz": -240, "rx": -0.24, "ry": 0, "rz": 0, "role": "primary", "stockType": "solid" }
+  ]
+}
+For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.`;
+
+      runBtn.addEventListener('click', async () => {
+        if (errBox) errBox.classList.add('hidden');
+        const apiKey = keyInput.value.trim();
+        if (!apiKey) {
+          showBpError('Paste your Gemini API key first (free key available at aistudio.google.com/apikey). It stays only on your device.');
+          return;
+        }
+        if (!state.lastPhotoDataUrl) {
+          showBpError('Upload at least one furniture photo (.JPG / .PNG) in the dropzone above first.');
+          return;
+        }
+
+        const model = modelSel ? modelSel.value : 'gemini-2.5-flash';
+        runBtn.disabled = true;
+        runBtn.classList.add('opacity-60');
+
+        try {
+          setBpStatus('Preparing photo angle(s)…');
+          const contentsParts = [{ text: BLUEPRINT_PROMPT }];
+          contentsParts.push({ text: 'Primary / Front view:' });
+          contentsParts.push(await dataUrlToInlinePart(state.lastPhotoDataUrl));
+
+          if (state.extraViews) {
+            for (const [label, url] of [
+              ['Left / Side view:', state.extraViews.left],
+              ['Back view:', state.extraViews.back],
+              ['Right / Side view:', state.extraViews.right],
+            ]) {
+              if (url) {
+                contentsParts.push({ text: label });
+                contentsParts.push(await dataUrlToInlinePart(url, 896, 0.80));
+              }
+            }
+          }
+
+          const refAxis = refAxisSel ? refAxisSel.value : 'H';
+          const refVal = parseFloat(refValInput ? refValInput.value : '');
+          if (Number.isFinite(refVal) && refVal >= 100 && refVal <= 4000) {
+            contentsParts.push({ text: `Known real-world measurement anchor: overall ${refAxis} = ${Math.round(refVal)} mm. Scale all parts proportionally.` });
+          }
+
+          const nViews = contentsParts.filter(p => p.inline_data).length;
+          setBpStatus(`Analyzing ${nViews} photo${nViews > 1 ? 's' : ''} with ${model}…`);
+
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: contentsParts }],
+              generationConfig: {
+                responseMimeType: 'application/json',
+                temperature: 0.15,
+              },
+            }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const msg = (data && data.error && data.error.message) || `Gemini API error (${res.status})`;
+            throw new Error(msg);
+          }
+
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+          if (!cleaned) throw new Error('Model returned an empty blueprint. Try a clearer photo.');
+
+          let bp;
+          try {
+            bp = JSON.parse(cleaned);
+          } catch (_) {
+            throw new Error('Could not parse JSON blueprint returned by model.');
+          }
+          if (!bp || !Array.isArray(bp.parts) || bp.parts.length === 0) {
+            throw new Error('Blueprint contained no furniture parts.');
+          }
+
+          // Optional exact scale lock to user-supplied reference dimension
+          let scale = 1;
+          const ovW = Number(bp.overall_mm?.W) || 0;
+          const ovD = Number(bp.overall_mm?.D) || 0;
+          const ovH = Number(bp.overall_mm?.H) || 0;
+          if (Number.isFinite(refVal) && refVal >= 100 && refVal <= 4000) {
+            const base = refAxis === 'W' ? ovW : (refAxis === 'D' ? ovD : ovH);
+            if (base > 40) scale = refVal / base;
+          }
+
+          const safeNum = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+          let normalized = bp.parts.map((p, idx) => {
+            const L = Math.max(12, Math.round(safeNum(p.L, 40) * scale));
+            const W = Math.max(12, Math.round(safeNum(p.W, 40) * scale));
+            const T = Math.max(12, Math.round(safeNum(p.T, 40) * scale));
+            const cx = Math.round(safeNum(p.cx, 0) * scale);
+            const cy = Math.round(safeNum(p.cy, T / 2) * scale);
+            const cz = Math.round(safeNum(p.cz, 0) * scale);
+            const rx = Math.max(-1.2, Math.min(1.2, safeNum(p.rx, 0)));
+            const ry = Math.max(-3.15, Math.min(3.15, safeNum(p.ry, 0)));
+            const rz = Math.max(-1.2, Math.min(1.2, safeNum(p.rz, 0)));
+            const dims = [L, W, T].sort((a, b) => b - a);
+            return {
+              id: `BP-${idx + 1}`,
+              name: String(p.name || 'Panel').slice(0, 48),
+              L, W, T,
+              cutL: dims[0],
+              cutW: dims[1],
+              cutT: dims[2],
+              cx, cy, cz,
+              rawCx: cx, rawCy: cy, rawCz: cz,
+              offsetMm: 0,
+              rx, ry, rz,
+              role: p.role === 'accent' ? 'accent' : 'primary',
+              grain: 'Length',
+              stockType: p.stockType === 'sheet' ? 'sheet' : 'solid',
+            };
+          });
+
+          // Ground lowest point onto floor (Y = 0)
+          let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          normalized.forEach((p) => {
+            minY = Math.min(minY, p.cy - p.T / 2);
+            maxY = Math.max(maxY, p.cy + p.T / 2);
+            minX = Math.min(minX, p.cx - p.L / 2);
+            maxX = Math.max(maxX, p.cx + p.L / 2);
+            minZ = Math.min(minZ, p.cz - p.W / 2);
+            maxZ = Math.max(maxZ, p.cz + p.W / 2);
+          });
+          if (Number.isFinite(minY)) {
+            const shiftY = -minY;
+            normalized.forEach((p) => {
+              p.cy = Math.round(p.cy + shiftY);
+              p.rawCy = p.cy;
+            });
+            maxY += shiftY;
+          }
+
+          state.presetId = 'imported3D';
+          state.W = Math.max(200, Math.round(ovW > 0 ? ovW * scale : (maxX - minX)));
+          state.D = Math.max(150, Math.round(ovD > 0 ? ovD * scale : (maxZ - minZ)));
+          state.H = Math.max(200, Math.round(ovH > 0 ? ovH * scale : maxY));
+
+          const validWoods = ['walnut', 'whiteOak', 'maple', 'cherry', 'birchPly', 'ebonizedAsh'];
+          if (bp.recommended_wood && validWoods.includes(bp.recommended_wood)) {
+            state.primaryWood = bp.recommended_wood;
+          }
+
+          state.scanCadParts = normalized;
+          state.cadSymmetry = 'even';
+          applyCadSymmetry();
+          state.extractedParts = rebuildCadCutList(state.scanCadParts);
+          state.viewAsCad = true;
+          state.importedCutListTemplate = 'actual';
+          if (typeof updateJoineryUI === 'function') updateJoineryUI();
+
+          const srcTitle = document.getElementById('transformSourceTitle');
+          const srcCount = document.getElementById('transformEntityCount');
+          if (srcTitle) srcTitle.textContent = `AI Blueprint: ${bp.name || 'Custom Furniture'}`;
+          if (srcCount) srcCount.textContent = `${normalized.length} parametric parts`;
+
+          setBpStatus('', false);
+          showToast(`CAD Blueprint ready: ${normalized.length} parts`);
+          renderAll();
+          if (typeof switchTab === 'function') switchTab('studio');
+        } catch (err) {
+          setBpStatus('', false);
+          showBpError(err && err.message ? err.message : 'Failed to generate CAD blueprint.');
+        } finally {
+          runBtn.disabled = false;
+          runBtn.classList.remove('opacity-60');
+        }
+      });
+    })();
 
     // Window resize handler for 2D canvases
     window.addEventListener('resize', () => {
