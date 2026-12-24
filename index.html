@@ -2961,7 +2961,7 @@
               exDirX = 0;
               exDirY = 1.65;
               exDirZ = (Math.sign(oz) || -1) * 0.65;
-            } else if (part.name === 'Backrest Spindle' || part.name === 'Backrest Slat' || part.name === 'Backrest Panel') {
+            } else if (part.name === 'Backrest Spindle' || part.name === 'Backrest Slat' || part.name === 'Backrest Panel' || part.name === 'Backrest Stile') {
               exDirX = 0;
               exDirY = 0.85;
               exDirZ = (Math.sign(oz) || -1) * 0.65;
@@ -7451,54 +7451,282 @@
         im.src = dataUrl;
       });
 
-      const BLUEPRINT_PROMPT = `You are a master cabinetmaker and parametric CAD engineer.
-Analyze the provided furniture photo(s) carefully and decompose the EXACT piece shown into clean, buildable solid-wood / sheet-good rectangular or curved CAD parts in strict JSON.
+      const BLUEPRINT_PROMPT = `You are a master furniture engineer. Examine the provided furniture photo(s) carefully and extract ONLY high-level structural parameters and part counts as strict JSON. DO NOT output 3D coordinates.
 
-COORDINATE SYSTEM (WoodFlow Studio, millimeters):
-- Units: millimeters (mm).
-- X axis: left (-) to right (+), centered at X = 0.
-- Y axis: vertical UP, floor sits at Y = 0.
-- Z axis: back (-) to front (+), centered near Z = 0.
-- Every part box uses:
-  - "L": size along X axis (mm)
-  - "T": size along Y axis / vertical height (mm)
-  - "W": size along Z axis / front-to-back depth (mm)
-  - "cx", "cy", "cz": center point of the part (mm)
-  - "rx", "ry", "rz": Euler rotation in radians (YXZ order). Use negative rx for a backrest leaning backward (e.g. -0.22 to -0.30 rad). Keep 0 when upright.
-  - "role": "primary" (main body, seat, top, slats, crest rail, arms) or "accent" (legs, stretchers, posts, runners).
-  - "stockType": "solid" or "sheet".
+Choose the closest "archetype" from:
+- "rockingChair" (chair with curved rocking runners)
+- "armchair" (chair with armrests, no rocking runners)
+- "chair" (side/dining chair without arms)
+- "bench" (wide seated bench)
+- "table" (dining/side/coffee table or desk)
+- "cabinet" (enclosed cabinet, sideboard, or credenza)
+- "bookshelf" (open shelving unit / bookcase)
 
-Use canonical WoodFlow part names whenever applicable so explode vectors, symmetry, and curved extrusions activate automatically:
-- "Top / Seat Slab", "Bench Seat Slab", "Top Panel", "Bottom Panel"
-- "Leg", "Side Stretcher", "Stretcher Rail", "Center H-Stretcher"
-- "Backrest Crest Rail", "Backrest Slat", "Backrest Spindle", "Backrest Panel"
-- "Armrest", "Front Arm Post", "Rocking Runner"
-- "Left Side Panel", "Right Side Panel", "Back Panel", "Lower Shelf", "Shelf Panel", "Vertical Divider"
-
-ACCURACY RULES (CRITICAL FOR 3D ALIGNMENT):
-1. ROTATION SIGN RULE (Three.js right-hand rule around X):
-   - Negative rx (e.g. -0.22 to -0.28 rad) tilts the TOP of a part BACKWARD toward -Z (used for reclined backrest slats, stiles, and crest rail).
-   - Positive rx tilts the TOP forward toward +Z.
-   - NEVER lean rear legs forward. Legs go from the floor (Y=0) UP to the seat underside (Y = seatBottomY). Do NOT make Leg parts poke above the seat slab or through armrests.
-2. BACKREST PLANE CONTINUITY:
-   - Compute ONE backrest recline angle backRx (e.g. -0.24 rad).
-   - The Backrest Crest Rail, Backrest Slat(s), Backrest Panel, and lower backrest rail MUST ALL share the exact same rx = backRx and lie along the SAME tilted line: cz(y) = seatBackZ + (y - seatTopY) * tan(backRx).
-   - Do NOT leave the crest rail floating above the slats or rotated vertically.
-3. Count the EXACT number of visible slats, spindles, shelves, dividers, drawers, or rails across ALL provided photos. Do not invent extra slats.
-4. Match slat/board widths faithfully (wide chair backrest slats are 60-110 mm wide and 16-22 mm thick; thin spindles are 18-24 mm).
-5. Include armrests, front arm posts, curved rocking runners (on rocking chairs, resting at Y=0), stretchers, and aprons if visible in any angle.
-6. Ensure left/right symmetric parts have exact mirrored cx values (+X and -X), and every floor-touching part rests cleanly on Y = 0.
-6. Return ONLY valid JSON matching this schema:
+Return ONLY valid JSON matching this schema:
 {
-  "name": "Short descriptive furniture name",
-  "overall_mm": { "W": 650, "D": 820, "H": 1060 },
+  "name": "Short furniture name",
+  "archetype": "rockingChair",
   "recommended_wood": "maple",
-  "notes": "Brief 1-sentence summary of detected structure",
-  "parts": [
-    { "name": "Backrest Slat", "L": 85, "W": 18, "T": 540, "cx": -130, "cy": 720, "cz": -240, "rx": -0.24, "ry": 0, "rz": 0, "role": "primary", "stockType": "solid" }
-  ]
+  "W": 650,
+  "D": 840,
+  "H": 1080,
+  "seatHeight": 450,
+  "seatSlats": 7,
+  "backSlats": 3,
+  "backStyle": "slats",
+  "widerCenterSlat": true,
+  "backReclineDeg": 16,
+  "archedCrest": true,
+  "hasCrossRail": true,
+  "hasArms": true,
+  "hasRunners": true,
+  "frontStretchers": 1,
+  "sideStretchers": 1,
+  "shelves": 3,
+  "dividers": 0,
+  "hasBackPanel": true
 }
-For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.`;
+
+Rules:
+- Count the EXACT number of visible seat slats (use 1 if seat is a single solid slab or cushion), backrest slats/spindles, shelves, dividers, front stretchers, and side stretchers.
+- "widerCenterSlat": true ONLY if the middle vertical backrest slat is noticeably wider than the outer slats.
+- "backStyle": "slats" (flat wide boards), "spindles" (thin round/square sticks), or "solid" (single panel).
+- "backReclineDeg": realistic backward tilt angle in degrees (typically 12-20 for rocking chairs, 5-12 for dining chairs).
+- "recommended_wood": choose one of walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.
+- Estimate realistic overall dimensions in millimeters (W, D, H).`;
+
+      // Deterministic Parametric Furniture Builders (zero hallucinations, exact flush joinery!)
+      function buildParametricFurnitureFromSpec(spec) {
+        const parts = [];
+        let pIdx = 1;
+        const pushPart = (name, L, W, T, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', stockType = 'solid') => {
+          const rL = Math.max(12, Math.round(L));
+          const rW = Math.max(12, Math.round(W));
+          const rT = Math.max(12, Math.round(T));
+          const dims = [rL, rW, rT].sort((a, b) => b - a);
+          parts.push({
+            id: `PM-${pIdx++}`,
+            name,
+            L: rL, W: rW, T: rT,
+            cutL: dims[0], cutW: dims[1], cutT: dims[2],
+            cx: Math.round(cx), cy: Math.round(cy), cz: Math.round(cz),
+            rawCx: Math.round(cx), rawCy: Math.round(cy), rawCz: Math.round(cz),
+            offsetMm: 0,
+            rx, ry, rz,
+            role,
+            grain: 'Length',
+            stockType,
+          });
+        };
+
+        const arch = String(spec.archetype || 'rockingChair');
+        const W = Math.max(300, Math.min(2400, Number(spec.W) || 650));
+        const D = Math.max(250, Math.min(1800, Number(spec.D) || 800));
+        const H = Math.max(300, Math.min(2200, Number(spec.H) || 1060));
+
+        if (arch === 'rockingChair' || arch === 'armchair' || arch === 'chair' || arch === 'bench') {
+          const isRocker = arch === 'rockingChair' || !!spec.hasRunners;
+          const hasArms = (arch === 'rockingChair' || arch === 'armchair' || !!spec.hasArms) && arch !== 'bench';
+          const isBench = arch === 'bench';
+
+          const legT = isBench ? 44 : 38;
+          const slatT = 18;
+          const apronH = 56;
+          const seatH = Math.max(340, Math.min(H * 0.56, Number(spec.seatHeight) || 445));
+          const armH = seatH + (hasArms ? 215 : 0);
+
+          const frameW = Math.round(W * (hasArms ? 0.80 : 0.88));
+          const halfX = frameW / 2 - legT / 2;
+          const seatD = Math.round(Math.min(D * (isRocker ? 0.58 : 0.80), isBench ? D * 0.92 : 490));
+          const frontZ = seatD / 2 - legT / 2;
+          const backZ = -seatD / 2 + legT / 2;
+
+          const baseClear = isRocker ? 40 : 0; // runner height beneath legs
+          const reclineDeg = Math.max(0, Math.min(26, Number(spec.backReclineDeg) || (isRocker ? 16 : 8)));
+          const rad = (reclineDeg * Math.PI) / 180;
+          const cosR = Math.cos(rad);
+          const sinR = Math.sin(rad);
+
+          // Helper along the tilted backrest line starting at hinge (seatH, backZ)
+          const backY = (s) => seatH + s * cosR;
+          const backZAt = (s) => backZ - s * sinR;
+
+          // 1. Curved Rocking Runners (resting squarely on Y = 0)
+          if (isRocker) {
+            const runnerLen = Math.max(seatD + 280, Math.round(D * 0.96));
+            [-1, 1].forEach((sx) => {
+              pushPart('Rocking Runner', 34, runnerLen, 46, sx * halfX, 22, 0, 0, 0, 0, 'accent', 'solid');
+            });
+          }
+
+          // 2. Front Legs (continuous post from floor/runner up to underside of armrest or seat)
+          const frontTopY = hasArms ? armH - 12 : seatH - 8;
+          const frontH = Math.max(180, frontTopY - baseClear);
+          [-1, 1].forEach((sx) => {
+            pushPart('Leg', legT, legT, frontH, sx * halfX, baseClear + frontH / 2, frontZ, 0, 0, 0, 'accent', 'solid');
+          });
+
+          // 3. Lower Rear Legs (floor/runner up to seat pivot)
+          const lowerRearH = Math.max(180, seatH - baseClear);
+          [-1, 1].forEach((sx) => {
+            pushPart('Leg', legT, legT, lowerRearH, sx * halfX, baseClear + lowerRearH / 2, backZ, 0, 0, 0, 'accent', 'solid');
+          });
+
+          // 4. Continuous Tilted Backrest Stiles (from seat pivot up to total H)
+          const stileLen = Math.max(260, (H - seatH) / Math.max(0.75, cosR));
+          [-1, 1].forEach((sx) => {
+            pushPart(
+              'Backrest Stile',
+              legT, 44, stileLen,
+              sx * halfX, backY(stileLen / 2), backZAt(stileLen / 2),
+              -rad, 0, 0, 'primary', 'solid'
+            );
+          });
+
+          // 5. Seat Frame Aprons (flush between front & rear legs)
+          const innerW = Math.max(120, frameW - legT * 2);
+          const innerD = Math.max(120, seatD - legT * 2);
+          pushPart('Stretcher Rail', innerW, 24, apronH, 0, seatH - apronH / 2 - 4, frontZ, 0, 0, 0, 'primary', 'solid');
+          pushPart('Stretcher Rail', innerW, 24, apronH, 0, seatH - apronH / 2 - 4, backZ, 0, 0, 0, 'primary', 'solid');
+          [-1, 1].forEach((sx) => {
+            pushPart('Side Stretcher', 24, innerD, apronH, sx * halfX, seatH - apronH / 2 - 4, 0, 0, 0, 0, 'primary', 'solid');
+          });
+
+          // 6. Seat Slats (exact count from photo!) or Solid Slab
+          const seatSlats = Math.max(1, Math.min(12, Math.round(Number(spec.seatSlats) || 7)));
+          if (seatSlats === 1) {
+            pushPart('Top / Seat Slab', frameW + 10, seatD + 16, 26, 0, seatH + 9, 4, 0, 0, 0, 'primary', 'solid');
+          } else {
+            const gap = 8;
+            const totalSlatD = seatD + 10;
+            const slatW = Math.max(28, (totalSlatD - gap * (seatSlats - 1)) / seatSlats);
+            for (let i = 0; i < seatSlats; i++) {
+              const zPos = -totalSlatD / 2 + slatW / 2 + i * (slatW + gap) + 4;
+              pushPart('Seat Slat', frameW + 6, slatW, slatT, 0, seatH + slatT / 2, zPos, 0, 0, 0, 'primary', 'solid');
+            }
+          }
+
+          // 7. Lower Front & Side Stretchers
+          const nFrontStr = Math.max(0, Math.min(2, Math.round(Number(spec.frontStretchers ?? 1))));
+          for (let i = 0; i < nFrontStr; i++) {
+            const sy = baseClear + (seatH - baseClear) * (nFrontStr === 1 ? 0.34 : (i === 0 ? 0.24 : 0.56));
+            pushPart('Stretcher Rail', innerW, 24, 42, 0, sy, frontZ, 0, 0, 0, 'accent', 'solid');
+          }
+          const nSideStr = Math.max(0, Math.min(2, Math.round(Number(spec.sideStretchers ?? 1))));
+          for (let i = 0; i < nSideStr; i++) {
+            const sy = baseClear + (seatH - baseClear) * (nSideStr === 1 ? 0.36 : (i === 0 ? 0.26 : 0.58));
+            [-1, 1].forEach((sx) => {
+              pushPart('Side Stretcher', 24, innerD, 42, sx * halfX, sy, 0, 0, 0, 0, 'accent', 'solid');
+            });
+          }
+          // Rear stretcher for rigidity
+          pushPart('Stretcher Rail', innerW, 24, 42, 0, baseClear + (seatH - baseClear) * 0.36, backZ, 0, 0, 0, 'accent', 'solid');
+
+          // 8. Backrest Rails & Slats/Spindles (locked mathematically to stileLine!)
+          const lowRailS = 68;
+          const crestH = spec.archedCrest ? 84 : 68;
+          const crestS = stileLen - crestH / 2 - 14;
+          const midRailS = spec.hasCrossRail ? crestS - 90 : crestS - crestH / 2 - 12;
+
+          // Lower backrest rail
+          pushPart('Stretcher Rail', innerW, 22, 42, 0, backY(lowRailS), backZAt(lowRailS), -rad, 0, 0, 'primary', 'solid');
+          // Optional second horizontal cross-rail directly beneath crest rail (just like the porch rocker!)
+          if (spec.hasCrossRail) {
+            pushPart('Stretcher Rail', innerW, 22, 40, 0, backY(midRailS), backZAt(midRailS), -rad, 0, 0, 'primary', 'solid');
+          }
+          // Top Crest Rail
+          pushPart('Backrest Crest Rail', innerW, 24, crestH, 0, backY(crestS), backZAt(crestS), -rad, 0, 0, 'primary', 'solid');
+
+          // Backrest vertical slats / spindles / solid panel
+          const slatSpanS = Math.max(120, (midRailS - 18) - (lowRailS + 18));
+          const slatMidS = (lowRailS + midRailS) / 2;
+          const backCount = Math.max(1, Math.min(13, Math.round(Number(spec.backSlats) || 3)));
+          const backStyle = spec.backStyle || 'slats';
+
+          if (backStyle === 'solid' || backCount === 1) {
+            pushPart('Backrest Panel', innerW - 24, 18, slatSpanS, 0, backY(slatMidS), backZAt(slatMidS), -rad, 0, 0, 'primary', 'solid');
+          } else if (backStyle === 'slats' && spec.widerCenterSlat && backCount === 3) {
+            // Signature rocking chair pattern: wider center slat + two slightly narrower outer slats evenly spaced
+            const centerW = Math.round(innerW * 0.25);
+            const sideW = Math.round(innerW * 0.145);
+            const gapW = (innerW - centerW - sideW * 2) / 4;
+            const xCenter = 0;
+            const xSide = centerW / 2 + gapW + sideW / 2;
+            pushPart('Backrest Slat', centerW, slatT, slatSpanS, xCenter, backY(slatMidS), backZAt(slatMidS), -rad, 0, 0, 'primary', 'solid');
+            pushPart('Backrest Slat', sideW, slatT, slatSpanS, -xSide, backY(slatMidS), backZAt(slatMidS), -rad, 0, 0, 'primary', 'solid');
+            pushPart('Backrest Slat', sideW, slatT, slatSpanS, xSide, backY(slatMidS), backZAt(slatMidS), -rad, 0, 0, 'primary', 'solid');
+          } else {
+            const pW = backStyle === 'spindles' ? 22 : Math.max(38, Math.min(95, Math.round((innerW * 0.62) / backCount)));
+            const pT = backStyle === 'spindles' ? 22 : slatT;
+            const usable = Math.max(40, innerW - pW - 40);
+            for (let i = 0; i < backCount; i++) {
+              const cx = backCount === 1 ? 0 : -usable / 2 + (i / (backCount - 1)) * usable;
+              pushPart(
+                backStyle === 'spindles' ? 'Backrest Spindle' : 'Backrest Slat',
+                pW, pT, slatSpanS,
+                cx, backY(slatMidS), backZAt(slatMidS),
+                -rad, 0, 0, 'primary', 'solid'
+              );
+            }
+          }
+
+          // 9. Armrests (resting cleanly on front posts and reaching back into the tilted rear stiles!)
+          if (hasArms) {
+            const armJoinS = (armH - seatH) / Math.max(0.75, cosR);
+            const armBackZ = backZAt(armJoinS);
+            const armFrontZ = frontZ + 72; // gentle overhang past front post
+            const armLen = armFrontZ - armBackZ;
+            const armMidZ = (armFrontZ + armBackZ) / 2;
+            const armW = 74;
+            [-1, 1].forEach((sx) => {
+              pushPart('Armrest', armW, armLen, 24, sx * (halfX + 6), armH, armMidZ, 0, 0, 0, 'primary', 'solid');
+            });
+          }
+
+        } else if (arch === 'table' || arch === 'desk') {
+          const topT = 32;
+          const legS = 54;
+          const apronH = 72;
+          const ov = 45;
+          const fx = W / 2 - ov - legS / 2;
+          const fz = D / 2 - ov - legS / 2;
+          pushPart('Top / Seat Slab', W, D, topT, 0, H - topT / 2, 0, 0, 0, 0, 'primary', 'solid');
+          [[-fx, -fz], [fx, -fz], [-fx, fz], [fx, fz]].forEach(([lx, lz]) => {
+            pushPart('Leg', legS, legS, H - topT, lx, (H - topT) / 2, lz, 0, 0, 0, 'accent', 'solid');
+          });
+          pushPart('Stretcher Rail', Math.max(120, fx * 2 - legS), 22, apronH, 0, H - topT - apronH / 2, fz, 0, 0, 0, 'accent', 'solid');
+          pushPart('Stretcher Rail', Math.max(120, fx * 2 - legS), 22, apronH, 0, H - topT - apronH / 2, -fz, 0, 0, 0, 'accent', 'solid');
+          [-fx, fx].forEach((lx) => {
+            pushPart('Side Stretcher', 22, Math.max(120, fz * 2 - legS), apronH, lx, H - topT - apronH / 2, 0, 0, 0, 0, 'accent', 'solid');
+          });
+          if (spec.shelves > 0) {
+            pushPart('Lower Shelf', fx * 2 - legS, fz * 2 - legS, 20, 0, Math.round(H * 0.24), 0, 0, 0, 0, 'primary', 'solid');
+          }
+        } else {
+          // Cabinet / Bookshelf
+          const panelT = 20;
+          const innerW = Math.max(120, W - panelT * 2);
+          const innerH = Math.max(120, H - panelT * 2);
+          pushPart('Left Side Panel', panelT, D, H, -W / 2 + panelT / 2, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
+          pushPart('Right Side Panel', panelT, D, H, W / 2 - panelT / 2, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
+          pushPart('Top Panel', innerW, D, panelT, 0, H - panelT / 2, 0, 0, 0, 0, 'primary', 'sheet');
+          pushPart('Bottom Panel', innerW, D, panelT, 0, panelT / 2, 0, 0, 0, 0, 'primary', 'sheet');
+          if (spec.hasBackPanel !== false) {
+            pushPart('Back Panel', innerW, 12, innerH, 0, H / 2, -D / 2 + 6, 0, 0, 0, 'accent', 'sheet');
+          }
+          const nShelves = Math.max(0, Math.min(8, Math.round(Number(spec.shelves) || 2)));
+          for (let i = 1; i <= nShelves; i++) {
+            const sy = panelT + (i / (nShelves + 1)) * innerH;
+            pushPart('Shelf Panel', innerW, D - 18, panelT, 0, sy, 6, 0, 0, 0, 'primary', 'sheet');
+          }
+          const nDiv = Math.max(0, Math.min(6, Math.round(Number(spec.dividers) || 0)));
+          for (let i = 1; i <= nDiv; i++) {
+            const dx = -innerW / 2 + (i / (nDiv + 1)) * innerW;
+            pushPart('Vertical Divider', panelT, D - 18, innerH, dx, H / 2, 6, 0, 0, 0, 'primary', 'sheet');
+          }
+        }
+        return parts;
+      }
 
       const cadOnlyBtn = document.getElementById('cadOnlyRunBtn');
       if (cadOnlyBtn) {
@@ -7514,7 +7742,7 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
           const orig = cadOnlyBtn.innerHTML;
           cadOnlyBtn.disabled = true;
           cadOnlyBtn.classList.add('opacity-70');
-          cadOnlyBtn.textContent = 'Building CAD with Gemini…';
+          cadOnlyBtn.textContent = 'Building Parametric CAD…';
           try {
             await window.runAiCadBlueprint(false);
           } finally {
@@ -7530,8 +7758,8 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
         const apiKey = keyInput.value.trim();
         if (!apiKey || !state.lastPhotoDataUrl) return false;
 
-        let model = modelSel ? modelSel.value : 'gemini-3.5-flash-lite';
-        if (model.startsWith('gemini-2.5')) model = 'gemini-3.5-flash-lite';
+        let primaryModel = modelSel ? modelSel.value : 'gemini-3.5-flash-lite';
+        if (primaryModel.startsWith('gemini-2.5')) primaryModel = 'gemini-3.5-flash-lite';
         if (bpDetails) bpDetails.open = true;
 
         try {
@@ -7556,158 +7784,76 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
           const refAxis = refAxisSel ? refAxisSel.value : 'H';
           const refVal = parseFloat(refValInput ? refValInput.value : '');
           if (Number.isFinite(refVal) && refVal >= 100 && refVal <= 4000) {
-            contentsParts.push({ text: `Known real-world measurement anchor: overall ${refAxis} = ${Math.round(refVal)} mm. Scale all parts proportionally.` });
+            contentsParts.push({ text: `Known real-world scale anchor: overall ${refAxis} = ${Math.round(refVal)} mm.` });
           }
 
           const nViews = contentsParts.filter(p => p.inline_data).length;
-          setBpStatus(`Analyzing ${nViews} photo${nViews > 1 ? 's' : ''} with ${model}…`);
+          const tryModels = [primaryModel];
+          if (primaryModel === 'gemini-3.5-flash-lite') tryModels.push('gemini-3.6-flash');
 
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: contentsParts }],
-              generationConfig: {
-                responseMimeType: 'application/json',
-                thinkingConfig: { thinkingLevel: 'HIGH' },
-              },
-            }),
-          });
+          let spec = null;
+          let usedModel = primaryModel;
+          let lastErr = null;
 
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            const msg = (data && data.error && data.error.message) || `Gemini API error (${res.status})`;
-            throw new Error(msg);
+          for (let mi = 0; mi < tryModels.length; mi++) {
+            const mName = tryModels[mi];
+            for (let attempt = 0; attempt < 2; attempt++) {
+              setBpStatus(`Reading specs from ${nViews} photo${nViews > 1 ? 's' : ''} (${mName})…`);
+              const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: contentsParts }],
+                  generationConfig: {
+                    responseMimeType: 'application/json',
+                  },
+                }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok) {
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+                spec = JSON.parse(cleaned);
+                usedModel = mName;
+                break;
+              }
+              const msg = (data && data.error && data.error.message) || `Gemini API error (${res.status})`;
+              lastErr = new Error(msg);
+              if (res.status === 503 || res.status === 429) {
+                await new Promise(r => setTimeout(r, 1500));
+                continue;
+              }
+              break;
+            }
+            if (spec) break;
           }
 
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-          if (!cleaned) throw new Error('Model returned an empty blueprint. Try a clearer photo.');
-
-          let bp;
-          try {
-            bp = JSON.parse(cleaned);
-          } catch (_) {
-            throw new Error('Could not parse JSON blueprint returned by model.');
-          }
-          if (!bp || !Array.isArray(bp.parts) || bp.parts.length === 0) {
-            throw new Error('Blueprint contained no furniture parts.');
-          }
+          if (!spec) throw lastErr || new Error('Could not read furniture parameters from photo(s).');
 
           // Optional exact scale lock to user-supplied reference dimension
-          let scale = 1;
-          const ovW = Number(bp.overall_mm?.W) || 0;
-          const ovD = Number(bp.overall_mm?.D) || 0;
-          const ovH = Number(bp.overall_mm?.H) || 0;
           if (Number.isFinite(refVal) && refVal >= 100 && refVal <= 4000) {
-            const base = refAxis === 'W' ? ovW : (refAxis === 'D' ? ovD : ovH);
-            if (base > 40) scale = refVal / base;
-          }
-
-          const safeNum = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
-          let normalized = bp.parts.map((p, idx) => {
-            const L = Math.max(12, Math.round(safeNum(p.L, 40) * scale));
-            const W = Math.max(12, Math.round(safeNum(p.W, 40) * scale));
-            const T = Math.max(12, Math.round(safeNum(p.T, 40) * scale));
-            const cx = Math.round(safeNum(p.cx, 0) * scale);
-            const cy = Math.round(safeNum(p.cy, T / 2) * scale);
-            const cz = Math.round(safeNum(p.cz, 0) * scale);
-            const rx = Math.max(-1.2, Math.min(1.2, safeNum(p.rx, 0)));
-            const ry = Math.max(-3.15, Math.min(3.15, safeNum(p.ry, 0)));
-            const rz = Math.max(-1.2, Math.min(1.2, safeNum(p.rz, 0)));
-            const dims = [L, W, T].sort((a, b) => b - a);
-            return {
-              id: `BP-${idx + 1}`,
-              name: String(p.name || 'Panel').slice(0, 48),
-              L, W, T,
-              cutL: dims[0],
-              cutW: dims[1],
-              cutT: dims[2],
-              cx, cy, cz,
-              rawCx: cx, rawCy: cy, rawCz: cz,
-              offsetMm: 0,
-              rx, ry, rz,
-              role: p.role === 'accent' ? 'accent' : 'primary',
-              grain: 'Length',
-              stockType: p.stockType === 'sheet' ? 'sheet' : 'solid',
-            };
-          });
-
-          // Assembly Sanity Pass: lock backrest plane & clamp legs under seat so nothing floats or stabs through armrests
-          const seatPart = normalized.find(p => p.name === 'Top / Seat Slab' || p.name === 'Bench Seat Slab');
-          if (seatPart) {
-            const seatTopY = seatPart.cy + seatPart.T / 2;
-            const seatBotY = seatPart.cy - seatPart.T / 2;
-            // Clamp regular Leg parts so they never pierce up through the seat/armrests
-            normalized.forEach((p) => {
-              if (p.name === 'Leg' && p.cy + p.T / 2 > seatBotY + 12) {
-                const bottomY = Math.max(0, p.cy - p.T / 2);
-                const newH = Math.max(120, seatBotY - bottomY);
-                p.T = Math.round(newH);
-                p.cy = Math.round(bottomY + newH / 2);
-                p.rawCy = p.cy;
-                p.cutT = Math.min(p.L, p.W, p.T);
-                p.cutL = Math.max(p.L, p.W, p.T);
-                if (Math.abs(p.rx) > 0.25) p.rx = Math.sign(p.rx) * 0.14;
-              }
-            });
-            // Lock Backrest slats/spindles/panel/crest rail onto one shared tilted plane
-            const slats = normalized.filter(p => p.name === 'Backrest Slat' || p.name === 'Backrest Spindle' || p.name === 'Backrest Panel');
-            const crests = normalized.filter(p => p.name === 'Backrest Crest Rail');
-            if (slats.length > 0) {
-              const rxVals = slats.map(s => s.rx || 0).sort((a, b) => a - b);
-              const sharedRx = rxVals[Math.floor(rxVals.length / 2)];
-              const refSlat = slats[0];
-              const refY = refSlat.cy;
-              const refZ = refSlat.cz;
-              const planeZ = (y) => refZ + (y - refY) * Math.tan(sharedRx);
-              slats.forEach((s) => {
-                s.rx = sharedRx;
-                s.cz = Math.round(planeZ(s.cy));
-                s.rawCz = s.cz;
-              });
-              const slatTopY = Math.max(...slats.map(s => s.cy + s.T / 2));
-              crests.forEach((cr) => {
-                cr.rx = sharedRx;
-                // Keep crest rail snug onto the top of the backrest slats (no floating gap)
-                if (cr.cy - cr.T / 2 > slatTopY + 18) {
-                  cr.cy = Math.round(slatTopY + cr.T / 2 - 12);
-                  cr.rawCy = cr.cy;
-                }
-                cr.cz = Math.round(planeZ(cr.cy));
-                cr.rawCz = cr.cz;
-              });
+            const base = refAxis === 'W' ? Number(spec.W) : (refAxis === 'D' ? Number(spec.D) : Number(spec.H));
+            if (base > 40) {
+              const sc = refVal / base;
+              spec.W = Math.round((Number(spec.W) || 650) * sc);
+              spec.D = Math.round((Number(spec.D) || 800) * sc);
+              spec.H = Math.round((Number(spec.H) || 1060) * sc);
+              if (spec.seatHeight) spec.seatHeight = Math.round(Number(spec.seatHeight) * sc);
             }
           }
 
-          // Ground lowest point onto floor (Y = 0)
-          let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-          normalized.forEach((p) => {
-            minY = Math.min(minY, p.cy - p.T / 2);
-            maxY = Math.max(maxY, p.cy + p.T / 2);
-            minX = Math.min(minX, p.cx - p.L / 2);
-            maxX = Math.max(maxX, p.cx + p.L / 2);
-            minZ = Math.min(minZ, p.cz - p.W / 2);
-            maxZ = Math.max(maxZ, p.cz + p.W / 2);
-          });
-          if (Number.isFinite(minY)) {
-            const shiftY = -minY;
-            normalized.forEach((p) => {
-              p.cy = Math.round(p.cy + shiftY);
-              p.rawCy = p.cy;
-            });
-            maxY += shiftY;
-          }
+          const normalized = buildParametricFurnitureFromSpec(spec);
+          if (!normalized.length) throw new Error('Parametric builder returned 0 parts.');
 
           state.presetId = 'imported3D';
-          state.W = Math.max(200, Math.round(ovW > 0 ? ovW * scale : (maxX - minX)));
-          state.D = Math.max(150, Math.round(ovD > 0 ? ovD * scale : (maxZ - minZ)));
-          state.H = Math.max(200, Math.round(ovH > 0 ? ovH * scale : maxY));
+          state.W = Math.max(200, Math.round(Number(spec.W) || 650));
+          state.D = Math.max(150, Math.round(Number(spec.D) || 800));
+          state.H = Math.max(200, Math.round(Number(spec.H) || 1060));
 
           const validWoods = ['walnut', 'whiteOak', 'maple', 'cherry', 'birchPly', 'ebonizedAsh'];
-          if (bp.recommended_wood && validWoods.includes(bp.recommended_wood)) {
-            state.primaryWood = bp.recommended_wood;
+          if (spec.recommended_wood && validWoods.includes(spec.recommended_wood)) {
+            state.primaryWood = spec.recommended_wood;
           }
 
           state.scanCadParts = normalized;
@@ -7720,19 +7866,19 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
 
           const srcTitle = document.getElementById('transformSourceTitle');
           const srcCount = document.getElementById('transformEntityCount');
-          if (srcTitle) srcTitle.textContent = `AI Blueprint: ${bp.name || 'Custom Furniture'}`;
-          if (srcCount) srcCount.textContent = `${normalized.length} parametric parts`;
+          if (srcTitle) srcTitle.textContent = `Parametric CAD: ${spec.name || spec.archetype}`;
+          if (srcCount) srcCount.textContent = `${normalized.length} exact parts`;
 
           setBpStatus('', false);
-          showToast(`AI CAD ready: ${normalized.length} parts (${model})`);
+          showToast(`Exact CAD ready: ${spec.name || spec.archetype} (${normalized.length} parts · ${usedModel})`);
           renderAll();
           if (typeof switchTab === 'function') switchTab('studio');
           return true;
         } catch (err) {
           setBpStatus('', false);
-          const msg = err && err.message ? err.message : 'Failed to generate CAD blueprint.';
+          const msg = err && err.message ? err.message : 'Failed to build parametric CAD.';
           showBpError(msg);
-          if (!silentFallback) showToast(`AI CAD failed — check Gemini key in Scan tab`);
+          if (!silentFallback) showToast('CAD generation failed — check Gemini card');
           return false;
         }
       };
