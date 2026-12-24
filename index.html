@@ -409,6 +409,17 @@
                 Convert → CAD Parts
               </button>
             </div>
+            <div id="cadSymmetryRow" class="hidden w-full flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Spacing</span>
+                <button id="cadSymEvenBtn" type="button" class="rounded-md bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white transition">Even &amp; Symmetrical</button>
+                <button id="cadSymFreeBtn" type="button" class="rounded-md border border-white/15 px-2.5 py-1 text-[10px] font-medium text-neutral-300 transition">Original Scan</button>
+              </div>
+              <button id="cadSpacingToggleBtn" type="button" class="rounded-md border border-white/15 bg-surface px-2.5 py-1 text-[10px] font-semibold text-white transition">
+                Customize Spacing ▾
+              </button>
+            </div>
+            <div id="cadSpacingPanel" class="hidden w-full space-y-2.5 border-t border-white/10 pt-2.5"></div>
           </div>
 
           <!-- Exploded Joinery Visualizer Bar (docked OUTSIDE canvas so mobile taps always work!) -->
@@ -4451,6 +4462,7 @@
       if (cadToggle) cadToggle.classList.toggle('hidden', !(hasImportedObj && state.scanCadParts.length > 0));
       if (cadLbl) cadLbl.textContent = state.viewAsCad ? 'CAD' : 'Raw';
       if (scanStat) {
+        if (typeof renderCadSpacingUI === 'function') renderCadSpacingUI();
         scanStat.textContent = (state.scanCadParts.length > 0 && state.viewAsCad)
           ? `CAD Mode · ${state.scanCadParts.length} solid parts`
           : (state.scanCadParts.length > 0 ? `Raw AI Scan (${state.scanCadParts.length} CAD parts ready)` : 'Raw AI Scan · Unsegmented');
@@ -6787,6 +6799,259 @@
       return { cadParts, cutList: Array.from(grouped.values()), trimmedPct: trimPct };
     }
 
+    // =========================================================================
+    // GENERALIZED SYMMETRY & EVEN SPACING ENGINE (Applies to ALL furniture types)
+    // =========================================================================
+    function rebuildCadCutList(parts) {
+      const grouped = new Map();
+      (parts || []).forEach((cp) => {
+        const cL = Math.round(cp.cutL || Math.max(cp.L, cp.W, cp.T));
+        const cW2 = Math.round(cp.cutW || [cp.L, cp.W, cp.T].sort((a, b) => b - a)[1]);
+        const cT = Math.round(cp.cutT || Math.min(cp.L, cp.W, cp.T));
+        const key = `${cp.name}|${Math.round(cL / 15) * 15}|${Math.round(cW2 / 10) * 10}|${Math.round(cT / 5) * 5}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { name: cp.name, qty: 1, L: cL, W: cW2, T: cT, role: cp.role, grain: 'Length', stockType: cp.stockType || 'solid' });
+        } else {
+          grouped.get(key).qty += 1;
+        }
+      });
+      return Array.from(grouped.values());
+    }
+
+    function getRepeatableGroups(parts) {
+      const skip = new Set(['Splayed Leg', 'Leg Post', 'Stretcher Rail', 'Side Stretcher']);
+      const map = new Map();
+      (parts || []).forEach((p, idx) => {
+        if (skip.has(p.name)) return;
+        if (!map.has(p.name)) map.set(p.name, []);
+        map.get(p.name).push(idx);
+      });
+      const groups = [];
+      map.forEach((idxs, name) => {
+        if (idxs.length >= 2) {
+          const xs = idxs.map(i => parts[i].rawCx ?? parts[i].cx ?? 0);
+          const ys = idxs.map(i => parts[i].rawCy ?? parts[i].cy ?? 0);
+          const xSpan = Math.max(...xs) - Math.min(...xs);
+          const ySpan = Math.max(...ys) - Math.min(...ys);
+          const axis = xSpan >= ySpan ? 'x' : 'y';
+          idxs.sort((a, b) => ((parts[a][axis === 'x' ? 'rawCx' : 'rawCy'] ?? parts[a][axis === 'x' ? 'cx' : 'cy'] ?? 0) - (parts[b][axis === 'x' ? 'rawCx' : 'rawCy'] ?? parts[b][axis === 'x' ? 'cx' : 'cy'] ?? 0)));
+          groups.push({ name, axis, idxs });
+        }
+      });
+      return groups;
+    }
+
+    function applyCadSymmetry() {
+      const parts = state.scanCadParts || [];
+      if (!parts.length) return;
+      const mode = state.cadSymmetry || 'even';
+      const spreads = state.cadGroupSpreads || {};
+
+      // Ensure raw coords exist for older saved designs
+      parts.forEach((p) => {
+        if (p.rawCx === undefined) p.rawCx = p.cx || 0;
+        if (p.rawCy === undefined) p.rawCy = p.cy || 0;
+        if (p.rawCz === undefined) p.rawCz = p.cz || 0;
+        if (p.offsetMm === undefined) p.offsetMm = 0;
+      });
+
+      const centeredNames = new Set([
+        'Top / Seat Slab', 'Bench Seat Slab', 'Backrest Crest Rail', 'Backrest Panel',
+        'Top Panel', 'Bottom Panel', 'Back Panel', 'Lower Shelf', 'Center H-Stretcher'
+      ]);
+
+      // Reset to raw first
+      parts.forEach((p) => {
+        p.cx = p.rawCx;
+        p.cy = p.rawCy;
+        p.cz = p.rawCz;
+      });
+
+      if (mode === 'even') {
+        // 1. Center single structural parts symmetrically on X = 0
+        parts.forEach((p) => {
+          if (centeredNames.has(p.name)) p.cx = 0;
+        });
+
+        // 2. Evenly space ANY repeating array (spindles, dividers, shelves, slats, etc.)
+        const groups = getRepeatableGroups(parts);
+        groups.forEach(({ name, axis, idxs }) => {
+          const spreadFactor = (spreads[name] !== undefined ? spreads[name] : 100) / 100;
+          const n = idxs.length;
+          if (axis === 'x') {
+            const rawXs = idxs.map(i => parts[i].rawCx);
+            const rawYs = idxs.map(i => parts[i].rawCy).sort((a, b) => a - b);
+            const rawZs = idxs.map(i => parts[i].rawCz).sort((a, b) => a - b);
+            const medY = rawYs[Math.floor(rawYs.length / 2)];
+            const medZ = rawZs[Math.floor(rawZs.length / 2)];
+            const halfSpan = ((Math.abs(Math.min(...rawXs)) + Math.abs(Math.max(...rawXs))) / 2) * spreadFactor;
+            idxs.forEach((pi, k) => {
+              const p = parts[pi];
+              p.cx = Math.round((n === 1 ? 0 : -halfSpan + (k / (n - 1)) * (halfSpan * 2)) + (p.offsetMm || 0));
+              p.cy = Math.round(medY);
+              p.cz = Math.round(medZ);
+            });
+          } else {
+            const rawYs = idxs.map(i => parts[i].rawCy);
+            const rawZs = idxs.map(i => parts[i].rawCz).sort((a, b) => a - b);
+            const medZ = rawZs[Math.floor(rawZs.length / 2)];
+            const minY = Math.min(...rawYs);
+            const maxY = Math.max(...rawYs);
+            const midY = (minY + maxY) / 2;
+            const halfSpan = ((maxY - minY) / 2) * spreadFactor;
+            idxs.forEach((pi, k) => {
+              const p = parts[pi];
+              p.cx = 0;
+              p.cy = Math.round((n === 1 ? midY : (midY - halfSpan) + (k / (n - 1)) * (halfSpan * 2)) + (p.offsetMm || 0));
+              p.cz = Math.round(medZ);
+            });
+          }
+        });
+      } else {
+        // Free / Original Scan spacing + any manual per-piece offsets
+        const groups = getRepeatableGroups(parts);
+        groups.forEach(({ axis, idxs }) => {
+          idxs.forEach((pi) => {
+            const p = parts[pi];
+            if (axis === 'x') p.cx = Math.round(p.rawCx + (p.offsetMm || 0));
+            else p.cy = Math.round(p.rawCy + (p.offsetMm || 0));
+          });
+        });
+      }
+      renderCadSpacingUI();
+    }
+
+    function renderCadSpacingUI() {
+      const symRow = document.getElementById('cadSymmetryRow');
+      const panel = document.getElementById('cadSpacingPanel');
+      const evenBtn = document.getElementById('cadSymEvenBtn');
+      const freeBtn = document.getElementById('cadSymFreeBtn');
+      if (!symRow || !panel) return;
+      const show = !!(state.viewAsCad && state.scanCadParts && state.scanCadParts.length > 0);
+      symRow.classList.toggle('hidden', !show);
+      if (!show) { panel.classList.add('hidden'); return; }
+
+      const isEven = (state.cadSymmetry || 'even') === 'even';
+      if (evenBtn && freeBtn) {
+        evenBtn.className = isEven
+          ? 'rounded-md bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white transition'
+          : 'rounded-md border border-white/15 px-2.5 py-1 text-[10px] font-medium text-neutral-300 transition';
+        freeBtn.className = !isEven
+          ? 'rounded-md bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white transition'
+          : 'rounded-md border border-white/15 px-2.5 py-1 text-[10px] font-medium text-neutral-300 transition';
+      }
+
+      const groups = getRepeatableGroups(state.scanCadParts);
+      if (!groups.length) {
+        panel.innerHTML = '<div class="text-[10px] text-neutral-400">All structural parts centered symmetrically. Add shelves, dividers, or spindles to adjust array spacing.</div>';
+        return;
+      }
+      const spreads = state.cadGroupSpreads || {};
+      panel.innerHTML = groups.map((g) => {
+        const spVal = spreads[g.name] !== undefined ? spreads[g.name] : 100;
+        const gEnc = encodeURIComponent(g.name);
+        const sliders = g.idxs.map((pi, k) => {
+          const p = state.scanCadParts[pi];
+          const off = p.offsetMm || 0;
+          return `<div class="flex items-center gap-1.5 text-[10px]">
+            <span class="w-6 font-mono text-neutral-400">#${k + 1}</span>
+            <input type="range" min="-80" max="80" step="2" value="${off}" data-part-offset-idx="${pi}" class="flex-1 accent-crimson" />
+            <span class="w-10 text-right font-mono text-neutral-300">${off > 0 ? '+' : ''}${off}mm</span>
+          </div>`;
+        }).join('');
+        return `<div class="rounded-xl border border-white/10 bg-obsidian/70 p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-white text-[11px]">${g.name} <span class="font-mono text-crimson">(${g.idxs.length})</span></span>
+            <div class="flex items-center gap-1">
+              <button type="button" data-grp-count-dec="${gEnc}" class="h-6 w-6 rounded-md border border-white/15 bg-surface text-white text-xs font-bold">−</button>
+              <button type="button" data-grp-count-inc="${gEnc}" class="h-6 w-6 rounded-md border border-white/15 bg-surface text-white text-xs font-bold">+</button>
+              <button type="button" data-grp-reset="${gEnc}" class="ml-1 rounded-md border border-white/15 px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white">Reset</button>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-[10px] text-neutral-400">
+            <span class="w-14">Spread</span>
+            <input type="range" min="60" max="115" step="1" value="${spVal}" data-grp-spread="${gEnc}" class="flex-1 accent-crimson" />
+            <span class="w-9 text-right font-mono text-white">${spVal}%</span>
+          </label>
+          <details class="text-[10px]">
+            <summary class="cursor-pointer text-neutral-400 hover:text-white select-none">Manual piece offsets (uneven / custom spacing)</summary>
+            <div class="mt-2 space-y-1 max-h-36 overflow-y-auto pr-1">${sliders}</div>
+          </details>
+        </div>`;
+      }).join('');
+    }
+
+    function bindCadSpacingEvents() {
+      const evenBtn = document.getElementById('cadSymEvenBtn');
+      const freeBtn = document.getElementById('cadSymFreeBtn');
+      const togBtn = document.getElementById('cadSpacingToggleBtn');
+      const panel = document.getElementById('cadSpacingPanel');
+      if (evenBtn) evenBtn.addEventListener('click', () => {
+        state.cadSymmetry = 'even';
+        applyCadSymmetry();
+        renderAll();
+      });
+      if (freeBtn) freeBtn.addEventListener('click', () => {
+        state.cadSymmetry = 'raw';
+        applyCadSymmetry();
+        renderAll();
+      });
+      if (togBtn && panel) togBtn.addEventListener('click', () => {
+        const opening = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden');
+        togBtn.textContent = opening ? 'Customize Spacing ▴' : 'Customize Spacing ▾';
+        if (opening) renderCadSpacingUI();
+      });
+      if (panel) {
+        panel.addEventListener('input', (e) => {
+          if (e.target.dataset.grpSpread !== undefined) {
+            const name = decodeURIComponent(e.target.dataset.grpSpread);
+            state.cadGroupSpreads = state.cadGroupSpreads || {};
+            state.cadGroupSpreads[name] = parseInt(e.target.value, 10) || 100;
+            state.cadSymmetry = 'even';
+            applyCadSymmetry();
+            renderAll();
+          } else if (e.target.dataset.partOffsetIdx !== undefined) {
+            const idx = parseInt(e.target.dataset.partOffsetIdx, 10);
+            if (state.scanCadParts[idx]) {
+              state.scanCadParts[idx].offsetMm = parseInt(e.target.value, 10) || 0;
+              applyCadSymmetry();
+              renderAll();
+            }
+          }
+        });
+        panel.addEventListener('click', (e) => {
+          const dec = e.target.closest('[data-grp-count-dec]');
+          const inc = e.target.closest('[data-grp-count-inc]');
+          const rst = e.target.closest('[data-grp-reset]');
+          if (dec || inc) {
+            const name = decodeURIComponent((dec || inc).dataset[dec ? 'grpCountDec' : 'grpCountInc']);
+            const matching = state.scanCadParts.map((p, i) => ({ p, i })).filter(x => x.p.name === name);
+            if (dec && matching.length > 2) {
+              state.scanCadParts.splice(matching[matching.length - 1].i, 1);
+            } else if (inc && matching.length > 0 && matching.length < 30) {
+              const sample = matching[matching.length - 1].p;
+              const clone = Object.assign({}, sample, { id: 'CAD-' + Date.now(), offsetMm: 0 });
+              state.scanCadParts.push(clone);
+            }
+            state.cadSymmetry = 'even';
+            applyCadSymmetry();
+            state.extractedParts = rebuildCadCutList(state.scanCadParts);
+            renderAll();
+          } else if (rst) {
+            const name = decodeURIComponent(rst.dataset.grpReset);
+            state.cadGroupSpreads = state.cadGroupSpreads || {};
+            state.cadGroupSpreads[name] = 100;
+            state.scanCadParts.forEach(p => { if (p.name === name) p.offsetMm = 0; });
+            state.cadSymmetry = 'even';
+            applyCadSymmetry();
+            renderAll();
+          }
+        });
+      }
+    }
+    bindCadSpacingEvents();
+
     function runScanToCad(manualTrim) {
       if (!state.imported3DObject) {
         showToast('Load a 3D scan first');
@@ -6797,8 +7062,17 @@
         showToast('Could not detect parts from scan');
         return;
       }
+      // Snapshot raw scanned coordinates so Even <-> Original Scan toggles are 100% lossless
+      res.cadParts.forEach((p) => {
+        if (p.rawCx === undefined) p.rawCx = p.cx || 0;
+        if (p.rawCy === undefined) p.rawCy = p.cy || 0;
+        if (p.rawCz === undefined) p.rawCz = p.cz || 0;
+        if (p.offsetMm === undefined) p.offsetMm = 0;
+      });
       state.scanCadParts = res.cadParts;
-      state.extractedParts = res.cutList;
+      state.cadSymmetry = 'even';
+      applyCadSymmetry();
+      state.extractedParts = rebuildCadCutList(state.scanCadParts);
       state.viewAsCad = true;
       state.importedCutListTemplate = 'actual';
       if (typeof updateJoineryUI === 'function') updateJoineryUI();
