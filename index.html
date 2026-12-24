@@ -657,7 +657,7 @@
                 <option value="Client">Client</option>
                 <option value="Team">Team</option>
               </select>
-              <input id="noteTextInput" type="text" placeholder="Add annotation or feedback..." class="flex-1 min-w-0 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+              <input id="noteTextInput" type="text" placeholder="Add annotation or feedback..." class="flex-1 min-w-0 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               <button type="submit" class="rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">Add</button>
             </form>
           </div>
@@ -694,7 +694,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative">
             <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-500"></i>
-            <input id="cutSearchInput" type="text" placeholder="Filter parts..." class="rounded-lg border border-borderline bg-obsidian pl-8 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 outline-none focus:border-crimson w-48 sm:w-60" />
+            <input id="cutSearchInput" type="text" placeholder="Filter parts..." class="rounded-lg border border-borderline bg-obsidian pl-8 pr-3 py-1.5 text-xs text-white placeholder-neutral-500 outline-none focus:border-crimson w-48 sm:w-60" autocomplete="off" data-1p-ignore="true" />
           </div>
           <select id="cutGroupFilter" class="rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs text-white outline-none focus:border-crimson">
             <option value="all">All Materials</option>
@@ -925,15 +925,15 @@
           <div class="grid grid-cols-3 gap-1.5 text-[10px]">
             <label class="space-y-0.5">
               <span class="text-neutral-400">€/Sheet</span>
-              <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+              <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
             <label class="space-y-0.5">
               <span class="text-neutral-400">€/m³ Solid</span>
-              <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+              <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
             <label class="space-y-0.5">
               <span class="text-neutral-400">+HW/Fin %</span>
-              <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+              <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
           </div>
           <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
@@ -1010,15 +1010,15 @@
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label class="block text-[10px] text-neutral-400 mb-1">Width (mm)</label>
-                <input id="srcWInput" type="number" min="200" max="2400" step="10" value="460" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" />
+                <input id="srcWInput" type="number" min="200" max="2400" step="10" value="460" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               </div>
               <div>
                 <label class="block text-[10px] text-neutral-400 mb-1">Depth (mm)</label>
-                <input id="srcDInput" type="number" min="180" max="1200" step="10" value="330" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" />
+                <input id="srcDInput" type="number" min="180" max="1200" step="10" value="330" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               </div>
               <div>
                 <label class="block text-[10px] text-neutral-400 mb-1">Height (mm)</label>
-                <input id="srcHInput" type="number" min="250" max="2100" step="10" value="660" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" />
+                <input id="srcHInput" type="number" min="250" max="2100" step="10" value="660" class="w-full rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               </div>
             </div>
 
@@ -1117,9 +1117,9 @@
                   <option value="worker">Cloudflare Worker + Meshy</option>
                   <option value="meshy">Direct Meshy API Key</option>
                 </select>
-                <input id="aiApiKeyInput" type="password" placeholder="Optional HF Read Token (hf_...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+                <input id="aiApiKeyInput" type="password" placeholder="Optional HF Read Token (hf_...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               </div>
-              <input id="aiCustomUrlInput" type="url" value="" placeholder="https://yourname-woodflow-3d.hf.space/image-to-3d" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] font-mono text-white placeholder-neutral-500 outline-none focus:border-crimson" />
+              <input id="aiCustomUrlInput" type="url" value="" placeholder="https://yourname-woodflow-3d.hf.space/image-to-3d" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] font-mono text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               <!-- Optional Multi-View Angles (Front = main uploaded photo) -->
               <div class="rounded-lg border border-borderline bg-surface/60 p-2 space-y-1.5">
                 <div class="flex items-center justify-between">
@@ -1434,19 +1434,19 @@
           <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label class="block">
               <span class="text-[11px] font-medium text-neutral-400">VAT Rate (%)</span>
-              <input id="shopVatPct" type="number" step="0.1" min="0" max="30" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+              <input id="shopVatPct" type="number" step="0.1" min="0" max="30" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
             <label class="block">
               <span class="text-[11px] font-medium text-neutral-400">Bijberoep Social (%)</span>
-              <input id="shopSocialPct" type="number" step="0.1" min="0" max="50" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+              <input id="shopSocialPct" type="number" step="0.1" min="0" max="50" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
             <label class="block">
               <span class="text-[11px] font-medium text-neutral-400">Marginal Tax (%)</span>
-              <input id="shopTaxPct" type="number" step="0.5" min="0" max="65" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+              <input id="shopTaxPct" type="number" step="0.5" min="0" max="65" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
             <label class="block">
               <span class="text-[11px] font-medium text-neutral-400">Saint-Gilles Surcharge (%)</span>
-              <input id="shopMuniPct" type="number" step="0.1" min="0" max="15" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" />
+              <input id="shopMuniPct" type="number" step="0.1" min="0" max="15" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-sm text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             </label>
           </div>
         </div>
@@ -1513,20 +1513,20 @@
             <button type="button" data-close-modal="shopCommModal" class="text-neutral-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Project Title</span><input id="scTitle" type="text" placeholder="e.g. Oak Hallway Bench" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Client</span><input id="scClient" type="text" placeholder="Client name" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Project Title</span><input id="scTitle" type="text" placeholder="e.g. Oak Hallway Bench" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Client</span><input id="scClient" type="text" placeholder="Client name" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
             <label class="block"><span class="text-[11px] text-neutral-400">Status</span>
               <select id="scStatus" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson">
                 <option>Quote</option><option>Approved</option><option>In Build</option><option>Delivered</option><option>Paid</option>
               </select>
             </label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Price excl. VAT (€)</span><input id="scPrice" type="number" step="10" value="1800" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Deposit Paid (€)</span><input id="scDeposit" type="number" step="10" value="0" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Materials (€)</span><input id="scMaterials" type="number" step="1" value="420" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Hardware (€)</span><input id="scHardware" type="number" step="1" value="85" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Waste / Offcuts (€)</span><input id="scWaste" type="number" step="1" value="40" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Outsourced CNC/Finish (€)</span><input id="scOutsource" type="number" step="1" value="0" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Quoted Hours</span><input id="scQuotedH" type="number" step="0.5" value="14" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Price excl. VAT (€)</span><input id="scPrice" type="number" step="10" value="1800" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Deposit Paid (€)</span><input id="scDeposit" type="number" step="10" value="0" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Materials (€)</span><input id="scMaterials" type="number" step="1" value="420" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Hardware (€)</span><input id="scHardware" type="number" step="1" value="85" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Waste / Offcuts (€)</span><input id="scWaste" type="number" step="1" value="40" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Outsourced CNC/Finish (€)</span><input id="scOutsource" type="number" step="1" value="0" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Quoted Hours</span><input id="scQuotedH" type="number" step="0.5" value="14" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
           </div>
           <button type="button" id="scSaveBtn" class="w-full rounded-xl bg-crimson py-2.5 text-xs font-bold text-white active:scale-[0.99] transition">Save Commission</button>
         </div>
@@ -1540,11 +1540,11 @@
             <button type="button" data-close-modal="shopMatModal" class="text-neutral-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
-            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Item / SKU</span><input id="smItem" type="text" placeholder="e.g. Birch Ply 18mm 2500×1250" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Item / SKU</span><input id="smItem" type="text" placeholder="e.g. Birch Ply 18mm 2500×1250" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
             <label class="block"><span class="text-[11px] text-neutral-400">Project ID</span><select id="smProj" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson"></select></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Supplier</span><input id="smSupplier" type="text" placeholder="e.g. Cras / Van Marcke" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Cost excl. VAT (€)</span><input id="smCost" type="number" step="0.5" value="120" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Waste / Offcut (%)</span><input id="smWastePct" type="number" step="1" min="0" max="100" value="12" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Supplier</span><input id="smSupplier" type="text" placeholder="e.g. Cras / Van Marcke" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Cost excl. VAT (€)</span><input id="smCost" type="number" step="0.5" value="120" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Waste / Offcut (%)</span><input id="smWastePct" type="number" step="1" min="0" max="100" value="12" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
           </div>
           <button type="button" id="smSaveBtn" class="w-full rounded-xl bg-crimson py-2.5 text-xs font-bold text-white active:scale-[0.99] transition">Save Material Entry</button>
         </div>
@@ -1565,8 +1565,8 @@
                 <option>Quoting / CAD</option><option>Milling / Prep</option><option>Joinery</option><option>Assembly</option><option>Finishing</option><option>Delivery / Admin</option>
               </select>
             </label>
-            <label class="block"><span class="text-[11px] text-neutral-400">Hours</span><input id="stHours" type="number" step="0.25" min="0.25" value="2" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" /></label>
-            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Notes / Bottleneck</span><input id="stNotes" type="text" placeholder="e.g. Dovetail fitting took extra sanding" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" /></label>
+            <label class="block"><span class="text-[11px] text-neutral-400">Hours</span><input id="stHours" type="number" step="0.25" min="0.25" value="2" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 font-mono text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
+            <label class="col-span-2 block"><span class="text-[11px] text-neutral-400">Notes / Bottleneck</span><input id="stNotes" type="text" placeholder="e.g. Dovetail fitting took extra sanding" class="mt-1 w-full rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" /></label>
           </div>
           <button type="button" id="stSaveBtn" class="w-full rounded-xl bg-crimson py-2.5 text-xs font-bold text-white active:scale-[0.99] transition">Save Time Log</button>
         </div>
@@ -1619,26 +1619,26 @@
       <form id="addPartForm" class="space-y-3">
         <div>
           <label class="block text-[11px] text-neutral-400 mb-1">Part Name</label>
-          <input id="newPartName" required type="text" placeholder="e.g. Drawer Divider" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" />
+          <input id="newPartName" required type="text" placeholder="e.g. Drawer Divider" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block text-[11px] text-neutral-400 mb-1">Length (<span class="unit-lbl">mm</span>)</label>
-            <input id="newPartL" required type="number" step="1" min="10" value="450" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <input id="newPartL" required type="number" step="1" min="10" value="450" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
           </div>
           <div>
             <label class="block text-[11px] text-neutral-400 mb-1">Width (<span class="unit-lbl">mm</span>)</label>
-            <input id="newPartW" required type="number" step="1" min="10" value="150" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <input id="newPartW" required type="number" step="1" min="10" value="150" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
           </div>
           <div>
             <label class="block text-[11px] text-neutral-400 mb-1">Thick (<span class="unit-lbl">mm</span>)</label>
-            <input id="newPartT" required type="number" step="1" min="3" value="19" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <input id="newPartT" required type="number" step="1" min="3" value="19" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-2 text-xs font-mono text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-[11px] text-neutral-400 mb-1">Quantity</label>
-            <input id="newPartQty" required type="number" min="1" max="50" value="2" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs font-mono text-white outline-none focus:border-crimson" />
+            <input id="newPartQty" required type="number" min="1" max="50" value="2" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs font-mono text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
           </div>
           <div>
             <label class="block text-[11px] text-neutral-400 mb-1">Wood Assignment</label>
@@ -4177,11 +4177,11 @@
         <div class="grid grid-cols-12 items-center gap-2 px-4 py-2.5 text-xs">
           <div class="col-span-5 flex items-center gap-2">
             <span class="h-2.5 w-2.5 rounded-sm shrink-0 border border-white/20" style="background:${l.color}"></span>
-            <input data-li="${i}" data-lk="acad" value="${l.acad}" class="layer-input w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-neutral-200 outline-none focus:border-crimson" />
+            <input data-li="${i}" data-lk="acad" value="${l.acad}" class="layer-input w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-neutral-200 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
           </div>
           <div class="col-span-2 text-center text-neutral-500">↔</div>
           <div class="col-span-5">
-            <input data-li="${i}" data-lk="skp" value="${l.skp}" class="layer-input w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" />
+            <input data-li="${i}" data-lk="skp" value="${l.skp}" class="layer-input w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
           </div>
         </div>
       `).join('');
@@ -5968,6 +5968,41 @@
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, w, h);
             ctx.drawImage(im, 0, 0, w, h);
+            // Auto shadow/highlight leveling so harsh cast shadows & glare don't confuse 3D reconstruction
+            try {
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const d = imgData.data;
+              const hist = new Uint32Array(256);
+              const step = 4 * 2; // sample every 2nd pixel for speed on iPhone
+              let total = 0;
+              for (let i = 0; i < d.length; i += step) {
+                const lum = (d[i] * 77 + d[i+1] * 150 + d[i+2] * 29) >> 8;
+                hist[lum]++;
+                total++;
+              }
+              const pct = (p) => {
+                let acc = 0, target = total * p;
+                for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc >= target) return b; }
+                return 255;
+              };
+              const p05 = pct(0.05), p50 = pct(0.50), p95 = pct(0.95);
+              if (p95 - p05 > 130 || p05 < 32 || p95 > 230) {
+                const lut = new Uint8Array(256);
+                const gamma = p50 < 110 ? 0.80 : (p50 > 155 ? 1.12 : 0.92);
+                const span = Math.max(40, p95 - p05);
+                for (let b = 0; b < 256; b++) {
+                  const norm = Math.min(1, Math.max(0, (b - p05 * 0.45) / (span + p05 * 0.45)));
+                  const lifted = Math.pow(norm, gamma) * 255;
+                  lut[b] = Math.min(255, Math.max(0, Math.round(b * 0.35 + lifted * 0.65)));
+                }
+                for (let i = 0; i < d.length; i += 4) {
+                  d[i] = lut[d[i]];
+                  d[i+1] = lut[d[i+1]];
+                  d[i+2] = lut[d[i+2]];
+                }
+                ctx.putImageData(imgData, 0, 0);
+              }
+            } catch (_) {}
             try { resolve(c.toDataURL('image/jpeg', q)); } catch (_) { resolve(dataUrl); }
           };
           im.onerror = () => resolve(dataUrl);
