@@ -1160,6 +1160,9 @@
                   <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-crimson hover:underline">Get free key ↗</a>
                   <span>Stored locally on device</span>
                 </div>
+                <button type="button" id="cadOnlyRunBtn" class="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg bg-crimson px-3 py-2 text-xs font-semibold text-white hover:bg-crimson-hover transition">
+                  <i data-lucide="box" class="h-3.5 w-3.5"></i> Generate CAD Model Only
+                </button>
                 <div id="bpStatusWrap" class="hidden rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-neutral-200 flex items-center gap-2">
                   <span class="h-2 w-2 rounded-full bg-crimson animate-pulse shrink-0"></span>
                   <span id="bpStatusText">Analyzing furniture parts…</span>
@@ -7496,6 +7499,31 @@ ACCURACY RULES (CRITICAL FOR 3D ALIGNMENT):
   ]
 }
 For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.`;
+
+      const cadOnlyBtn = document.getElementById('cadOnlyRunBtn');
+      if (cadOnlyBtn) {
+        cadOnlyBtn.addEventListener('click', async () => {
+          if (!keyInput.value.trim()) {
+            showBpError('Paste your Gemini API key above first (free at aistudio.google.com/apikey).');
+            return;
+          }
+          if (!state.lastPhotoDataUrl) {
+            showBpError('Upload at least one furniture photo (.JPG / .PNG) in the dropzone above first.');
+            return;
+          }
+          const orig = cadOnlyBtn.innerHTML;
+          cadOnlyBtn.disabled = true;
+          cadOnlyBtn.classList.add('opacity-70');
+          cadOnlyBtn.textContent = 'Building CAD with Gemini…';
+          try {
+            await window.runAiCadBlueprint(false);
+          } finally {
+            cadOnlyBtn.disabled = false;
+            cadOnlyBtn.classList.remove('opacity-70');
+            cadOnlyBtn.innerHTML = orig;
+          }
+        });
+      }
 
       window.runAiCadBlueprint = async (silentFallback = false) => {
         if (errBox) errBox.classList.add('hidden');
