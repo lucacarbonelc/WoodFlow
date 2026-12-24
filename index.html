@@ -1099,52 +1099,51 @@
               Wrap each panel as a SketchUp Component
             </label>
 
-            <!-- Photo -> Parametric CAD Blueprint (AI Vision) -->
-            <div class="rounded-xl border border-crimson/50 bg-obsidian p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-1.5">
-                  <i data-lucide="scan-box" class="h-3.5 w-3.5 text-crimson"></i>
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-white">Photo → CAD Blueprint (AI)</span>
-                </div>
-                <span class="rounded bg-crimson/20 px-1.5 py-0.5 font-mono text-[9px] text-crimson font-semibold">Any Furniture</span>
-              </div>
-              <p class="text-[11px] text-neutral-400 leading-snug">
-                Sends your uploaded photo(s) directly to <span class="text-white">Gemini Vision</span> to build clean, editable CAD parts (slats, curved runners, armrests, recline, panels) — no brittle scan heuristics.
-              </p>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input id="bpApiKeyInput" type="password" placeholder="Gemini API Key (AIza...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-                <select id="bpModelSelect" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
-                  <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (Fast / Free)</option>
-                  <option value="gemini-2.5-pro">Gemini 2.5 Pro (Highest Detail)</option>
-                </select>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] text-neutral-400 mb-1">Optional Scale Anchor</label>
-                  <select id="bpRefAxisSelect" class="w-full rounded-lg border border-borderline bg-surface px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
-                    <option value="H" selected>Overall Height (H)</option>
-                    <option value="W">Overall Width (W)</option>
-                    <option value="D">Overall Depth (D)</option>
+            <!-- Compact CAD AI Settings (used automatically by Convert -> CAD Parts) -->
+            <details id="bpSettingsDetails" class="rounded-xl border border-borderline bg-obsidian px-3.5 py-2.5">
+              <summary class="flex cursor-pointer items-center justify-between text-[11px] font-semibold text-white list-none">
+                <span class="flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="h-3.5 w-3.5 text-crimson"></i>
+                  <span>CAD Accuracy Engine (Gemini)</span>
+                </span>
+                <span class="rounded bg-crimson/15 px-1.5 py-0.5 font-mono text-[9px] text-crimson">Free Tier</span>
+              </summary>
+              <div class="mt-2.5 space-y-2 border-t border-borderline pt-2.5">
+                <p class="text-[10px] text-neutral-400 leading-snug">
+                  When set, tapping <span class="text-white font-medium">Convert → CAD Parts</span> automatically analyzes your photo(s) with Gemini Vision instead of mesh heuristics. You can even skip the 360° mesh step if you only need CAD.
+                </p>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input id="bpApiKeyInput" type="password" placeholder="Gemini API Key (AIza...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+                  <select id="bpModelSelect" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                    <option value="gemini-3.5-flash-lite" selected>Gemini 3.5 Flash-Lite (Free)</option>
+                    <option value="gemini-3.6-flash">Gemini 3.6 Flash (Higher Detail)</option>
                   </select>
                 </div>
-                <div>
-                  <label class="block text-[10px] text-neutral-400 mb-1">Known Size (mm, optional)</label>
-                  <input id="bpRefValInput" type="number" min="100" max="4000" step="10" placeholder="e.g. 1060" class="w-full rounded-lg border border-borderline bg-surface px-2 py-1.5 font-mono text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-neutral-400 mb-1">Scale Anchor (optional)</label>
+                    <select id="bpRefAxisSelect" class="w-full rounded-lg border border-borderline bg-surface px-2 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+                      <option value="H" selected>Height (H)</option>
+                      <option value="W">Width (W)</option>
+                      <option value="D">Depth (D)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-neutral-400 mb-1">Known Size (mm)</label>
+                    <input id="bpRefValInput" type="number" min="100" max="4000" step="10" placeholder="e.g. 1060" class="w-full rounded-lg border border-borderline bg-surface px-2 py-1.5 font-mono text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+                  </div>
                 </div>
+                <div class="flex items-center justify-between text-[10px] text-neutral-400">
+                  <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-crimson hover:underline">Get free key ↗</a>
+                  <span>Stored locally on device</span>
+                </div>
+                <div id="bpStatusWrap" class="hidden rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-neutral-200 flex items-center gap-2">
+                  <span class="h-2 w-2 rounded-full bg-crimson animate-pulse shrink-0"></span>
+                  <span id="bpStatusText">Analyzing furniture parts…</span>
+                </div>
+                <div id="bpErrorBox" class="hidden rounded-lg border border-crimson/40 bg-crimson/10 px-2.5 py-1.5 text-[10px] text-neutral-200 leading-snug"></div>
               </div>
-              <div class="flex items-center justify-between gap-2 text-[10px] text-neutral-400">
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-crimson hover:underline">Get free Gemini API key ↗</a>
-                <span>Uses main + extra angles above</span>
-              </div>
-              <button type="button" id="runBlueprintBtn" class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-crimson px-3 py-2 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">
-                <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Generate CAD Blueprint from Photo(s)
-              </button>
-              <div id="bpStatusWrap" class="hidden rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-neutral-200 flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full bg-crimson animate-pulse shrink-0"></span>
-                <span id="bpStatusText">Analyzing furniture parts…</span>
-              </div>
-              <div id="bpErrorBox" class="hidden rounded-lg border border-crimson/40 bg-crimson/10 px-2.5 py-1.5 text-[10px] text-neutral-200 leading-snug"></div>
-            </div>
+            </details>
 
             <!-- Full 360° AI Photogrammetry / External GPU Connector -->
             <div class="rounded-xl border border-crimson/35 bg-obsidian p-3.5 space-y-2.5">
@@ -7296,9 +7295,19 @@
     }
     bindCadSpacingEvents();
 
-    function runScanToCad(manualTrim) {
+    async function runScanToCad(manualTrim) {
+      const hasGeminiKey = (() => {
+        try { return !!(localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return false; }
+      })();
+      if (hasGeminiKey && state.lastPhotoDataUrl && typeof window.runAiCadBlueprint === 'function') {
+        showToast('Building accurate CAD via Gemini…');
+        const ok = await window.runAiCadBlueprint(true);
+        if (ok) return;
+        if (!state.imported3DObject) return;
+        showToast('Falling back to mesh heuristic…');
+      }
       if (!state.imported3DObject) {
-        showToast('Load a 3D scan first');
+        showToast('Load a 3D scan first (or add a Gemini key in Scan tab)');
         return;
       }
       const res = convertScanToCadParts(state.imported3DObject, state.W, state.D, state.H, manualTrim);
@@ -7356,15 +7365,19 @@
       const modelSel = document.getElementById('bpModelSelect');
       const refAxisSel = document.getElementById('bpRefAxisSelect');
       const refValInput = document.getElementById('bpRefValInput');
-      const runBtn = document.getElementById('runBlueprintBtn');
       const statusWrap = document.getElementById('bpStatusWrap');
       const statusText = document.getElementById('bpStatusText');
       const errBox = document.getElementById('bpErrorBox');
-      if (!runBtn || !keyInput) return;
+      const bpDetails = document.getElementById('bpSettingsDetails');
+      if (!keyInput) return;
 
       try {
         const savedGk = localStorage.getItem('woodflow_gemini_key');
-        const savedGm = localStorage.getItem('woodflow_gemini_model');
+        let savedGm = localStorage.getItem('woodflow_gemini_model');
+        if (savedGm && savedGm.startsWith('gemini-2.5')) {
+          savedGm = 'gemini-3.5-flash-lite';
+          localStorage.setItem('woodflow_gemini_model', savedGm);
+        }
         if (savedGk) keyInput.value = savedGk;
         if (savedGm && modelSel) modelSel.value = savedGm;
       } catch (_) {}
@@ -7455,21 +7468,14 @@ ACCURACY RULES:
 }
 For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.`;
 
-      runBtn.addEventListener('click', async () => {
+      window.runAiCadBlueprint = async (silentFallback = false) => {
         if (errBox) errBox.classList.add('hidden');
         const apiKey = keyInput.value.trim();
-        if (!apiKey) {
-          showBpError('Paste your Gemini API key first (free key available at aistudio.google.com/apikey). It stays only on your device.');
-          return;
-        }
-        if (!state.lastPhotoDataUrl) {
-          showBpError('Upload at least one furniture photo (.JPG / .PNG) in the dropzone above first.');
-          return;
-        }
+        if (!apiKey || !state.lastPhotoDataUrl) return false;
 
-        const model = modelSel ? modelSel.value : 'gemini-2.5-flash';
-        runBtn.disabled = true;
-        runBtn.classList.add('opacity-60');
+        let model = modelSel ? modelSel.value : 'gemini-3.5-flash-lite';
+        if (model.startsWith('gemini-2.5')) model = 'gemini-3.5-flash-lite';
+        if (bpDetails) bpDetails.open = true;
 
         try {
           setBpStatus('Preparing photo angle(s)…');
@@ -7507,7 +7513,6 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
               contents: [{ parts: contentsParts }],
               generationConfig: {
                 responseMimeType: 'application/json',
-                temperature: 0.15,
               },
             }),
           });
@@ -7614,17 +7619,18 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
           if (srcCount) srcCount.textContent = `${normalized.length} parametric parts`;
 
           setBpStatus('', false);
-          showToast(`CAD Blueprint ready: ${normalized.length} parts`);
+          showToast(`AI CAD ready: ${normalized.length} parts (${model})`);
           renderAll();
           if (typeof switchTab === 'function') switchTab('studio');
+          return true;
         } catch (err) {
           setBpStatus('', false);
-          showBpError(err && err.message ? err.message : 'Failed to generate CAD blueprint.');
-        } finally {
-          runBtn.disabled = false;
-          runBtn.classList.remove('opacity-60');
+          const msg = err && err.message ? err.message : 'Failed to generate CAD blueprint.';
+          showBpError(msg);
+          if (!silentFallback) showToast(`AI CAD failed — check Gemini key in Scan tab`);
+          return false;
         }
-      });
+      };
     })();
 
     // Window resize handler for 2D canvases
