@@ -971,6 +971,29 @@
                 <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] text-neutral-300">Auto-matches wood &amp; proportions</span>
               </div>
             </div>
+            <div class="mt-3">
+            <!-- Optional Multi-View Angles (Front = main uploaded photo) -->
+            <div class="rounded-lg border border-borderline bg-surface/60 p-2 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] uppercase tracking-wider text-neutral-300 font-semibold">Extra Photo Angles (used by CAD &amp; 360° Mesh)</span>
+                <button type="button" id="clearExtraViewsBtn" class="hidden text-[10px] text-crimson hover:underline">Clear</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
+                  <span id="mvLabelLeft">+ Left / Side</span>
+                  <input id="mvInputLeft" type="file" accept="image/*" class="hidden" />
+                </label>
+                <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
+                  <span id="mvLabelBack">+ Back</span>
+                  <input id="mvInputBack" type="file" accept="image/*" class="hidden" />
+                </label>
+                <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
+                  <span id="mvLabelRight">+ Right</span>
+                  <input id="mvInputRight" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+            </div>
+            </div>
           </div>
 
           <!-- Conversion Settings (review & edit BEFORE transforming) -->
@@ -1110,7 +1133,7 @@
               </summary>
               <div class="mt-2.5 space-y-2 border-t border-borderline pt-2.5">
                 <p class="text-[10px] text-neutral-400 leading-snug">
-                  When set, tapping <span class="text-white font-medium">Convert → CAD Parts</span> automatically analyzes your photo(s) with Gemini Vision instead of mesh heuristics. You can even skip the 360° mesh step if you only need CAD.
+                  When set, tapping <span class="text-white font-medium">Transform &amp; Visualize in 3D Studio</span> (below) or <span class="text-white font-medium">Convert → CAD Parts</span> skips ZeroGPU completely and sends your main photo + all Extra Photo Angles above to Gemini Vision.
                 </p>
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input id="bpApiKeyInput" type="password" placeholder="Gemini API Key (AIza...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
@@ -1166,27 +1189,6 @@
                 <input id="aiApiKeyInput" type="password" placeholder="Optional HF Read Token (hf_...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               </div>
               <input id="aiCustomUrlInput" type="url" value="" placeholder="https://yourname-woodflow-3d.hf.space/image-to-3d" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] font-mono text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-              <!-- Optional Multi-View Angles (Front = main uploaded photo) -->
-              <div class="rounded-lg border border-borderline bg-surface/60 p-2 space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] uppercase tracking-wider text-neutral-300 font-semibold">Optional Extra Angles (sharper 3D)</span>
-                  <button type="button" id="clearExtraViewsBtn" class="hidden text-[10px] text-crimson hover:underline">Clear</button>
-                </div>
-                <div class="grid grid-cols-3 gap-1.5">
-                  <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
-                    <span id="mvLabelLeft">+ Left / Side</span>
-                    <input id="mvInputLeft" type="file" accept="image/*" class="hidden" />
-                  </label>
-                  <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
-                    <span id="mvLabelBack">+ Back</span>
-                    <input id="mvInputBack" type="file" accept="image/*" class="hidden" />
-                  </label>
-                  <label class="flex flex-col items-center justify-center rounded-md border border-dashed border-borderline bg-obsidian px-2 py-1.5 text-[10px] text-neutral-300 cursor-pointer hover:border-crimson transition">
-                    <span id="mvLabelRight">+ Right</span>
-                    <input id="mvInputRight" type="file" accept="image/*" class="hidden" />
-                  </label>
-                </div>
-              </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="runCloud3DAiBtn" class="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">
                   <i data-lucide="cpu" class="h-3.5 w-3.5"></i> Generate 360° AI Mesh
@@ -5652,7 +5654,27 @@
       document.getElementById('srcPhotoMeshOptions').classList.toggle('hidden', state.presetId !== 'photoMesh');
     }
 
-    document.getElementById('runTransformBtn').addEventListener('click', () => {
+    document.getElementById('runTransformBtn').addEventListener('click', async () => {
+      // If a Gemini API key + photo are present, run CAD-only directly via Gemini (skipping ZeroGPU!)
+      const hasGeminiKey = (() => {
+        try { return !!(localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return false; }
+      })();
+      if (hasGeminiKey && state.lastPhotoDataUrl && typeof window.runAiCadBlueprint === 'function') {
+        const btn = document.getElementById('runTransformBtn');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('opacity-70');
+        btn.textContent = 'Building CAD with Gemini…';
+        try {
+          const ok = await window.runAiCadBlueprint(false);
+          if (ok) return;
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('opacity-70');
+          btn.innerHTML = origHtml;
+        }
+        return;
+      }
       // Read ALL reviewed settings from the Source -> SKP page
       const chosenPreset = document.getElementById('srcArchetypeSelect').value;
       const chosenWood = document.getElementById('srcWoodSelect').value;
@@ -7450,12 +7472,19 @@ Use canonical WoodFlow part names whenever applicable so explode vectors, symmet
 - "Armrest", "Front Arm Post", "Rocking Runner"
 - "Left Side Panel", "Right Side Panel", "Back Panel", "Lower Shelf", "Shelf Panel", "Vertical Divider"
 
-ACCURACY RULES:
-1. Count the EXACT number of visible slats, spindles, shelves, dividers, drawers, or rails in the photo. Do not invent extra slats.
-2. Match slat/board widths faithfully (wide chair backrest slats are typically 60-110 mm wide and 16-22 mm thick; thin spindles are 18-24 mm).
-3. Include armrests, front arm posts, curved rocking runners (on rocking chairs), stretchers, and aprons if present in the photo.
-4. Estimate realistic cabinetmaking proportions and wood thicknesses (typically 18-28 mm for boards/slats, 32-48 mm for legs/posts/runners).
-5. Ensure left/right symmetric parts have mirrored cx values (+X and -X), and all floor-touching parts reach Y = 0 cleanly.
+ACCURACY RULES (CRITICAL FOR 3D ALIGNMENT):
+1. ROTATION SIGN RULE (Three.js right-hand rule around X):
+   - Negative rx (e.g. -0.22 to -0.28 rad) tilts the TOP of a part BACKWARD toward -Z (used for reclined backrest slats, stiles, and crest rail).
+   - Positive rx tilts the TOP forward toward +Z.
+   - NEVER lean rear legs forward. Legs go from the floor (Y=0) UP to the seat underside (Y = seatBottomY). Do NOT make Leg parts poke above the seat slab or through armrests.
+2. BACKREST PLANE CONTINUITY:
+   - Compute ONE backrest recline angle backRx (e.g. -0.24 rad).
+   - The Backrest Crest Rail, Backrest Slat(s), Backrest Panel, and lower backrest rail MUST ALL share the exact same rx = backRx and lie along the SAME tilted line: cz(y) = seatBackZ + (y - seatTopY) * tan(backRx).
+   - Do NOT leave the crest rail floating above the slats or rotated vertically.
+3. Count the EXACT number of visible slats, spindles, shelves, dividers, drawers, or rails across ALL provided photos. Do not invent extra slats.
+4. Match slat/board widths faithfully (wide chair backrest slats are 60-110 mm wide and 16-22 mm thick; thin spindles are 18-24 mm).
+5. Include armrests, front arm posts, curved rocking runners (on rocking chairs, resting at Y=0), stretchers, and aprons if visible in any angle.
+6. Ensure left/right symmetric parts have exact mirrored cx values (+X and -X), and every floor-touching part rests cleanly on Y = 0.
 6. Return ONLY valid JSON matching this schema:
 {
   "name": "Short descriptive furniture name",
@@ -7513,6 +7542,7 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
               contents: [{ parts: contentsParts }],
               generationConfig: {
                 responseMimeType: 'application/json',
+                thinkingConfig: { thinkingLevel: 'HIGH' },
               },
             }),
           });
@@ -7575,6 +7605,53 @@ For "recommended_wood", choose one of: walnut, whiteOak, maple, cherry, birchPly
               stockType: p.stockType === 'sheet' ? 'sheet' : 'solid',
             };
           });
+
+          // Assembly Sanity Pass: lock backrest plane & clamp legs under seat so nothing floats or stabs through armrests
+          const seatPart = normalized.find(p => p.name === 'Top / Seat Slab' || p.name === 'Bench Seat Slab');
+          if (seatPart) {
+            const seatTopY = seatPart.cy + seatPart.T / 2;
+            const seatBotY = seatPart.cy - seatPart.T / 2;
+            // Clamp regular Leg parts so they never pierce up through the seat/armrests
+            normalized.forEach((p) => {
+              if (p.name === 'Leg' && p.cy + p.T / 2 > seatBotY + 12) {
+                const bottomY = Math.max(0, p.cy - p.T / 2);
+                const newH = Math.max(120, seatBotY - bottomY);
+                p.T = Math.round(newH);
+                p.cy = Math.round(bottomY + newH / 2);
+                p.rawCy = p.cy;
+                p.cutT = Math.min(p.L, p.W, p.T);
+                p.cutL = Math.max(p.L, p.W, p.T);
+                if (Math.abs(p.rx) > 0.25) p.rx = Math.sign(p.rx) * 0.14;
+              }
+            });
+            // Lock Backrest slats/spindles/panel/crest rail onto one shared tilted plane
+            const slats = normalized.filter(p => p.name === 'Backrest Slat' || p.name === 'Backrest Spindle' || p.name === 'Backrest Panel');
+            const crests = normalized.filter(p => p.name === 'Backrest Crest Rail');
+            if (slats.length > 0) {
+              const rxVals = slats.map(s => s.rx || 0).sort((a, b) => a - b);
+              const sharedRx = rxVals[Math.floor(rxVals.length / 2)];
+              const refSlat = slats[0];
+              const refY = refSlat.cy;
+              const refZ = refSlat.cz;
+              const planeZ = (y) => refZ + (y - refY) * Math.tan(sharedRx);
+              slats.forEach((s) => {
+                s.rx = sharedRx;
+                s.cz = Math.round(planeZ(s.cy));
+                s.rawCz = s.cz;
+              });
+              const slatTopY = Math.max(...slats.map(s => s.cy + s.T / 2));
+              crests.forEach((cr) => {
+                cr.rx = sharedRx;
+                // Keep crest rail snug onto the top of the backrest slats (no floating gap)
+                if (cr.cy - cr.T / 2 > slatTopY + 18) {
+                  cr.cy = Math.round(slatTopY + cr.T / 2 - 12);
+                  cr.rawCy = cr.cy;
+                }
+                cr.cz = Math.round(planeZ(cr.cy));
+                cr.rawCz = cr.cz;
+              });
+            }
+          }
 
           // Ground lowest point onto floor (Y = 0)
           let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
