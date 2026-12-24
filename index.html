@@ -2895,6 +2895,34 @@
               exDirX = 0;
               exDirY = -1.45;
               exDirZ = 0;
+            } else if (part.name === 'Backrest Crest Rail') {
+              exDirX = 0;
+              exDirY = 1.65;
+              exDirZ = (Math.sign(oz) || -1) * 0.65;
+            } else if (part.name === 'Backrest Spindle' || part.name === 'Backrest Panel') {
+              exDirX = 0;
+              exDirY = 0.85;
+              exDirZ = (Math.sign(oz) || -1) * 0.65;
+            } else if (part.name === 'Left Side Panel' || part.name === 'Right Side Panel') {
+              exDirX = (Math.sign(ox) || 1) * 1.15;
+              exDirY = 0;
+              exDirZ = 0;
+            } else if (part.name === 'Back Panel') {
+              exDirX = 0;
+              exDirY = 0;
+              exDirZ = -1.35;
+            } else if (part.name === 'Bottom Panel' || part.name === 'Lower Shelf') {
+              exDirX = 0;
+              exDirY = part.name === 'Bottom Panel' ? -0.95 : -0.35;
+              exDirZ = part.name === 'Lower Shelf' ? 0.55 : 0;
+            } else if (part.name === 'Shelf Panel') {
+              exDirX = 0;
+              exDirY = 0;
+              exDirZ = 0.85;
+            } else if (part.name === 'Vertical Divider') {
+              exDirX = 0;
+              exDirY = 0;
+              exDirZ = 0.45;
             }
 
             if (useHalfLapDT) {
@@ -6125,7 +6153,8 @@
 
       let seatY0 = -1;
       let seatY1 = NY - 1;
-      // Find lowest slice in top 22% that still has a broad seat-like span (>= 72% of full width & depth)
+      let isBenchOrChair = false;
+      // First look in top 22% (classic stool / table top slab)
       const topBandStart = Math.floor(NY * 0.78);
       for (let iy = topBandStart; iy < NY; iy++) {
         if (sliceCnt[iy] < 8) continue;
@@ -6133,17 +6162,43 @@
         const sd = sliceZMax[iy] - sliceZMin[iy];
         if (sw >= cW * 0.72 && sd >= cD * 0.72) {
           seatY0 = iy;
+          seatY1 = NY - 1;
           break;
+        }
+      }
+      // If no broad top slab, check mid-height (30%–72%) for a Bench / Chair seat with backrest!
+      if (seatY0 === -1) {
+        const midStart = Math.floor(NY * 0.30);
+        const midEnd = Math.floor(NY * 0.72);
+        let bestRunStart = -1, bestRunEnd = -1, curStart = -1;
+        for (let iy = midStart; iy <= midEnd; iy++) {
+          const sw = sliceCnt[iy] >= 8 ? (sliceXMax[iy] - sliceXMin[iy]) : 0;
+          const sd = sliceCnt[iy] >= 8 ? (sliceZMax[iy] - sliceZMin[iy]) : 0;
+          const isWide = sw >= cW * 0.70 && sd >= cD * 0.62;
+          if (isWide) {
+            if (curStart === -1) curStart = iy;
+            bestRunStart = curStart;
+            bestRunEnd = iy;
+          } else {
+            curStart = -1;
+          }
+        }
+        if (bestRunStart !== -1) {
+          seatY0 = bestRunStart;
+          seatY1 = bestRunEnd;
+          isBenchOrChair = true;
         }
       }
 
       let seatBottomY = cH - 38;
+      let seatTopY = cH;
       if (seatY0 !== -1) {
         const yMin = (seatY0 / NY) * cH;
-        const yMax = cH;
-        const seatT = Math.max(22, Math.min(90, Math.round(yMax - yMin)));
-        seatBottomY = cH - seatT;
-        const slabPts = norm.filter(p => p[1] >= seatBottomY);
+        const yMax = isBenchOrChair ? (((seatY1 + 1) / NY) * cH) : cH;
+        const seatT = Math.max(22, Math.min(72, Math.round(yMax - yMin)));
+        seatTopY = isBenchOrChair ? Math.round(yMax) : cH;
+        seatBottomY = Math.round(seatTopY - seatT);
+        const slabPts = norm.filter(p => p[1] >= seatBottomY && p[1] <= seatTopY + 8);
         let sx0 = -cW / 2, sx1 = cW / 2, sz0 = -cD / 2, sz1 = cD / 2;
         if (slabPts.length > 20) {
           sx0 = Infinity; sx1 = -Infinity; sz0 = Infinity; sz1 = -Infinity;
@@ -6154,7 +6209,7 @@
         }
         cadParts.push({
           id: 'CAD-' + (pCount++),
-          name: 'Top / Seat Slab',
+          name: isBenchOrChair ? 'Bench Seat Slab' : 'Top / Seat Slab',
           L: Math.max(100, Math.round(sx1 - sx0)),
           W: Math.max(100, Math.round(sz1 - sz0)),
           T: seatT,
@@ -6166,6 +6221,116 @@
           grain: 'Length',
           stockType: 'solid',
         });
+
+        // Step 2b: If bench/chair with backrest, detect Crest Rail + vertical Spindles above seatTopY!
+        if (isBenchOrChair && cH - seatTopY > 120) {
+          const upperPts = norm.filter(p => p[1] > seatTopY + 12);
+          if (upperPts.length > 40) {
+            // Crest rail lives in upper 24% of total height (above spindles)
+            const crestBandY = seatTopY + (cH - seatTopY) * 0.72;
+            const crestPts = upperPts.filter(p => p[1] >= crestBandY);
+            if (crestPts.length > 15) {
+              let cx0 = Infinity, cx1 = -Infinity, cz0 = Infinity, cz1 = -Infinity;
+              const czs = crestPts.map(p => p[2]).sort((a, b) => a - b);
+              const crestZMed = czs[Math.floor(czs.length / 2)];
+              crestPts.forEach(([x, , z]) => {
+                if (x < cx0) cx0 = x; if (x > cx1) cx1 = x;
+                if (z < cz0) cz0 = z; if (z > cz1) cz1 = z;
+              });
+              const crestH = Math.max(45, Math.min(140, Math.round(cH - crestBandY)));
+              const crestT = Math.max(18, Math.min(40, Math.round(cz1 - cz0)));
+              const crestBottomY = cH - crestH;
+              cadParts.push({
+                id: 'CAD-' + (pCount++),
+                name: 'Backrest Crest Rail',
+                L: Math.max(200, Math.round(cx1 - cx0)),
+                W: crestT,
+                T: crestH,
+                cutL: Math.max(200, Math.round(cx1 - cx0)),
+                cutW: crestH,
+                cutT: crestT,
+                cx: Math.round((cx0 + cx1) / 2),
+                cy: Math.round(crestBottomY + crestH / 2),
+                cz: Math.round(crestZMed),
+                rx: 0, ry: 0, rz: 0,
+                role: 'primary',
+                grain: 'Length',
+                stockType: 'solid',
+              });
+
+              // Detect individual vertical spindles between seatTopY and crestBottomY
+              const spindlePts = upperPts.filter(p => p[1] > seatTopY + 18 && p[1] < crestBottomY - 12 && Math.abs(p[2] - crestZMed) < 60);
+              if (spindlePts.length > 30) {
+                const NB = 80;
+                const bins = new Int32Array(NB);
+                spindlePts.forEach(([x]) => {
+                  const bi = Math.min(NB - 1, Math.max(0, Math.floor(((x + cW / 2) / cW) * NB)));
+                  bins[bi]++;
+                });
+                const maxBin = Math.max(...bins);
+                const thr = Math.max(3, Math.floor(maxBin * 0.28));
+                const occupiedBins = bins.filter(c => c >= thr).length;
+                if (occupiedBins >= NB * 0.72) {
+                  // Solid backrest panel (e.g., solid dining chair / slatted bench panel)
+                  cadParts.push({
+                    id: 'CAD-' + (pCount++),
+                    name: 'Backrest Panel',
+                    L: Math.max(180, Math.round(cx1 - cx0)),
+                    W: Math.max(16, Math.min(36, crestT)),
+                    T: Math.max(100, Math.round(crestBottomY - seatTopY + 12)),
+                    cutL: Math.max(180, Math.round(cx1 - cx0)),
+                    cutW: Math.max(100, Math.round(crestBottomY - seatTopY + 12)),
+                    cutT: Math.max(16, Math.min(36, crestT)),
+                    cx: Math.round((cx0 + cx1) / 2),
+                    cy: Math.round(seatTopY + (crestBottomY - seatTopY) / 2),
+                    cz: Math.round(crestZMed),
+                    rx: 0, ry: 0, rz: 0,
+                    role: 'primary',
+                    grain: 'Length',
+                    stockType: 'solid',
+                  });
+                } else {
+                const peaks = [];
+                let inRun = false, runStart = 0, runSum = 0, runW = 0;
+                for (let b = 0; b <= NB; b++) {
+                  const hit = b < NB && bins[b] >= thr;
+                  if (hit) {
+                    if (!inRun) { inRun = true; runStart = b; runSum = 0; runW = 0; }
+                    runSum += bins[b] * b;
+                    runW += bins[b];
+                  } else if (inRun) {
+                    const centerB = runSum / Math.max(1, runW);
+                    const px = -cW / 2 + ((centerB + 0.5) / NB) * cW;
+                    peaks.push(px);
+                    inRun = false;
+                  }
+                }
+                const spH = Math.max(120, Math.round(crestBottomY - seatTopY + 16));
+                const spD = 20;
+                peaks.forEach((px) => {
+                  cadParts.push({
+                    id: 'CAD-' + (pCount++),
+                    name: 'Backrest Spindle',
+                    L: spD,
+                    W: spD,
+                    T: spH,
+                    cutL: spH,
+                    cutW: spD,
+                    cutT: spD,
+                    cx: Math.round(px),
+                    cy: Math.round(seatTopY + (crestBottomY - seatTopY) / 2),
+                    cz: Math.round(crestZMed),
+                    rx: 0, ry: 0, rz: 0,
+                    role: 'accent',
+                    grain: 'Length',
+                    stockType: 'solid',
+                  });
+                });
+                }
+              }
+            }
+          }
+        }
       }
 
       // Step 3: Quadrant-based 4-leg detection (always finds ALL 4 splayed legs cleanly!)
@@ -6463,15 +6628,146 @@
         }
       }
 
-      // Fallback for box cabinets with no legs
+      // Optional Lower Shelf detection for legged furniture (coffee tables, consoles, workbenches, nightstands)
+      if (!isBenchOrChair && cadParts.some(p => p.name.includes('Leg'))) {
+        const s0 = Math.floor(NY * 0.14);
+        const s1 = Math.floor(NY * 0.62);
+        const intMin = Math.max(12, Math.round(norm.length * 0.008));
+        for (let iy = s0; iy <= s1; iy++) {
+          const yLow = (iy / NY) * cH;
+          if (yLow >= seatBottomY - 60) break;
+          const sw = sliceXMax[iy] - sliceXMin[iy];
+          const sd = sliceZMax[iy] - sliceZMin[iy];
+          if (sliceCnt[iy] >= intMin && sw >= cW * 0.64 && sd >= cD * 0.56) {
+            const innerPts = norm.filter(p => p[1] >= yLow && p[1] <= yLow + (cH / NY) * 1.6 && Math.abs(p[0]) < cW * 0.30 && Math.abs(p[2]) < cD * 0.25);
+            if (innerPts.length >= 16) {
+              const pT = Math.max(16, Math.round(state.T || 19));
+              cadParts.push({
+                id: 'CAD-' + (pCount++),
+                name: 'Lower Shelf',
+                L: Math.round(sw * 0.92),
+                W: Math.round(sd * 0.92),
+                T: pT,
+                cx: 0,
+                cy: Math.round(yLow + pT / 2),
+                cz: 0,
+                rx: 0, ry: 0, rz: 0,
+                role: 'primary',
+                grain: 'Length',
+                stockType: 'solid',
+              });
+              break;
+            }
+          }
+        }
+      }
+
+      // Smart Casework / Cabinet / Bookcase / Dresser / Credenza reconstructor
       if (cadParts.length < 2) {
-        const pT = Math.max(18, Math.round(state.T || 19));
+        const pT = Math.max(16, Math.round(state.T || 19));
         cadParts.push(
-          { id: 'CAD-1', name: 'Top Panel', L: Math.round(cW), W: Math.round(cD), T: pT, cx: 0, cy: Math.round(cH - pT/2), cz: 0, role: 'primary', stockType: 'solid' },
-          { id: 'CAD-2', name: 'Bottom Panel', L: Math.round(cW), W: Math.round(cD), T: pT, cx: 0, cy: Math.round(pT/2), cz: 0, role: 'primary', stockType: 'solid' },
-          { id: 'CAD-3', name: 'Left Side Panel', L: pT, W: Math.round(cD), T: Math.round(cH - 2*pT), cutL: Math.round(cH - 2*pT), cutW: Math.round(cD), cutT: pT, cx: Math.round(-cW/2 + pT/2), cy: Math.round(cH/2), cz: 0, role: 'primary', stockType: 'solid' },
-          { id: 'CAD-4', name: 'Right Side Panel', L: pT, W: Math.round(cD), T: Math.round(cH - 2*pT), cutL: Math.round(cH - 2*pT), cutW: Math.round(cD), cutT: pT, cx: Math.round(cW/2 - pT/2), cy: Math.round(cH/2), cz: 0, role: 'primary', stockType: 'solid' }
+          { id: 'CAD-' + (pCount++), name: 'Top Panel', L: Math.round(cW), W: Math.round(cD), T: pT, cx: 0, cy: Math.round(cH - pT / 2), cz: 0, role: 'primary', grain: 'Length', stockType: 'solid' },
+          { id: 'CAD-' + (pCount++), name: 'Bottom Panel', L: Math.round(cW), W: Math.round(cD), T: pT, cx: 0, cy: Math.round(pT / 2), cz: 0, role: 'primary', grain: 'Length', stockType: 'solid' },
+          { id: 'CAD-' + (pCount++), name: 'Left Side Panel', L: pT, W: Math.round(cD), T: Math.round(cH - 2 * pT), cutL: Math.round(cH - 2 * pT), cutW: Math.round(cD), cutT: pT, cx: Math.round(-cW / 2 + pT / 2), cy: Math.round(cH / 2), cz: 0, role: 'primary', grain: 'Length', stockType: 'solid' },
+          { id: 'CAD-' + (pCount++), name: 'Right Side Panel', L: pT, W: Math.round(cD), T: Math.round(cH - 2 * pT), cutL: Math.round(cH - 2 * pT), cutW: Math.round(cD), cutT: pT, cx: Math.round(cW / 2 - pT / 2), cy: Math.round(cH / 2), cz: 0, role: 'primary', grain: 'Length', stockType: 'solid' }
         );
+
+        // Detect Back Panel (vertices filling the rear plane)
+        const backPts = norm.filter(p => p[2] < -cD * 0.36 && p[1] > cH * 0.12 && p[1] < cH * 0.88 && Math.abs(p[0]) < cW * 0.42);
+        if (backPts.length >= Math.max(40, Math.round(norm.length * 0.06))) {
+          cadParts.push({
+            id: 'CAD-' + (pCount++),
+            name: 'Back Panel',
+            L: Math.round(cW - pT * 2),
+            W: 6,
+            T: Math.round(cH - pT * 2),
+            cutL: Math.round(cW - pT * 2),
+            cutW: Math.round(cH - pT * 2),
+            cutT: 6,
+            cx: 0,
+            cy: Math.round(cH / 2),
+            cz: Math.round(-cD / 2 + 3),
+            role: 'accent',
+            grain: 'Length',
+            stockType: 'sheet',
+          });
+        }
+
+        // Detect internal Horizontal Shelves (Y-axis interior peaks between 16% and 84% height)
+        const shBins = new Int32Array(24);
+        const intPts = norm.filter(p => p[1] > cH * 0.16 && p[1] < cH * 0.84 && Math.abs(p[0]) < cW * 0.38 && p[2] > -cD * 0.30);
+        intPts.forEach(([, y]) => {
+          const bi = Math.min(23, Math.max(0, Math.floor(((y - cH * 0.16) / (cH * 0.68)) * 24)));
+          shBins[bi]++;
+        });
+        const shMax = Math.max(0, ...shBins);
+        const shThr = Math.max(12, Math.floor(shMax * 0.55));
+        let inSh = false, shSum = 0, shW = 0;
+        for (let b = 0; b <= 24; b++) {
+          const hit = b < 24 && shBins[b] >= shThr;
+          if (hit) {
+            if (!inSh) { inSh = true; shSum = 0; shW = 0; }
+            shSum += shBins[b] * b; shW += shBins[b];
+          } else if (inSh) {
+            const cb = shSum / Math.max(1, shW);
+            const sy = cH * 0.16 + ((cb + 0.5) / 24) * (cH * 0.68);
+            cadParts.push({
+              id: 'CAD-' + (pCount++),
+              name: 'Shelf Panel',
+              L: Math.round(cW - 2 * pT),
+              W: Math.round(cD - 18),
+              T: pT,
+              cx: 0,
+              cy: Math.round(sy),
+              cz: 4,
+              role: 'primary',
+              grain: 'Length',
+              stockType: 'solid',
+            });
+            inSh = false;
+          }
+        }
+
+        // Detect internal Vertical Dividers (X-axis interior peaks between 18% and 82% width)
+        const dvBins = new Int32Array(24);
+        intPts.forEach(([x]) => {
+          if (Math.abs(x) < cW * 0.34) {
+            const bi = Math.min(23, Math.max(0, Math.floor(((x + cW * 0.34) / (cW * 0.68)) * 24)));
+            dvBins[bi]++;
+          }
+        });
+        const dvMax = Math.max(0, ...dvBins);
+        if (dvMax >= Math.max(18, Math.round(intPts.length * 0.14))) {
+          const dvThr = Math.floor(dvMax * 0.65);
+          let inDv = false, dvSum = 0, dvW = 0;
+          for (let b = 0; b <= 24; b++) {
+            const hit = b < 24 && dvBins[b] >= dvThr;
+            if (hit) {
+              if (!inDv) { inDv = true; dvSum = 0; dvW = 0; }
+              dvSum += dvBins[b] * b; dvW += dvBins[b];
+            } else if (inDv) {
+              const cb = dvSum / Math.max(1, dvW);
+              const dx = -cW * 0.34 + ((cb + 0.5) / 24) * (cW * 0.68);
+              cadParts.push({
+                id: 'CAD-' + (pCount++),
+                name: 'Vertical Divider',
+                L: pT,
+                W: Math.round(cD - 18),
+                T: Math.round(cH - 2 * pT),
+                cutL: Math.round(cH - 2 * pT),
+                cutW: Math.round(cD - 18),
+                cutT: pT,
+                cx: Math.round(dx),
+                cy: Math.round(cH / 2),
+                cz: 4,
+                role: 'primary',
+                grain: 'Length',
+                stockType: 'solid',
+              });
+              inDv = false;
+            }
+          }
+        }
       }
 
       // Group identical parts into a clean solid-wood cut list
