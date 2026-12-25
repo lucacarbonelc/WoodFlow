@@ -8145,14 +8145,41 @@ Rules:
         };
 
         // 1. PLAN VIEW (Top-down: X left/right, Z front down)
+        // Standard woodworking drafting: parts underneath the top/seat slab render as dashed hidden lines;
+        // splayed legs project both top shoulder & outward bottom footprint accurately.
+        const topSlabs = parts.filter(p => p.name.includes('Top') || p.name.includes('Seat'));
+        const maxTopBotY = topSlabs.length ? Math.max(...topSlabs.map(p => p.cy - p.T / 2)) : Infinity;
+        const planSorted = [...parts].sort((a, b) => (a.cy + a.T / 2) - (b.cy + b.T / 2));
         let planEls = '';
-        parts.forEach((p) => {
-          const x = planCX + (p.cx - cX - p.L / 2) * sc;
-          const y = planCY + (p.cz - cZ - p.W / 2) * sc;
-          const w = Math.max(1.5, p.L * sc);
-          const h = Math.max(1.5, p.W * sc);
-          const f = p.role === 'accent' ? fillAcc : fillPri;
-          planEls += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="1.0" />`;
+        planSorted.forEach((p) => {
+          const isTopVisible = p.name.includes('Top') || p.name.includes('Seat') || p.name.includes('Armrest') || p.name.includes('Crest Rail') || (p.cy + p.T / 2) >= maxTopBotY + 5;
+          const dashAttr = isTopVisible ? '' : ' stroke-dasharray="4 3" opacity="0.7"';
+          const sw = isTopVisible ? '1.15' : '0.8';
+          const f = isTopVisible ? fillPri : 'none';
+          const hasTilt = p.name.includes('Leg') && (Math.abs(p.rx || 0) > 0.02 || Math.abs(p.rz || 0) > 0.02);
+          if (hasTilt) {
+            const dxHalf = (p.T / 2) * Math.sin(-(p.rz || 0));
+            const dzHalf = (p.T / 2) * Math.sin(p.rx || 0);
+            const xTop = planCX + (p.cx + dxHalf - cX - p.L / 2) * sc;
+            const yTop = planCY + (p.cz + dzHalf - cZ - p.W / 2) * sc;
+            const xBot = planCX + (p.cx - dxHalf - cX - p.L / 2) * sc;
+            const yBot = planCY + (p.cz - dzHalf - cZ - p.W / 2) * sc;
+            const w = Math.max(1.5, p.L * sc);
+            const h = Math.max(1.5, p.W * sc);
+            // Draw top shoulder, outward splayed bottom footprint, and connecting edge rays
+            planEls += `<rect x="${xTop.toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${inkMute}" stroke-width="0.7"${dashAttr} />`;
+            planEls += `<rect x="${xBot.toFixed(1)}" y="${yBot.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+            [[0,0],[w,0],[w,h],[0,h]].forEach(([ox, oy]) => {
+              planEls += `<line x1="${(xTop+ox).toFixed(1)}" y1="${(yTop+oy).toFixed(1)}" x2="${(xBot+ox).toFixed(1)}" y2="${(yBot+oy).toFixed(1)}" stroke="${inkMute}" stroke-width="0.65"${dashAttr} />`;
+            });
+          } else {
+            const x = planCX + (p.cx - cX - p.L / 2) * sc;
+            const y = planCY + (p.cz - cZ - p.W / 2) * sc;
+            const w = Math.max(1.5, p.L * sc);
+            const h = Math.max(1.5, p.W * sc);
+            const fillStyle = isTopVisible ? (p.name.includes('Top') || p.name.includes('Seat') ? 'none' : f) : 'none';
+            planEls += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+          }
         });
         const pLeft = planCX - (Wmm / 2) * sc, pRight = planCX + (Wmm / 2) * sc;
         const pTop = planCY - (Dmm / 2) * sc, pBot = planCY + (Dmm / 2) * sc;
@@ -8230,7 +8257,8 @@ Rules:
         const cleanSrcTitle = rawSrcTitle && !/^Ready\s*[—-]/i.test(rawSrcTitle)
           ? rawSrcTitle.replace(/^(Parametric CAD:|AI Blueprint:)\s*/i, '').trim()
           : '';
-        const projName = (state.presetId === 'imported3D' && (cleanSrcTitle || state.imported3DName)) ||
+        const projName = state.loadedProjectName ||
+          (state.presetId === 'imported3D' && (cleanSrcTitle || state.imported3DName)) ||
           (typeof PRESETS !== 'undefined' && PRESETS[state.presetId]?.name) || 'Custom Furniture';
         const todayStr = new Date().toLocaleDateString('en-GB');
         const jointText = (() => {
@@ -8290,7 +8318,7 @@ Rules:
             <text x="12" y="149" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="700">${escXml(projName.slice(0, 30).toUpperCase())}</text>
 
             <text x="10" y="172" fill="${inkMute}" font-family="monospace" font-size="8">DRAWN BY:</text>
-            <text x="12" y="187" fill="${ink}" font-family="monospace" font-size="11">WOODFLOW CAD STUDIO</text>
+            <text x="12" y="187" fill="${ink}" font-family="monospace" font-size="11">LUCA CARBONE</text>
 
             <text x="10" y="208" fill="${inkMute}" font-family="monospace" font-size="8">DATE ISSUED:</text>
             <text x="12" y="222" fill="${ink}" font-family="monospace" font-size="11">${escXml(todayStr)}</text>
