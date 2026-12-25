@@ -1109,7 +1109,7 @@
               </summary>
               <div class="mt-2.5 space-y-2 border-t border-borderline pt-2.5">
                 <p class="text-[10px] text-neutral-400 leading-snug">
-                  When set, tapping <span class="text-white font-medium">Transform &amp; Visualize in 3D Studio</span> (below) or <span class="text-white font-medium">Convert → CAD Parts</span> skips ZeroGPU completely and sends your main photo + all Extra Photo Angles above to Gemini Vision.
+                  Tap <span class="text-white font-medium">Generate CAD Model Only</span> below to skip ZeroGPU and send your main photo + all Extra Photo Angles above directly to Gemini Vision.
                 </p>
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input id="bpApiKeyInput" type="password" placeholder="Gemini API Key (AIza...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
@@ -1191,12 +1191,7 @@
               </a>
             </div>
 
-            <div class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-[11px] text-neutral-400 leading-snug">
-              Verify the archetype, wood, and mm dimensions above, then click <span class="text-white font-medium">Transform &amp; Visualize in 3D Studio</span>.
-            </div>
-            <button id="runTransformBtn" class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2.5 text-sm font-semibold text-white hover:bg-crimson-hover transition">
-              <i data-lucide="wand-2" class="h-4 w-4"></i> Transform &amp; Visualize in 3D Studio
-            </button>
+
           </div>
         </div>
 
@@ -1972,7 +1967,7 @@
       } catch (_) {}
       delete WOODS[id];
       if (state.primaryWood === id) state.primaryWood = 'walnut';
-      if (state.accentWood === id) state.accentWood = 'ebonizedAsh';
+      if (state.accentWood === id) state.accentWood = 'maple';
     }
     loadCustomWoods();
 
@@ -1982,14 +1977,14 @@
         name: 'Mid-Century Credenza',
         W: 1524, D: 457, H: 762, T: 19,
         primaryWood: 'walnut',
-        accentWood: 'ebonizedAsh',
+        accentWood: 'maple',
       },
       diningTable: {
         id: 'diningTable',
         name: 'White Oak Dining Table',
         W: 2032, D: 965, H: 762, T: 32,
         primaryWood: 'whiteOak',
-        accentWood: 'ebonizedAsh',
+        accentWood: 'maple',
       },
       workbench: {
         id: 'workbench',
@@ -2024,21 +2019,21 @@
         name: '360° Scan / AI Mesh',
         W: 600, D: 450, H: 760, T: 19,
         primaryWood: 'walnut',
-        accentWood: 'ebonizedAsh',
+        accentWood: 'maple',
       },
       photoMesh: {
         id: 'photoMesh',
         name: 'Image → 3D Relief',
         W: 600, D: 60, H: 450, T: 19,
         primaryWood: 'walnut',
-        accentWood: 'ebonizedAsh',
+        accentWood: 'maple',
       },
       cabinet: {
         id: 'cabinet',
         name: 'Compact Cabinet',
         W: 600, D: 420, H: 720, T: 19,
         primaryWood: 'walnut',
-        accentWood: 'ebonizedAsh',
+        accentWood: 'maple',
       },
     };
 
@@ -2061,7 +2056,7 @@
       lockRatio: false,
       ratio: { D: 457 / 1524, H: 762 / 1524 },
       primaryWood: 'walnut',
-      accentWood: 'ebonizedAsh',
+      accentWood: 'maple',
       woodTarget: 'primary',
       exploded: false,
       jointType: 'mortise',   // active brush / legacy fallback
@@ -5759,7 +5754,8 @@
       document.getElementById('srcPhotoMeshOptions').classList.toggle('hidden', state.presetId !== 'photoMesh');
     }
 
-    document.getElementById('runTransformBtn').addEventListener('click', async () => {
+    const _rtBtn = document.getElementById('runTransformBtn');
+    if (_rtBtn) _rtBtn.addEventListener('click', async () => {
       // If a Gemini API key + photo are present, run CAD-only directly via Gemini (skipping ZeroGPU!)
       const hasGeminiKey = (() => {
         try { return !!(localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return false; }
@@ -5790,7 +5786,7 @@
 
       state.presetId = chosenPreset;
       state.primaryWood = chosenWood;
-      state.accentWood = chosenPreset === 'stool' || chosenPreset === 'bench' ? chosenWood : 'ebonizedAsh';
+      state.accentWood = 'maple';
       state.W = chosenW;
       state.D = chosenD;
       state.H = chosenH;
@@ -5911,6 +5907,8 @@
       state.scanCadParts = [];
       state.extractedParts = [];
       state.viewAsCad = false;
+      state.primaryWood = 'whiteOak';
+      state.accentWood = 'maple';
       let _foundMap = false;
       obj.traverse(n => { if (n.isMesh && n.material && n.material.map) _foundMap = true; });
       state.importedUseWood = !_foundMap;
@@ -7582,18 +7580,29 @@ Return ONLY valid JSON matching this schema:
   "hasCrossRail": true,
   "hasArms": true,
   "hasRunners": true,
-  "frontStretchers": 1,
-  "sideStretchers": 1,
+  "frontStretchers": 0,
+  "sideStretchers": 0,
+  "rearStretcher": false,
+  "hasApron": false,
+  "hasBackStiles": false,
+  "hasBackLowerRail": false,
+  "legSplayDeg": 7,
   "shelves": 3,
   "dividers": 0,
   "hasBackPanel": true
 }
 
 Rules:
-- Count the EXACT number of visible seat slats (use 1 if seat is a single solid slab or cushion), backrest slats/spindles, shelves, dividers, front stretchers, and side stretchers.
+- ONLY set parts true or > 0 if they are ACTUALLY VISIBLE in the photo! Do NOT invent aprons, stretchers, outer backrest stiles, or lower backrest rails on Windsor/stick benches where spindles go straight from the seat slab up into the crest rail!
+- Count EVERY single seat slat (use 1 if seat is a solid slab), backrest spindle/slat (count carefully left to right!), shelf, divider, front stretcher, and side stretcher.
+- "hasBackStiles": true ONLY if thick outer corner posts frame the backrest from seat to crest rail (false on stick benches where thin spindles plug straight into the seat and crest rail).
+- "hasBackLowerRail": true ONLY if a horizontal rail sits just above the seat connecting outer stiles (false if spindles plug directly into the seat slab).
+- "hasApron": true ONLY if horizontal frame rails sit directly beneath the seat slab between legs (false if legs socket directly into the underside of the seat slab).
+- "rearStretcher": true ONLY if a horizontal stretcher rail connects the two rear legs.
+- "legSplayDeg": outward angle of legs from vertical in degrees (0 for straight vertical legs, 5-10 for splayed Windsor/bench legs).
 - "widerCenterSlat": true ONLY if the middle vertical backrest slat is noticeably wider than the outer slats.
 - "backStyle": "slats" (flat wide boards), "spindles" (thin round/square sticks), or "solid" (single panel).
-- "backReclineDeg": realistic backward tilt angle in degrees (typically 12-20 for rocking chairs, 5-12 for dining chairs).
+- "backReclineDeg": realistic backward tilt angle in degrees (typically 12-20 for rocking chairs, 4-10 for benches/dining chairs).
 - "recommended_wood": choose one of walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.
 - Estimate realistic overall dimensions in millimeters (W, D, H).`;
 
@@ -7637,14 +7646,22 @@ Rules:
           const seatH = Math.max(340, Math.min(H * 0.56, Number(spec.seatHeight) || 445));
           const armH = seatH + (hasArms ? 215 : 0);
 
-          const frameW = Math.round(W * (hasArms ? 0.80 : 0.88));
+          const hasBackStiles = spec.hasBackStiles !== undefined ? !!spec.hasBackStiles : !isBench;
+          const hasBackLowerRail = spec.hasBackLowerRail !== undefined ? !!spec.hasBackLowerRail : hasBackStiles;
+          const hasApron = spec.hasApron !== undefined ? !!spec.hasApron : !isBench;
+          const hasRearStretcher = spec.rearStretcher !== undefined ? !!spec.rearStretcher : !isBench;
+          const splayDeg = isRocker ? 0 : Math.max(0, Math.min(12, Number(spec.legSplayDeg) || (isBench ? 6 : 0)));
+          const splayRad = (splayDeg * Math.PI) / 180;
+
+          const seatOverhang = isBench ? Math.round(W * 0.12) : 0;
+          const frameW = Math.round(W * (hasArms ? 0.80 : (isBench ? 0.76 : 0.88)));
           const halfX = frameW / 2 - legT / 2;
-          const seatD = Math.round(Math.min(D * (isRocker ? 0.58 : 0.80), isBench ? D * 0.92 : 490));
-          const frontZ = seatD / 2 - legT / 2;
-          const backZ = -seatD / 2 + legT / 2;
+          const seatD = Math.round(Math.min(D * (isRocker ? 0.58 : 0.84), isBench ? D * 0.94 : 490));
+          const frontZ = seatD / 2 - (isBench ? 58 : legT / 2);
+          const backZ = -seatD / 2 + (isBench ? 58 : legT / 2);
 
           const baseClear = isRocker ? 40 : 0; // runner height beneath legs
-          const reclineDeg = Math.max(0, Math.min(26, Number(spec.backReclineDeg) || (isRocker ? 16 : 8)));
+          const reclineDeg = Math.max(0, Math.min(26, Number(spec.backReclineDeg) || (isRocker ? 16 : 6)));
           const rad = (reclineDeg * Math.PI) / 180;
           const cosR = Math.cos(rad);
           const sinR = Math.sin(rad);
@@ -7661,43 +7678,48 @@ Rules:
             });
           }
 
-          // 2. Front Legs (continuous post from floor/runner up to underside of armrest or seat)
-          const frontTopY = hasArms ? armH - 12 : seatH - 8;
-          const frontH = Math.max(180, frontTopY - baseClear);
+          // 2. Front Legs (with optional outward Windsor splay!)
+          const frontTopY = hasArms ? armH - 12 : seatH;
+          const frontH = Math.max(180, frontTopY - baseClear) / Math.max(0.92, Math.cos(splayRad));
+          const splayShiftX = Math.sin(splayRad) * (frontH * 0.45);
           [-1, 1].forEach((sx) => {
-            pushPart('Leg', legT, legT, frontH, sx * halfX, baseClear + frontH / 2, frontZ, 0, 0, 0, 'accent', 'solid');
+            pushPart('Leg', legT, legT, frontH, sx * (halfX + splayShiftX * 0.5), baseClear + (frontTopY - baseClear) / 2, frontZ, 0, 0, sx * splayRad, 'accent', 'solid');
           });
 
-          // 3. Lower Rear Legs (floor/runner up to seat pivot)
-          const lowerRearH = Math.max(180, seatH - baseClear);
+          // 3. Lower Rear Legs (with optional outward Windsor splay!)
+          const lowerRearH = Math.max(180, seatH - baseClear) / Math.max(0.92, Math.cos(splayRad));
           [-1, 1].forEach((sx) => {
-            pushPart('Leg', legT, legT, lowerRearH, sx * halfX, baseClear + lowerRearH / 2, backZ, 0, 0, 0, 'accent', 'solid');
+            pushPart('Leg', legT, legT, lowerRearH, sx * (halfX + splayShiftX * 0.5), baseClear + (seatH - baseClear) / 2, backZ, 0, 0, sx * splayRad, 'accent', 'solid');
           });
 
-          // 4. Continuous Tilted Backrest Stiles (from seat pivot up to total H)
+          // 4. Optional Continuous Tilted Backrest Stiles (omitted on Windsor/stick benches!)
           const stileLen = Math.max(260, (H - seatH) / Math.max(0.75, cosR));
-          [-1, 1].forEach((sx) => {
-            pushPart(
-              'Backrest Stile',
-              legT, 44, stileLen,
-              sx * halfX, backY(stileLen / 2), backZAt(stileLen / 2),
-              -rad, 0, 0, 'primary', 'solid'
-            );
-          });
+          if (hasBackStiles) {
+            [-1, 1].forEach((sx) => {
+              pushPart(
+                'Backrest Stile',
+                legT, 44, stileLen,
+                sx * halfX, backY(stileLen / 2), backZAt(stileLen / 2),
+                -rad, 0, 0, 'primary', 'solid'
+              );
+            });
+          }
 
-          // 5. Seat Frame Aprons (flush between front & rear legs)
-          const innerW = Math.max(120, frameW - legT * 2);
+          // 5. Optional Seat Frame Aprons (omitted on slab benches where legs plug directly into seat)
+          const innerW = Math.max(120, hasBackStiles ? (frameW - legT * 2) : W);
           const innerD = Math.max(120, seatD - legT * 2);
-          pushPart('Stretcher Rail', innerW, 24, apronH, 0, seatH - apronH / 2 - 4, frontZ, 0, 0, 0, 'primary', 'solid');
-          pushPart('Stretcher Rail', innerW, 24, apronH, 0, seatH - apronH / 2 - 4, backZ, 0, 0, 0, 'primary', 'solid');
-          [-1, 1].forEach((sx) => {
-            pushPart('Side Stretcher', 24, innerD, apronH, sx * halfX, seatH - apronH / 2 - 4, 0, 0, 0, 0, 'primary', 'solid');
-          });
+          if (hasApron) {
+            pushPart('Stretcher Rail', Math.max(120, frameW - legT * 2), 24, apronH, 0, seatH - apronH / 2 - 4, frontZ, 0, 0, 0, 'primary', 'solid');
+            pushPart('Stretcher Rail', Math.max(120, frameW - legT * 2), 24, apronH, 0, seatH - apronH / 2 - 4, backZ, 0, 0, 0, 'primary', 'solid');
+            [-1, 1].forEach((sx) => {
+              pushPart('Side Stretcher', 24, innerD, apronH, sx * halfX, seatH - apronH / 2 - 4, 0, 0, 0, 0, 'primary', 'solid');
+            });
+          }
 
           // 6. Seat Slats (exact count from photo!) or Solid Slab
           const seatSlats = Math.max(1, Math.min(12, Math.round(Number(spec.seatSlats) || 7)));
           if (seatSlats === 1) {
-            pushPart('Top / Seat Slab', frameW + 10, seatD + 16, 26, 0, seatH + 9, 4, 0, 0, 0, 'primary', 'solid');
+            pushPart('Top / Seat Slab', isBench ? W : frameW + 10, seatD + 16, isBench ? 34 : 26, 0, seatH + (isBench ? 12 : 9), 4, 0, 0, 0, 'primary', 'solid');
           } else {
             const gap = 8;
             const totalSlatD = seatD + 10;
@@ -7722,7 +7744,7 @@ Rules:
             });
           }
           // Rear stretcher for rigidity
-          pushPart('Stretcher Rail', innerW, 24, 42, 0, baseClear + (seatH - baseClear) * 0.36, backZ, 0, 0, 0, 'accent', 'solid');
+          if (hasRearStretcher) pushPart('Stretcher Rail', Math.max(120, frameW - legT * 2), 24, 42, 0, baseClear + (seatH - baseClear) * 0.36, backZ, 0, 0, 0, 'accent', 'solid');
 
           // 8. Backrest Rails & Slats/Spindles (locked mathematically to stileLine!)
           const lowRailS = 68;
@@ -7730,8 +7752,10 @@ Rules:
           const crestS = stileLen - crestH / 2 - 14;
           const midRailS = spec.hasCrossRail ? crestS - 90 : crestS - crestH / 2 - 12;
 
-          // Lower backrest rail
-          pushPart('Stretcher Rail', innerW, 22, 42, 0, backY(lowRailS), backZAt(lowRailS), -rad, 0, 0, 'primary', 'solid');
+          // Optional lower backrest rail (omitted when spindles plug directly into seat slab!)
+          if (hasBackLowerRail) {
+            pushPart('Stretcher Rail', innerW, 22, 42, 0, backY(lowRailS), backZAt(lowRailS), -rad, 0, 0, 'primary', 'solid');
+          }
           // Optional second horizontal cross-rail directly beneath crest rail (just like the porch rocker!)
           if (spec.hasCrossRail) {
             pushPart('Stretcher Rail', innerW, 22, 40, 0, backY(midRailS), backZAt(midRailS), -rad, 0, 0, 'primary', 'solid');
@@ -7740,8 +7764,10 @@ Rules:
           pushPart('Backrest Crest Rail', innerW, 24, crestH, 0, backY(crestS), backZAt(crestS), -rad, 0, 0, 'primary', 'solid');
 
           // Backrest vertical slats / spindles / solid panel
-          const slatSpanS = Math.max(120, (midRailS - 18) - (lowRailS + 18));
-          const slatMidS = (lowRailS + midRailS) / 2;
+          const botS = hasBackLowerRail ? (lowRailS + 18) : 12;
+          const topS = midRailS - 18;
+          const slatSpanS = Math.max(120, topS - botS);
+          const slatMidS = (botS + topS) / 2;
           const backCount = Math.max(1, Math.min(13, Math.round(Number(spec.backSlats) || 3)));
           const backStyle = spec.backStyle || 'slats';
 
@@ -7953,10 +7979,9 @@ Rules:
           state.D = Math.max(150, Math.round(Number(spec.D) || 800));
           state.H = Math.max(200, Math.round(Number(spec.H) || 1060));
 
-          const validWoods = ['walnut', 'whiteOak', 'maple', 'cherry', 'birchPly', 'ebonizedAsh'];
-          if (spec.recommended_wood && validWoods.includes(spec.recommended_wood)) {
-            state.primaryWood = spec.recommended_wood;
-          }
+          const lightWoods = ['whiteOak', 'maple', 'birchPly', 'cherry'];
+          state.primaryWood = (spec.recommended_wood && lightWoods.includes(spec.recommended_wood)) ? spec.recommended_wood : 'whiteOak';
+          state.accentWood = 'maple';
 
           state.scanCadParts = normalized;
           state.cadSymmetry = 'even';
