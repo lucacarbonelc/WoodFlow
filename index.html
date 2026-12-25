@@ -184,6 +184,22 @@
       #viewportWrap { border-radius: 18px; }
       input[type="range"] { height: 6px; }
     }
+    @media print {
+      body * { visibility: hidden !important; }
+      #plansPrintArea, #plansPrintArea * { visibility: visible !important; }
+      #plansPrintArea {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: #ffffff !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+      #plansPrintArea svg { width: 100% !important; height: auto !important; max-height: 100vh !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-obsidian text-white">
@@ -228,6 +244,9 @@
         </button>
         <button data-tab="transform" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
+        </button>
+        <button data-tab="plans" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="ruler" class="h-3.5 w-3.5"></i> Plans
         </button>
         <button data-tab="bridge" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
@@ -275,6 +294,9 @@
         </button>
         <button data-tab="transform" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
+        </button>
+        <button data-tab="plans" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="ruler" class="h-3.5 w-3.5"></i> Plans
         </button>
         <button data-tab="bridge" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
@@ -1624,11 +1646,70 @@
       </div>
     </section>
 
+
+    <!-- ================= PLANS TAB (ARCHITECTURAL SHOP DRAWING) ================= -->
+    <section id="tab-plans" class="tab-view hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borderline bg-surface p-4">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-crimson/15 text-crimson">
+            <i data-lucide="ruler" class="h-4.5 w-4.5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-white">Shop Drawing &amp; Orthographic Plans</h2>
+            <p class="text-[11px] text-neutral-400">Live Plan View, Front Elevation, Side View, angles, joinery notes &amp; title block synced to your active Studio design.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] text-neutral-300 cursor-pointer">
+            <input id="plansShowDims" type="checkbox" checked class="accent-crimson" />
+            Dimensions &amp; Joints
+          </label>
+          <select id="plansThemeSelect" class="rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
+            <option value="paper" selected>Shop Paper (White)</option>
+            <option value="dark">Dark Blueprint</option>
+          </select>
+          <button type="button" id="plansDownloadSvgBtn" class="flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[11px] font-semibold text-white hover:border-white transition">
+            <i data-lucide="download" class="h-3.5 w-3.5 text-crimson"></i> SVG
+          </button>
+          <button type="button" id="plansPrintBtn" class="flex items-center gap-1.5 rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">
+            <i data-lucide="printer" class="h-3.5 w-3.5"></i> Print / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Orthographic Blueprint Sheet Mount -->
+      <div id="plansPrintArea" class="rounded-2xl border border-borderline bg-white p-2 sm:p-4 shadow-xl overflow-x-auto">
+        <div id="plansSvgMount" class="min-w-[780px] w-full"></div>
+      </div>
+
+      <!-- Component & Joinery Schedule Table -->
+      <div class="rounded-2xl border border-borderline bg-surface p-4 sm:p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Component &amp; Joinery Schedule</h3>
+          <span id="plansPartCountBadge" class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">0 parts</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-borderline text-[10px] uppercase tracking-wider text-neutral-400">
+                <th class="py-2 pr-3">Component</th>
+                <th class="py-2 px-2 text-center">Qty</th>
+                <th class="py-2 px-2">Size (L × W × T)</th>
+                <th class="py-2 px-2">Role</th>
+                <th class="py-2 pl-2">Recommended Joint</th>
+              </tr>
+            </thead>
+            <tbody id="plansScheduleBody" class="divide-y divide-borderline/60 font-mono text-[11px] text-neutral-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- NATIVE iOS BOTTOM TAB BAR (Placed BEFORE scripts so Lucide & click handlers bind properly!) -->
   <nav id="mobileBottomNav" class="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-white/10 px-1.5 pt-1.5" aria-label="Mobile Bottom Navigation">
-    <div class="mx-auto grid max-w-lg grid-cols-7 gap-0.5">
+    <div class="mx-auto grid max-w-lg grid-cols-8 gap-0">
       <button type="button" data-tab="studio" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
         <i data-lucide="box" class="h-[18px] w-[18px]"></i>
         <span>Studio</span>
@@ -1639,7 +1720,7 @@
       </button>
       <button type="button" data-tab="materials" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
         <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
-        <span>Materials</span>
+        <span>Mat.</span>
       </button>
       <button type="button" data-tab="costs" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
         <i data-lucide="calculator" class="h-[18px] w-[18px]"></i>
@@ -1652,6 +1733,10 @@
       <button type="button" data-tab="transform" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
         <i data-lucide="sparkles" class="h-[18px] w-[18px]"></i>
         <span>Scan</span>
+      </button>
+      <button type="button" data-tab="plans" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="ruler" class="h-[18px] w-[18px]"></i>
+        <span>Plans</span>
       </button>
       <button type="button" data-tab="bridge" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
         <i data-lucide="arrow-left-right" class="h-[18px] w-[18px]"></i>
@@ -4713,6 +4798,7 @@
       if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
       if (tabId === 'bridge') renderBridge(generateParts());
       if (tabId === 'shop') { if (typeof renderShop === 'function') renderShop(); }
+      if (tabId === 'plans') { if (typeof renderPlansTab === 'function') renderPlansTab(); }
     }
 
     document.querySelectorAll('.nav-btn, .nav-btn-mobile, .nav-btn-bottom').forEach(b => {
@@ -7882,6 +7968,376 @@ Rules:
           return false;
         }
       };
+    })();
+
+    // ==================== PLANS TAB (ARCHITECTURAL ORTHOGRAPHIC SVG SHEET) ====================
+    (function initPlansTab() {
+      const mount = document.getElementById('plansSvgMount');
+      const printArea = document.getElementById('plansPrintArea');
+      const showDimsEl = document.getElementById('plansShowDims');
+      const themeEl = document.getElementById('plansThemeSelect');
+      const dlBtn = document.getElementById('plansDownloadSvgBtn');
+      const printBtn = document.getElementById('plansPrintBtn');
+      const schedBody = document.getElementById('plansScheduleBody');
+      const countBadge = document.getElementById('plansPartCountBadge');
+
+      const escXml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const fmtLen = (mm) => {
+        if (state.unit === 'imperial') return (mm / 25.4).toFixed(1) + '"';
+        return Math.round(mm) + ' mm';
+      };
+
+      const jointForPart = (name) => {
+        const n = (name || '').toLowerCase();
+        if (n.includes('runner')) return 'Mortise & Tenon (leg sockets)';
+        if (n.includes('crest rail')) return 'Mortise & Tenon into stiles';
+        if (n.includes('backrest slat') || n.includes('spindle')) return 'Mortise / Dado into back rails';
+        if (n.includes('seat slat')) return 'Counterbored screw / Dowel';
+        if (n.includes('armrest')) return 'Tenon / Dowel to front post & stile';
+        if (n.includes('stretcher') || n.includes('apron')) {
+          const jBot = (state.joints && state.joints.bottom) || 'none';
+          if (jBot === 'halfLapDovetail') return 'Half-Lap Sliding Dovetail';
+          if (jBot === 'mortiseTenon') return 'Mortise & Tenon';
+          return 'Mortise & Tenon / Dowel';
+        }
+        if (n.includes('shelf') || n.includes('divider')) return 'Stopped Dado / Shelf Pin';
+        if (n.includes('back panel')) return 'Rabbet (10 mm recess)';
+        if (n.includes('side panel') || n.includes('top panel') || n.includes('bottom panel')) return 'Dovetail / Dado / Dowel';
+        if (n.includes('leg') || n.includes('stile')) return 'Mortised frame host';
+        return 'Glue / Dowel / Fastener';
+      };
+
+      // Extract positioned 3D parts for ANY active Studio model (CAD scan/AI OR built-in presets)
+      function getDrawingParts() {
+        if (state.presetId === 'imported3D' && state.scanCadParts && state.scanCadParts.length > 0) {
+          return state.scanCadParts.map(p => ({ ...p }));
+        }
+        const W = Math.round(state.W || 1200);
+        const D = Math.round(state.D || 450);
+        const H = Math.round(state.H || 760);
+        const T = 20;
+        const out = [];
+        const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary') => {
+          out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role });
+        };
+
+        if (state.presetId === 'diningTable' || state.presetId === 'workbench') {
+          const topT = state.presetId === 'workbench' ? 68 : 34;
+          const legS = state.presetId === 'workbench' ? 76 : 56;
+          const ov = 48;
+          const fx = W / 2 - ov - legS / 2;
+          const fz = D / 2 - ov - legS / 2;
+          add('Top / Seat Slab', W, D, topT, 0, H - topT / 2, 0, 0, 0, 0, 'primary');
+          [[-fx, -fz], [fx, -fz], [-fx, fz], [fx, fz]].forEach(([x, z]) => add('Leg', legS, legS, H - topT, x, (H - topT) / 2, z, 0, 0, 0, 'accent'));
+          add('Stretcher Rail', fx * 2 - legS, 24, 76, 0, H - topT - 38, fz, 0, 0, 0, 'accent');
+          add('Stretcher Rail', fx * 2 - legS, 24, 76, 0, H - topT - 38, -fz, 0, 0, 0, 'accent');
+          [-fx, fx].forEach(x => add('Side Stretcher', 24, fz * 2 - legS, 76, x, H - topT - 38, 0, 0, 0, 0, 'accent'));
+          if (state.presetId === 'workbench') {
+            add('Lower Shelf', fx * 2 - legS, fz * 2 - legS, 24, 0, H * 0.24, 0, 0, 0, 0, 'primary');
+          }
+        } else if (state.presetId === 'bench' || state.presetId === 'stool') {
+          const topT = 36;
+          const legS = 40;
+          const fx = W / 2 - 42;
+          const fz = D / 2 - 36;
+          add('Top / Seat Slab', W, D, topT, 0, H - topT / 2, 0, 0, 0, 0, 'primary');
+          [[-fx, -fz], [fx, -fz], [-fx, fz], [fx, fz]].forEach(([x, z]) => add('Leg', legS, legS, H - topT, x, (H - topT) / 2, z, 0, 0, 0, 'accent'));
+          add('Stretcher Rail', fx * 2 - legS, 24, 42, 0, H * 0.30, fz, 0, 0, 0, 'accent');
+          add('Stretcher Rail', fx * 2 - legS, 24, 42, 0, H * 0.30, -fz, 0, 0, 0, 'accent');
+          [-fx, fx].forEach(x => add('Side Stretcher', 24, fz * 2 - legS, 42, x, H * 0.30, 0, 0, 0, 0, 'accent'));
+        } else {
+          // Credenza / Cabinet / Wall Shelf
+          const legH = state.presetId === 'wallShelf' ? 0 : 120;
+          const bodyH = H - legH;
+          const innerW = Math.max(120, W - T * 2);
+          const innerH = Math.max(120, bodyH - T * 2);
+          add('Left Side Panel', T, D, bodyH, -W / 2 + T / 2, legH + bodyH / 2, 0, 0, 0, 0, 'primary');
+          add('Right Side Panel', T, D, bodyH, W / 2 - T / 2, legH + bodyH / 2, 0, 0, 0, 0, 'primary');
+          add('Top Panel', innerW, D, T, 0, H - T / 2, 0, 0, 0, 0, 'primary');
+          add('Bottom Panel', innerW, D, T, 0, legH + T / 2, 0, 0, 0, 0, 'primary');
+          add('Back Panel', innerW, 10, innerH, 0, legH + bodyH / 2, -D / 2 + 5, 0, 0, 0, 'accent');
+          const nDiv = state.presetId === 'credenza' ? 2 : 0;
+          for (let i = 1; i <= nDiv; i++) {
+            add('Vertical Divider', T, D - 16, innerH, -innerW / 2 + (i / (nDiv + 1)) * innerW, legH + bodyH / 2, 4, 0, 0, 0, 'primary');
+          }
+          const nSh = state.presetId === 'wallShelf' ? 3 : 1;
+          for (let i = 1; i <= nSh; i++) {
+            add('Shelf Panel', innerW, D - 16, T, 0, legH + T + (i / (nSh + 1)) * innerH, 4, 0, 0, 0, 'primary');
+          }
+          if (legH > 0) {
+            const fx = W / 2 - 55, fz = D / 2 - 55;
+            [[-fx, -fz], [fx, -fz], [-fx, fz], [fx, fz]].forEach(([x, z]) => add('Leg', 38, 38, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
+          }
+        }
+        return out;
+      }
+
+      function buildBlueprintSvg(parts) {
+        const isPaper = (themeEl ? themeEl.value : 'paper') === 'paper';
+        const showDims = showDimsEl ? showDimsEl.checked : true;
+        const bg = isPaper ? '#FFFFFF' : '#0A0A0A';
+        const ink = isPaper ? '#111111' : '#F5F5F5';
+        const inkMute = isPaper ? '#555555' : '#9CA3AF';
+        const dimCol = isPaper ? '#374151' : '#E11D2E';
+        const fillPri = isPaper ? '#F8F8F8' : '#1A1A1A';
+        const fillAcc = isPaper ? '#ECECEC' : '#242424';
+        const borderCol = isPaper ? '#111111' : '#404040';
+
+        // Compute true bounding box in mm
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        parts.forEach((p) => {
+          minX = Math.min(minX, p.cx - p.L / 2);
+          maxX = Math.max(maxX, p.cx + p.L / 2);
+          minY = Math.min(minY, p.cy - p.T / 2);
+          maxY = Math.max(maxY, p.cy + p.T / 2);
+          minZ = Math.min(minZ, p.cz - p.W / 2);
+          maxZ = Math.max(maxZ, p.cz + p.W / 2);
+        });
+        if (!Number.isFinite(minX)) { minX = -300; maxX = 300; minY = 0; maxY = 800; minZ = -300; maxZ = 300; }
+        const Wmm = Math.max(100, maxX - minX);
+        const Hmm = Math.max(100, maxY - minY);
+        const Dmm = Math.max(100, maxZ - minZ);
+        const cX = (minX + maxX) / 2;
+        const cZ = (minZ + maxZ) / 2;
+
+        // Shared orthographic scale fitting ALL 3 views cleanly inside 1200x840 sheet
+        const sPlan = Math.min(460 / Wmm, 240 / Dmm);
+        const sFront = Math.min(460 / Wmm, 340 / Hmm);
+        const sSide = Math.min(340 / Dmm, 340 / Hmm);
+        const sc = Math.min(sPlan, sFront, sSide);
+
+        // View centers
+        const planCX = 330, planCY = 205;
+        const frontCX = 330, frontBaseY = 720;
+        const sideCX = 830, sideBaseY = 720;
+
+        // Project helpers
+        const dimLine = (x1, y1, x2, y2, label, textOffsetX = 0, textOffsetY = -5, vertical = false) => {
+          if (!showDims) return '';
+          const mx = (x1 + x2) / 2 + textOffsetX;
+          const my = (y1 + y2) / 2 + textOffsetY;
+          const rot = vertical ? ` transform="rotate(-90 ${mx} ${my})"` : '';
+          return `
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${dimCol}" stroke-width="0.9" marker-start="url(#tick)" marker-end="url(#tick)" />
+            <text x="${mx}" y="${my}" fill="${dimCol}" font-family="monospace" font-size="11" text-anchor="middle"${rot}>${escXml(label)}</text>
+          `;
+        };
+
+        // 1. PLAN VIEW (Top-down: X left/right, Z front down)
+        let planEls = '';
+        parts.forEach((p) => {
+          const x = planCX + (p.cx - cX - p.L / 2) * sc;
+          const y = planCY + (p.cz - cZ - p.W / 2) * sc;
+          const w = Math.max(1.5, p.L * sc);
+          const h = Math.max(1.5, p.W * sc);
+          const f = p.role === 'accent' ? fillAcc : fillPri;
+          planEls += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="1.0" />`;
+        });
+        const pLeft = planCX - (Wmm / 2) * sc, pRight = planCX + (Wmm / 2) * sc;
+        const pTop = planCY - (Dmm / 2) * sc, pBot = planCY + (Dmm / 2) * sc;
+        const planDims = showDims ? `
+          <line x1="${pLeft}" y1="${pTop}" x2="${pLeft}" y2="${pTop - 32}" stroke="${dimCol}" stroke-width="0.6" />
+          <line x1="${pRight}" y1="${pTop}" x2="${pRight}" y2="${pTop - 32}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(pLeft, pTop - 22, pRight, pTop - 22, fmtLen(Wmm), 0, -6)}
+          <line x1="${pLeft}" y1="${pTop}" x2="${pLeft - 34}" y2="${pTop}" stroke="${dimCol}" stroke-width="0.6" />
+          <line x1="${pLeft}" y1="${pBot}" x2="${pLeft - 34}" y2="${pBot}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(pLeft - 24, pTop, pLeft - 24, pBot, fmtLen(Dmm), -6, 0, true)}
+        ` : '';
+
+        // 2. FRONT ELEVATION (X left/right, Y up)
+        let frontEls = '';
+        parts.forEach((p) => {
+          const cx = frontCX + (p.cx - cX) * sc;
+          const cy = frontBaseY - (p.cy - minY) * sc;
+          const w = Math.max(1.5, p.L * sc);
+          const h = Math.max(1.5, p.T * sc);
+          const f = p.role === 'accent' ? fillAcc : fillPri;
+          const deg = ((p.rz || 0) * -180) / Math.PI;
+          const tr = Math.abs(deg) > 0.5 ? ` transform="rotate(${deg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : '';
+          frontEls += `<rect x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="1.05"${tr} />`;
+        });
+        const fLeft = frontCX - (Wmm / 2) * sc, fRight = frontCX + (Wmm / 2) * sc;
+        const fTop = frontBaseY - Hmm * sc;
+        const frontDims = showDims ? `
+          <line x1="${fLeft - 36}" y1="${frontBaseY}" x2="${fRight + 36}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.2" />
+          <line x1="${fLeft}" y1="${fTop}" x2="${fLeft - 36}" y2="${fTop}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(fLeft - 24, fTop, fLeft - 24, frontBaseY, fmtLen(Hmm), -6, 0, true)}
+          <line x1="${fLeft}" y1="${frontBaseY}" x2="${fLeft}" y2="${frontBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
+          <line x1="${fRight}" y1="${frontBaseY}" x2="${fRight}" y2="${frontBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(fLeft, frontBaseY + 18, fRight, frontBaseY + 18, fmtLen(Wmm), 0, 14)}
+        ` : '';
+
+        // 3. SIDE / END VIEW (Z right=+front, Y up) with tilted backrest & curved rocking runners!
+        let sideEls = '';
+        let maxTiltDeg = 0;
+        let tiltRef = null;
+        parts.forEach((p) => {
+          const cz = sideCX + (p.cz - cZ) * sc;
+          const cy = sideBaseY - (p.cy - minY) * sc;
+          const w = Math.max(1.5, p.W * sc);
+          const h = Math.max(1.5, p.T * sc);
+          const f = p.role === 'accent' ? fillAcc : fillPri;
+          if (p.name === 'Rocking Runner') {
+            const xL = cz - w / 2, xR = cz + w / 2;
+            const yTopEnd = cy - h * 0.45, yBotMid = sideBaseY;
+            sideEls += `<path d="M ${xL.toFixed(1)} ${yTopEnd.toFixed(1)} Q ${cz.toFixed(1)} ${(yBotMid + h * 0.25).toFixed(1)} ${xR.toFixed(1)} ${yTopEnd.toFixed(1)} L ${xR.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Q ${cz.toFixed(1)} ${(yBotMid - h * 0.55).toFixed(1)} ${xL.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Z" fill="${f}" stroke="${ink}" stroke-width="1.15" />`;
+          } else {
+            const deg = ((p.rx || 0) * -180) / Math.PI;
+            if (Math.abs(deg) > Math.abs(maxTiltDeg) && p.name.includes('Backrest')) {
+              maxTiltDeg = Math.abs(deg);
+              tiltRef = { x: cz, y: cy, deg };
+            }
+            const tr = Math.abs(deg) > 0.5 ? ` transform="rotate(${deg.toFixed(1)} ${cz.toFixed(1)} ${cy.toFixed(1)})"` : '';
+            const hatch = (p.name.includes('Seat') || p.name.includes('Top')) ? ' fill="url(#woodHatch)"' : ` fill="${f}"`;
+            sideEls += `<rect x="${(cz - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${hatch} stroke="${ink}" stroke-width="1.05"${tr} />`;
+          }
+        });
+        const sLeft = sideCX - (Dmm / 2) * sc, sRight = sideCX + (Dmm / 2) * sc;
+        const sideDims = showDims ? `
+          <line x1="${sLeft - 24}" y1="${sideBaseY}" x2="${sRight + 24}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.2" />
+          <line x1="${sLeft}" y1="${sideBaseY}" x2="${sLeft}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
+          <line x1="${sRight}" y1="${sideBaseY}" x2="${sRight}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(sLeft, sideBaseY + 18, sRight, sideBaseY + 18, fmtLen(Dmm), 0, 14)}
+          ${tiltRef ? `<text x="${(tiltRef.x - 42).toFixed(1)}" y="${(tiltRef.y - 12).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="11" font-weight="bold">${(90 + maxTiltDeg).toFixed(1)}°</text>` : ''}
+        ` : '';
+
+        // Project metadata
+        const woodObj = (typeof WOOD_DB !== 'undefined' && WOOD_DB[state.primaryWood]) || { name: state.primaryWood || 'Solid Wood' };
+        const projName = (state.presetId === 'imported3D' && (document.getElementById('transformSourceTitle')?.textContent || '').replace(/^(Parametric CAD:|AI Blueprint:)\s*/i, '')) ||
+          (typeof PRESETS !== 'undefined' && PRESETS[state.presetId]?.name) || 'Custom Furniture';
+        const todayStr = new Date().toLocaleDateString('en-GB');
+        const jointText = (() => {
+          const jBot = (state.joints && state.joints.bottom) || 'none';
+          if (jBot === 'halfLapDovetail') return 'Half-Lap Sliding Dovetails';
+          if (jBot === 'mortiseTenon') return 'Mortise & Tenon Joinery';
+          return 'Mortise & Tenon / Dowels';
+        })();
+
+        return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="100%" style="display:block;background:${bg};">
+          <defs>
+            <marker id="tick" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <line x1="1" y1="7" x2="7" y2="1" stroke="${dimCol}" stroke-width="1.4" />
+            </marker>
+            <pattern id="woodHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="6" stroke="${inkMute}" stroke-width="0.6" />
+            </pattern>
+          </defs>
+
+          <!-- Outer Double Drafting Border -->
+          <rect x="14" y="14" width="1172" height="812" fill="none" stroke="${borderCol}" stroke-width="2" />
+          <rect x="20" y="20" width="1160" height="800" fill="none" stroke="${borderCol}" stroke-width="0.7" />
+
+          <!-- PLAN VIEW -->
+          ${planEls}
+          ${planDims}
+          <text x="${planCX}" y="${pBot + 28}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">PLAN VIEW</text>
+
+          <!-- FRONT ELEVATION -->
+          ${frontEls}
+          ${frontDims}
+          <text x="${frontCX}" y="${frontBaseY + 52}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">FRONT ELEVATION</text>
+
+          <!-- SIDE / END VIEW -->
+          ${sideEls}
+          ${sideDims}
+          <text x="${sideCX}" y="${sideBaseY + 52}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
+
+          <!-- ARCHITECTURAL TITLE BLOCK (bottom right) -->
+          <g transform="translate(880, 560)">
+            <rect x="0" y="0" width="300" height="260" fill="${bg}" stroke="${borderCol}" stroke-width="1.2" />
+            <line x1="0" y1="115" x2="300" y2="115" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="0" y1="158" x2="300" y2="158" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="0" y1="194" x2="300" y2="194" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="0" y1="228" x2="300" y2="228" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="210" y1="194" x2="210" y2="260" stroke="${borderCol}" stroke-width="0.8" />
+
+            <text x="10" y="18" fill="${inkMute}" font-family="monospace" font-size="9">NOTES:</text>
+            <text x="12" y="36" fill="${ink}" font-family="monospace" font-size="10">• Wood: ${escXml(woodObj.name)}</text>
+            <text x="12" y="53" fill="${ink}" font-family="monospace" font-size="10">• Parts: ${parts.length} components</text>
+            <text x="12" y="70" fill="${ink}" font-family="monospace" font-size="10">• Joinery: ${escXml(jointText)}</text>
+            <text x="12" y="87" fill="${ink}" font-family="monospace" font-size="10">• Overall: ${fmtLen(Wmm)} × ${fmtLen(Dmm)} × ${fmtLen(Hmm)}</text>
+            <text x="12" y="104" fill="${inkMute}" font-family="monospace" font-size="9">Check dry-fit before glue-up.</text>
+
+            <text x="10" y="130" fill="${inkMute}" font-family="monospace" font-size="8">PROJECT:</text>
+            <text x="12" y="149" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="700">${escXml(projName.slice(0, 30).toUpperCase())}</text>
+
+            <text x="10" y="172" fill="${inkMute}" font-family="monospace" font-size="8">DRAWN BY:</text>
+            <text x="12" y="187" fill="${ink}" font-family="monospace" font-size="11">WOODFLOW CAD STUDIO</text>
+
+            <text x="10" y="208" fill="${inkMute}" font-family="monospace" font-size="8">DATE ISSUED:</text>
+            <text x="12" y="222" fill="${ink}" font-family="monospace" font-size="11">${escXml(todayStr)}</text>
+            <text x="218" y="208" fill="${inkMute}" font-family="monospace" font-size="8">SHEET NO.</text>
+            <text x="242" y="224" fill="${ink}" font-family="monospace" font-size="13" font-weight="700">001</text>
+
+            <text x="10" y="244" fill="${inkMute}" font-family="monospace" font-size="8">UNITS / SCALE:</text>
+            <text x="12" y="255" fill="${ink}" font-family="monospace" font-size="10">${state.unit === 'imperial' ? 'INCHES' : 'MILLIMETERS'} · AUTO</text>
+            <text x="218" y="250" fill="${inkMute}" font-family="monospace" font-size="9">REV. A</text>
+          </g>
+
+          <!-- Revision Strip -->
+          <g transform="translate(640, 796)">
+            <rect x="0" y="0" width="240" height="24" fill="none" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="40" y1="0" x2="40" y2="24" stroke="${borderCol}" stroke-width="0.7" />
+            <line x1="100" y1="0" x2="100" y2="24" stroke="${borderCol}" stroke-width="0.7" />
+            <text x="20" y="15" fill="${inkMute}" font-family="monospace" font-size="8" text-anchor="middle">REV</text>
+            <text x="70" y="15" fill="${inkMute}" font-family="monospace" font-size="8" text-anchor="middle">DATE</text>
+            <text x="170" y="15" fill="${inkMute}" font-family="monospace" font-size="8" text-anchor="middle">WOODFLOW SHOP PLAN</text>
+          </g>
+        </svg>`;
+      }
+
+      window.renderPlansTab = function renderPlansTab() {
+        if (!mount) return;
+        const parts = getDrawingParts();
+        const isPaper = (themeEl ? themeEl.value : 'paper') === 'paper';
+        if (printArea) {
+          printArea.classList.toggle('bg-white', isPaper);
+          printArea.classList.toggle('bg-obsidian', !isPaper);
+        }
+        mount.innerHTML = buildBlueprintSvg(parts);
+
+        // Render grouped Component & Joinery Schedule table
+        if (countBadge) countBadge.textContent = `${parts.length} parts`;
+        if (schedBody) {
+          const map = new Map();
+          parts.forEach((p) => {
+            const dims = [Math.round(p.L), Math.round(p.W), Math.round(p.T)].sort((a, b) => b - a);
+            const key = `${p.name}|${dims.join('x')}|${p.role}`;
+            if (!map.has(key)) map.set(key, { name: p.name, dims, role: p.role, qty: 0 });
+            map.get(key).qty++;
+          });
+          schedBody.innerHTML = Array.from(map.values()).map((row) => `
+            <tr>
+              <td class="py-2 pr-3 font-sans font-semibold text-white">${escXml(row.name)}</td>
+              <td class="py-2 px-2 text-center">${row.qty}</td>
+              <td class="py-2 px-2">${row.dims.map(d => state.unit === 'imperial' ? (d / 25.4).toFixed(1) + '"' : d).join(' × ')}${state.unit === 'imperial' ? '' : ' mm'}</td>
+              <td class="py-2 px-2 uppercase text-[10px] text-neutral-400">${escXml(row.role)}</td>
+              <td class="py-2 pl-2 font-sans text-neutral-300">${escXml(jointForPart(row.name))}</td>
+            </tr>
+          `).join('');
+        }
+      };
+
+      if (showDimsEl) showDimsEl.addEventListener('change', () => window.renderPlansTab());
+      if (themeEl) themeEl.addEventListener('change', () => window.renderPlansTab());
+      if (printBtn) printBtn.addEventListener('click', () => window.print());
+      if (dlBtn) {
+        dlBtn.addEventListener('click', () => {
+          const svg = mount ? mount.innerHTML : '';
+          if (!svg) return;
+          const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `woodflow-plan-${state.presetId || 'design'}-001.svg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Downloaded vector .SVG shop plan');
+        });
+      }
     })();
 
     // Window resize handler for 2D canvases
