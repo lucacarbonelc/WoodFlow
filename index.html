@@ -7152,7 +7152,7 @@
     }
 
     function getRepeatableGroups(parts) {
-      const skip = new Set(['Splayed Leg', 'Leg Post', 'Stretcher Rail', 'Side Stretcher']);
+      const skip = new Set(['Splayed Leg', 'Leg Post', 'Leg', 'Stretcher Rail', 'Side Stretcher', 'Armrest', 'Rocking Runner', 'Backrest Stile', 'Seat Slat', 'Front Arm Post']);
       const map = new Map();
       (parts || []).forEach((p, idx) => {
         if (skip.has(p.name)) return;
