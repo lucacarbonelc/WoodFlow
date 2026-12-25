@@ -4974,6 +4974,7 @@
     // Complete Selectable Finishes & Hardware Catalog (no manual entry needed)
     const SELECTED_SPECS_KEY = 'woodflow_selected_specs_v1';
     const SPEC_PRICES_KEY = 'woodflow_spec_prices_v1';
+    const SPEC_QTYS_KEY = 'woodflow_spec_qtys_v1';
     function getSpecPrices() {
       try { return JSON.parse(localStorage.getItem(SPEC_PRICES_KEY) || '{}') || {}; } catch (_) { return {}; }
     }
@@ -4985,6 +4986,20 @@
     function getItemPrice(item) {
       const p = getSpecPrices();
       return p[item.id] !== undefined ? Number(p[item.id]) : Number(item.price || 0);
+    }
+    function getSpecQtys() {
+      try { return JSON.parse(localStorage.getItem(SPEC_QTYS_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+    function setSpecQty(id, val) {
+      const q = getSpecQtys();
+      q[id] = Math.max(0, Math.round(Number(val) || 0));
+      try { localStorage.setItem(SPEC_QTYS_KEY, JSON.stringify(q)); } catch (_) {}
+      return q[id];
+    }
+    function getItemQty(id, isSelected) {
+      const q = getSpecQtys();
+      if (q[id] !== undefined) return Math.max(0, Math.round(Number(q[id]) || 0));
+      return isSelected ? 1 : 0;
     }
     const DEFAULT_SPECS = {
       finishes: [
@@ -5049,9 +5064,25 @@
     }
     function updateSpecSummary() {
       const sel = getSelectedSpecs();
-      const nf = sel.finishes.length, nh = sel.hardware.length;
+      const qMap = getSpecQtys();
+      const sumTab = (tabKey) => {
+        const ids = sel[tabKey] || [];
+        const catalog = DEFAULT_SPECS[tabKey] || [];
+        let units = 0, total = 0;
+        ids.forEach(id => {
+          const item = catalog.find(it => it.id === id);
+          const q = qMap[id] !== undefined ? Math.max(0, Math.round(Number(qMap[id]) || 0)) : 1;
+          units += q;
+          if (item) total += q * getItemPrice(item);
+        });
+        return { count: ids.length, units, total };
+      };
+      const f = sumTab('finishes'), h = sumTab('hardware');
+      const grand = f.total + h.total;
       const el = document.getElementById('specSelectedSummary');
-      if (el) el.textContent = `${nf} finish${nf === 1 ? '' : 'es'} · ${nh} hardware`;
+      if (el) {
+        el.textContent = `${f.count} finish${f.count === 1 ? '' : 'es'} (${f.units}) · ${h.count} hardware (${h.units}) · € ${Math.round(grand * 100) / 100}`;
+      }
     }
     function renderSpecPanel(tabKey, panelId) {
       const panel = document.getElementById(panelId);
@@ -5066,6 +5097,8 @@
       panel.innerHTML = items.map((item) => {
         const checked = selList.includes(item.id);
         const curPrice = getItemPrice(item);
+        const curQty = checked ? Math.max(1, getItemQty(item.id, true)) : getItemQty(item.id, false);
+        const lineTotal = Math.round(curQty * curPrice * 100) / 100;
         return `
           <div role="button" tabindex="0" data-toggle-tab="${tabKey}" data-toggle-id="${item.id}" class="toggle-spec-btn cursor-pointer rounded-xl border p-3 text-left transition flex flex-col justify-between gap-1.5 ${checked ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian hover:border-white/30'}">
             <div class="flex items-start justify-between gap-2 w-full">
@@ -5078,17 +5111,51 @@
                 <input type="number" min="0" step="0.5" value="${curPrice}" data-price-id="${item.id}" class="spec-price-input w-12 bg-transparent font-mono text-[11px] font-bold text-right outline-none ${checked ? 'text-crimson' : 'text-white'}" autocomplete="off" data-1p-ignore="true" />
               </label>
             </div>
-            <div class="flex items-center justify-between w-full pt-1 border-t border-borderline/50 text-[10px]">
-              <span class="${checked ? 'text-crimson font-semibold' : 'text-neutral-500'}">${checked ? '✓ Selected for project' : 'Tap card to select'}</span>
-              <span class="text-neutral-600">edit € above</span>
+            <div class="flex items-center justify-between gap-2 w-full pt-1.5 border-t border-borderline/50 text-[10px]">
+              <span class="${checked ? 'text-crimson font-semibold' : 'text-neutral-500'}">${checked ? `✓ ${curQty}× · € ${lineTotal}` : 'Tap card to select'}</span>
+              <div class="flex items-center gap-1 rounded-lg border border-borderline bg-surface px-1 py-0.5 shrink-0" onclick="event.stopPropagation()">
+                <button type="button" data-qty-step="-1" data-qty-tab="${tabKey}" data-qty-id="${item.id}" class="spec-qty-btn h-5 w-5 rounded bg-obsidian text-xs font-bold text-neutral-300 hover:text-white leading-none">−</button>
+                <input type="number" min="0" step="1" value="${curQty}" data-qty-tab="${tabKey}" data-qty-id="${item.id}" class="spec-qty-input w-8 bg-transparent font-mono text-[11px] font-bold text-center outline-none ${checked ? 'text-white' : 'text-neutral-400'}" autocomplete="off" data-1p-ignore="true" />
+                <button type="button" data-qty-step="1" data-qty-tab="${tabKey}" data-qty-id="${item.id}" class="spec-qty-btn h-5 w-5 rounded bg-obsidian text-xs font-bold text-neutral-300 hover:text-white leading-none">+</button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
+      const applyQtyChange = (t, id, nextQty) => {
+        const q = setSpecQty(id, nextQty);
+        const sel = getSelectedSpecs();
+        const arr = sel[t] || [];
+        const idx = arr.indexOf(id);
+        if (q > 0 && idx < 0) arr.push(id);
+        if (q === 0 && idx >= 0) arr.splice(idx, 1);
+        sel[t] = arr;
+        saveSelectedSpecs();
+        updateSpecSummary();
+        renderSpecPanel(t, t === 'finishes' ? 'specFinishesPanel' : 'specHardwarePanel');
+      };
       panel.querySelectorAll('.spec-price-input').forEach(inp => {
         inp.addEventListener('click', (e) => e.stopPropagation());
         inp.addEventListener('input', (e) => {
           setSpecPrice(inp.dataset.priceId, e.target.value);
+          updateSpecSummary();
+        });
+      });
+      panel.querySelectorAll('.spec-qty-btn').forEach(qbtn => {
+        qbtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const t = qbtn.dataset.qtyTab;
+          const id = qbtn.dataset.qtyId;
+          const delta = Number(qbtn.dataset.qtyStep) || 0;
+          const selArr = getSelectedSpecs()[t] || [];
+          const cur = getItemQty(id, selArr.includes(id));
+          applyQtyChange(t, id, Math.max(0, cur + delta));
+        });
+      });
+      panel.querySelectorAll('.spec-qty-input').forEach(qinp => {
+        qinp.addEventListener('click', (e) => e.stopPropagation());
+        qinp.addEventListener('change', (e) => {
+          applyQtyChange(qinp.dataset.qtyTab, qinp.dataset.qtyId, Math.max(0, Math.round(Number(e.target.value) || 0)));
         });
       });
       panel.querySelectorAll('.toggle-spec-btn').forEach(btn => {
@@ -5098,8 +5165,13 @@
           const sel = getSelectedSpecs();
           const arr = sel[t] || [];
           const idx = arr.indexOf(id);
-          if (idx >= 0) arr.splice(idx, 1);
-          else arr.push(id);
+          if (idx >= 0) {
+            arr.splice(idx, 1);
+            setSpecQty(id, 0);
+          } else {
+            arr.push(id);
+            if (getItemQty(id, false) < 1) setSpecQty(id, 1);
+          }
           sel[t] = arr;
           saveSelectedSpecs();
           updateSpecSummary();
@@ -5138,6 +5210,7 @@
     if (_rstSpecs) {
       _rstSpecs.addEventListener('click', () => {
         state.selectedSpecs = { finishes: [], hardware: [] };
+        try { localStorage.removeItem(SPEC_QTYS_KEY); } catch (_) {}
         saveSelectedSpecs();
         renderAllSpecPanels();
         showToast('Cleared selected finishes & hardware');
@@ -7589,7 +7662,14 @@ Return ONLY valid JSON matching this schema:
   "legSplayDeg": 7,
   "shelves": 3,
   "dividers": 0,
-  "hasBackPanel": true
+  "hasBackPanel": true,
+  "shelfOverhang": false,
+  "uprightInsetPct": 0,
+  "footHeightMm": 0,
+  "topLipHeightMm": 0,
+  "shelfHeightsPct": [],
+  "hasDrawer": false,
+  "drawerBay": "top"
 }
 
 Rules:
@@ -7603,6 +7683,14 @@ Rules:
 - "widerCenterSlat": true ONLY if the middle vertical backrest slat is noticeably wider than the outer slats.
 - "backStyle": "slats" (flat wide boards), "spindles" (thin round/square sticks), or "solid" (single panel).
 - "backReclineDeg": realistic backward tilt angle in degrees (typically 12-20 for rocking chairs, 4-10 for benches/dining chairs).
+- For "bookshelf" / "cabinet":
+  - "shelfOverhang": true ONLY if horizontal shelves stick out past the left/right vertical side panels (cantilevered open shelving).
+  - "uprightInsetPct": how far inward from each side end the vertical panels sit as a percentage of total width (0 if flush on outer edges, typically 12-18 if cantilevered).
+  - "footHeightMm": height the vertical panels extend BELOW the lowest shelf as feet (0 if bottom shelf is flush on floor/base).
+  - "topLipHeightMm": height the vertical panels extend ABOVE the top shelf as side rails/tabs (0 if flush).
+  - "shelfHeightsPct": if shelves are unevenly spaced (e.g. a shorter top drawer bay and taller open bays below), list each horizontal shelf's vertical position from floor (0.0) to top (1.0), sorted low to high (count matches total horizontal shelves including top and bottom).
+  - "hasDrawer": true if a visible drawer box/front sits between two shelves, with "drawerBay": "top" | "middle" | "bottom".
+  - "hasBackPanel": false for open pass-through shelving units.
 - "recommended_wood": choose one of walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh.
 - Estimate realistic overall dimensions in millimeters (W, D, H).`;
 
@@ -7831,26 +7919,73 @@ Rules:
             pushPart('Lower Shelf', fx * 2 - legS, fz * 2 - legS, 20, 0, Math.round(H * 0.24), 0, 0, 0, 0, 'primary', 'solid');
           }
         } else {
-          // Cabinet / Bookshelf
+          // Cabinet / Bookshelf (supports both flush box cabinets AND cantilevered open shelving!)
           const panelT = 20;
-          const innerW = Math.max(120, W - panelT * 2);
-          const innerH = Math.max(120, H - panelT * 2);
-          pushPart('Left Side Panel', panelT, D, H, -W / 2 + panelT / 2, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
-          pushPart('Right Side Panel', panelT, D, H, W / 2 - panelT / 2, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
-          pushPart('Top Panel', innerW, D, panelT, 0, H - panelT / 2, 0, 0, 0, 0, 'primary', 'sheet');
-          pushPart('Bottom Panel', innerW, D, panelT, 0, panelT / 2, 0, 0, 0, 0, 'primary', 'sheet');
-          if (spec.hasBackPanel !== false) {
-            pushPart('Back Panel', innerW, 12, innerH, 0, H / 2, -D / 2 + 6, 0, 0, 0, 'accent', 'sheet');
-          }
-          const nShelves = Math.max(0, Math.min(8, Math.round(Number(spec.shelves) || 2)));
-          for (let i = 1; i <= nShelves; i++) {
-            const sy = panelT + (i / (nShelves + 1)) * innerH;
-            pushPart('Shelf Panel', innerW, D - 18, panelT, 0, sy, 6, 0, 0, 0, 'primary', 'sheet');
-          }
-          const nDiv = Math.max(0, Math.min(6, Math.round(Number(spec.dividers) || 0)));
-          for (let i = 1; i <= nDiv; i++) {
-            const dx = -innerW / 2 + (i / (nDiv + 1)) * innerW;
-            pushPart('Vertical Divider', panelT, D - 18, innerH, dx, H / 2, 6, 0, 0, 0, 'primary', 'sheet');
+          const isCantilever = !!spec.shelfOverhang || Number(spec.uprightInsetPct) > 4 || Number(spec.footHeightMm) > 20 || Number(spec.topLipHeightMm) > 15;
+          if (isCantilever) {
+            const insetFrac = Math.max(0.08, Math.min(0.24, (Number(spec.uprightInsetPct) || 14) / 100));
+            const uprightX = Math.max(panelT * 2, W / 2 - W * insetFrac);
+            const innerSpanW = Math.max(120, uprightX * 2 - panelT);
+            // Vertical uprights run full height H (creating feet below bottom shelf and side lips above top shelf!)
+            pushPart('Left Side Panel', panelT, D, H, -uprightX, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
+            pushPart('Right Side Panel', panelT, D, H, uprightX, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
+
+            const footH = Math.max(0, Math.min(H * 0.22, Number(spec.footHeightMm) || Math.round(H * 0.11)));
+            const lipH = Math.max(0, Math.min(H * 0.10, Number(spec.topLipHeightMm) || Math.round(H * 0.045)));
+            let ys = [];
+            if (Array.isArray(spec.shelfHeightsPct) && spec.shelfHeightsPct.length >= 2) {
+              ys = spec.shelfHeightsPct
+                .map(v => Math.max(panelT / 2, Math.min(H - panelT / 2, Number(v) * H)))
+                .sort((a, b) => a - b);
+            } else {
+              const totalShelves = Math.max(2, Math.min(7, Math.round(Number(spec.shelves) || 4)));
+              const botY = footH + panelT / 2;
+              const topY = H - lipH - panelT / 2;
+              for (let i = 0; i < totalShelves; i++) {
+                ys.push(botY + (i / (totalShelves - 1)) * (topY - botY));
+              }
+            }
+            ys.forEach((sy, idx) => {
+              const label = idx === ys.length - 1 ? 'Top Panel' : (idx === 0 ? 'Bottom Panel' : 'Shelf Panel');
+              pushPart(label, W, D, panelT, 0, sy, 0, 0, 0, 0, 'primary', 'sheet');
+            });
+
+            if (spec.hasDrawer && ys.length >= 2) {
+              const bay = String(spec.drawerBay || 'top');
+              const loIdx = bay === 'bottom' ? 0 : (bay === 'middle' ? Math.max(0, Math.floor((ys.length - 2) / 2)) : ys.length - 2);
+              const yLo = ys[loIdx] + panelT / 2;
+              const yHi = ys[loIdx + 1] - panelT / 2;
+              const dH = Math.max(40, yHi - yLo - 4);
+              const dCy = (yLo + yHi) / 2;
+              pushPart('Drawer Front', innerSpanW - 4, 18, dH, 0, dCy, D / 2 - 22, 0, 0, 0, 'accent', 'sheet');
+              pushPart('Drawer Back', innerSpanW - 4, 18, dH, 0, dCy, -D / 2 + 22, 0, 0, 0, 'accent', 'sheet');
+              pushPart('Drawer Bottom', innerSpanW - 8, Math.max(80, D - 52), 14, 0, yLo + 9, 0, 0, 0, 0, 'accent', 'sheet');
+            }
+            if (spec.hasBackPanel === true) {
+              const spanLo = ys[0] + panelT / 2;
+              const spanHi = ys[ys.length - 1] - panelT / 2;
+              pushPart('Back Panel', innerSpanW, 12, Math.max(80, spanHi - spanLo), 0, (spanLo + spanHi) / 2, -D / 2 + 6, 0, 0, 0, 'accent', 'sheet');
+            }
+          } else {
+            const innerW = Math.max(120, W - panelT * 2);
+            const innerH = Math.max(120, H - panelT * 2);
+            pushPart('Left Side Panel', panelT, D, H, -W / 2 + panelT / 2, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
+            pushPart('Right Side Panel', panelT, D, H, W / 2 - panelT / 2, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
+            pushPart('Top Panel', innerW, D, panelT, 0, H - panelT / 2, 0, 0, 0, 0, 'primary', 'sheet');
+            pushPart('Bottom Panel', innerW, D, panelT, 0, panelT / 2, 0, 0, 0, 0, 'primary', 'sheet');
+            if (spec.hasBackPanel !== false) {
+              pushPart('Back Panel', innerW, 12, innerH, 0, H / 2, -D / 2 + 6, 0, 0, 0, 'accent', 'sheet');
+            }
+            const nShelves = Math.max(0, Math.min(8, Math.round(Number(spec.shelves) || 2)));
+            for (let i = 1; i <= nShelves; i++) {
+              const sy = panelT + (i / (nShelves + 1)) * innerH;
+              pushPart('Shelf Panel', innerW, D - 18, panelT, 0, sy, 6, 0, 0, 0, 'primary', 'sheet');
+            }
+            const nDiv = Math.max(0, Math.min(6, Math.round(Number(spec.dividers) || 0)));
+            for (let i = 1; i <= nDiv; i++) {
+              const dx = -innerW / 2 + (i / (nDiv + 1)) * innerW;
+              pushPart('Vertical Divider', panelT, D - 18, innerH, dx, H / 2, 6, 0, 0, 0, 'primary', 'sheet');
+            }
           }
         }
         return parts;
