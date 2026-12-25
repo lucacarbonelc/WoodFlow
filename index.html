@@ -641,8 +641,11 @@
             <button id="goToCutListBtn" class="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-obsidian hover:bg-neutral-200 transition">
               <i data-lucide="scissors" class="h-4 w-4"></i> Jump to Cut List &amp; Map
             </button>
+            <button id="updateLibraryBtn" type="button" class="hidden flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-hover transition">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> <span id="updateLibraryLabel">Update Project</span>
+            </button>
             <button id="saveToLibraryBtn" type="button" class="flex w-full items-center justify-center gap-2 rounded-xl border border-crimson/50 bg-crimson/15 px-4 py-2 text-xs font-semibold text-white hover:bg-crimson transition">
-              <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i> Save Design to Library
+              <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i> <span id="saveToLibraryLabel">Save Design to Library</span>
             </button>
             <div class="grid grid-cols-2 gap-2">
               <button id="quickExportCsvBtn" class="flex items-center justify-center gap-1.5 rounded-lg border border-borderline bg-elevated px-3 py-2 text-xs font-medium text-white hover:border-white transition">
@@ -856,77 +859,28 @@
     <!-- TAB 3: MATERIALS, FINISHES & HARDWARE      -->
     <!-- ========================================== -->
     <section id="tab-materials" class="tab-view hidden space-y-5">
-          <!-- Specs Reference Library -->
+          <!-- Curated Selectable Finishes & Hardware Library -->
           <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <i data-lucide="book-open" class="h-4 w-4 text-crimson"></i>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Materials, Finishes &amp; Hardware Specs</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-white">Finishes &amp; Hardware Catalog</h3>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <div class="flex items-center rounded-lg border border-borderline bg-obsidian p-0.5 text-[10px]">
-                  <button type="button" data-spec-tab="sheets" class="spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">Sheets</button>
-                  <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Finishes</button>
-                  <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
+                  <button type="button" data-spec-tab="finishes" class="spec-tab-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian">Finishes</button>
+                  <button type="button" data-spec-tab="hardware" class="spec-tab-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">Hardware</button>
                 </div>
-                <button type="button" id="addSpecItemBtn" class="rounded-lg bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">+ Add</button>
-                <button type="button" id="resetSpecsBtn" class="text-[10px] text-neutral-500 hover:text-white" title="Restore default catalog">Reset</button>
+                <button type="button" id="specOnlySelectedBtn" class="rounded-lg border border-borderline bg-obsidian px-2 py-1 text-[10px] font-medium text-neutral-300 hover:border-white transition">Selected only</button>
+                <button type="button" id="resetSpecsBtn" class="text-[10px] text-neutral-500 hover:text-white px-1" title="Clear selected items">Clear</button>
               </div>
             </div>
-            <div id="specSheetsPanel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              <button type="button" data-apply-sheet="92" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>Baltic Birch Ply</span><span class="font-mono text-crimson">€92</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 1220×2440 · B/BB grade · 13-ply core</div>
-              </button>
-              <button type="button" data-apply-sheet="52" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>Melamine Chipboard</span><span class="font-mono text-crimson">€52</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2800×2070 · E1 carcass · ABS 0.8/2 mm</div>
-              </button>
-              <button type="button" data-apply-sheet="46" data-apply-t="18" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>MDF Lacquer Grade</span><span class="font-mono text-crimson">€46</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">18 mm · 2440×1220 · 720 kg/m³ · smooth spray</div>
-              </button>
-              <button type="button" data-apply-sheet="135" data-apply-t="19" class="apply-spec-btn rounded-xl border border-borderline bg-obsidian p-3 text-left hover:border-crimson transition">
-                <div class="flex justify-between font-semibold text-white"><span>White Oak Veneer Ply</span><span class="font-mono text-crimson">€135</span></div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">19 mm · 2440×1220 · Quarter-sawn A/B · MDF core</div>
-              </button>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-[10px] text-neutral-400">
+              <span>Tap any finish or hardware item to attach it to the active project.</span>
+              <span id="specSelectedSummary" class="font-mono text-crimson font-semibold">0 selected</span>
             </div>
-            <div id="specFinishesPanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Hardwax Oil (Matte)</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Zero-VOC · 10–15% sheen · 2 coats · 24h dry</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">2K Waterborne PU</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Kitchen-grade · 20% satin · high chem/water resist</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Conversion Lacquer</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Fast spray · 15–30% sheen · recoat 30 min</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">White Pigmented Soap</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Natural raw look · oak/ash · easy spot repair</div>
-              </div>
-            </div>
-            <div id="specHardwarePanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 text-[11px]">
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">110° Soft-Close Euro Hinge</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">35 mm cup · 11.5 mm depth · 32 mm plate pitch</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Undermount Drawer Slide</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">Full ext. · 30–40 kg load · 500 mm nominal</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">System 32 Shelf Pins</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">5 mm bore · 37 mm front setback · nickel/steel</div>
-              </div>
-              <div class="rounded-xl border border-borderline bg-obsidian p-3">
-                <div class="font-semibold text-white">Adjustable Plinth Legs</div>
-                <div class="mt-0.5 text-[10px] text-neutral-400">100–150 mm range · clip-on toe kick</div>
-              </div>
-            </div>
+            <div id="specFinishesPanel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 text-[11px]"></div>
+            <div id="specHardwarePanel" class="hidden grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 text-[11px]"></div>
           </div>
 
     </section>
@@ -1679,7 +1633,7 @@
 
       <!-- Orthographic Blueprint Sheet Mount -->
       <div id="plansPrintArea" class="rounded-2xl border border-borderline bg-white p-2 sm:p-4 shadow-xl overflow-x-auto">
-        <div id="plansSvgMount" class="min-w-[780px] w-full"></div>
+        <div id="plansSvgMount" class="w-full"></div>
       </div>
 
       <!-- Component & Joinery Schedule Table -->
@@ -4953,6 +4907,17 @@
             state.lastPhotoDataUrl = item.thumb;
           }
           renderAll();
+          state.loadedProjectId = item.id || null;
+          state.loadedProjectName = item.name || '';
+          if (item.selectedSpecs) {
+            state.selectedSpecs = {
+              finishes: Array.isArray(item.selectedSpecs.finishes) ? item.selectedSpecs.finishes : [],
+              hardware: Array.isArray(item.selectedSpecs.hardware) ? item.selectedSpecs.hardware : [],
+            };
+            saveSelectedSpecs();
+            renderAllSpecPanels();
+          }
+          if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
           showToast(`Loaded "${item.name}" from Library`);
         });
       });
@@ -5011,181 +4976,159 @@
 
     // --- Editable Specs Library, Notes & Share Link ---
 
-    // Editable Materials, Finishes & Hardware Specs Catalog (localStorage persisted)
-    const SPECS_KEY = 'woodflow_specs_v1';
+    // Complete Selectable Finishes & Hardware Catalog (no manual entry needed)
+    const SELECTED_SPECS_KEY = 'woodflow_selected_specs_v1';
     const DEFAULT_SPECS = {
-      sheets: [
-        { name: 'Baltic Birch Ply', detail: '18 mm · 1220×2440 · B/BB grade · 13-ply core', price: 92, thick: 18 },
-        { name: 'Melamine Chipboard', detail: '18 mm · 2800×2070 · E1 carcass · ABS 0.8/2 mm', price: 52, thick: 18 },
-        { name: 'MDF Lacquer Grade', detail: '18 mm · 2440×1220 · 720 kg/m³ · smooth spray', price: 46, thick: 18 },
-        { name: 'White Oak Veneer Ply', detail: '19 mm · 2440×1220 · Quarter-sawn A/B · MDF core', price: 135, thick: 19 },
-      ],
       finishes: [
-        { name: 'Hardwax Oil (Matte)', detail: 'Zero-VOC · 10–15% sheen · 2 coats · 24h dry', price: 38, thick: 0 },
-        { name: '2K Waterborne PU', detail: 'Kitchen-grade · 20% satin · high chem/water resist', price: 64, thick: 0 },
-        { name: 'Conversion Lacquer', detail: 'Fast spray · 15–30% sheen · recoat 30 min', price: 55, thick: 0 },
-        { name: 'White Pigmented Soap', detail: 'Natural raw look · oak/ash · easy spot repair', price: 24, thick: 0 },
+        { id: 'fin_hw_matte', name: 'Hardwax Oil (Matte)', detail: 'Zero-VOC · 5–10% sheen · 2 coats · 24h dry', price: 38 },
+        { id: 'fin_hw_satin', name: 'Hardwax Oil (Satin)', detail: 'Rubio/Osmo style · 15–20% sheen · spot repairable', price: 42 },
+        { id: 'fin_hw_white', name: 'White Pigmented Hardwax Oil', detail: 'Nordic raw oak look · prevents yellowing', price: 44 },
+        { id: 'fin_2k_pu_m', name: '2K Waterborne PU (Matte)', detail: 'Commercial/kitchen grade · 10% dead-flat', price: 64 },
+        { id: 'fin_2k_pu_s', name: '2K Waterborne PU (Satin)', detail: 'High chem/water resistance · 25% satin', price: 64 },
+        { id: 'fin_conv_lac', name: 'Conversion Lacquer (Spray)', detail: 'Fast production spray · 15–30% sheen · 30 min recoat', price: 55 },
+        { id: 'fin_tung', name: 'Pure Tung Oil', detail: 'Food-safe penetrating oil · warm matte depth', price: 29 },
+        { id: 'fin_blo', name: 'Boiled Linseed Oil (BLO)', detail: 'Classic amber warmth · 3–4 wipe-on coats', price: 18 },
+        { id: 'fin_danish', name: 'Danish Oil Blend', detail: 'Oil/varnish blend · fast wipe-on · easy upkeep', price: 24 },
+        { id: 'fin_poly_w', name: 'Wipe-On Polyurethane', detail: 'Durable film · tables/desks · satin or gloss', price: 26 },
+        { id: 'fin_shellac', name: 'Dewaxed Shellac', detail: 'French polish / barrier seal · fast alcohol dry', price: 28 },
+        { id: 'fin_wax', name: 'Beeswax / Paste Wax', detail: 'Silky hand-rubbed buff over oil or raw wood', price: 19 },
+        { id: 'fin_soap', name: 'White Pigmented Soap', detail: 'Traditional Scandinavian raw look · ash/oak', price: 24 },
+        { id: 'fin_milk', name: 'Milk Paint (Matte)', detail: 'Velvety heritage finish · non-toxic pigment', price: 32 },
+        { id: 'fin_dye', name: 'Aniline Dye Stain', detail: 'Deep grain clarity without muddying figure', price: 22 },
+        { id: 'fin_spar', name: 'Marine Spar Varnish', detail: 'UV-blocking exterior film · outdoor rockers/patio', price: 39 },
       ],
       hardware: [
-        { name: '110° Soft-Close Euro Hinge', detail: '35 mm cup · 11.5 mm depth · 32 mm plate pitch', price: 4, thick: 0 },
-        { name: 'Undermount Drawer Slide', detail: 'Full ext. · 30–40 kg load · 500 mm nominal', price: 28, thick: 0 },
-        { name: 'System 32 Shelf Pins', detail: '5 mm bore · 37 mm front setback · nickel/steel', price: 1, thick: 0 },
-        { name: 'Adjustable Plinth Legs', detail: '100–150 mm range · clip-on toe kick', price: 3, thick: 0 },
+        { id: 'hw_euro_full', name: '110° Soft-Close Euro Hinge (Full)', detail: '35 mm cup · full overlay · 32 mm plate pitch', price: 4 },
+        { id: 'hw_euro_inset', name: '110° Soft-Close Euro Hinge (Inset)', detail: '35 mm cup · inset door · tool-free clip', price: 5 },
+        { id: 'hw_euro_165', name: '165° Wide-Angle Hinge', detail: 'Corner/pullout clearances · soft-close', price: 9 },
+        { id: 'hw_butt', name: 'Solid Brass Butt Hinge', detail: 'Traditional mortised hinge · 50–75 mm', price: 12 },
+        { id: 'hw_knife', name: 'Knife / Pivot Hinge', detail: 'Minimal visible brass knuckle · inset doors', price: 18 },
+        { id: 'hw_slide_450', name: 'Undermount Slide (450 mm)', detail: 'Full ext. · soft-close · 30–40 kg load', price: 26 },
+        { id: 'hw_slide_500', name: 'Undermount Slide (500 mm)', detail: 'Full ext. · soft-close · 30–40 kg load', price: 28 },
+        { id: 'hw_slide_side', name: 'Side-Mount Ball-Bearing Slide', detail: 'Heavy duty 45 kg · telescoping steel', price: 16 },
+        { id: 'hw_pins', name: 'System 32 Shelf Pins (5 mm)', detail: '37 mm setback · nickel/steel spoon pins', price: 1 },
+        { id: 'hw_tipon', name: 'Push-to-Open Latch (Tip-On)', detail: 'Handleless doors/drawers · magnetic catch', price: 5 },
+        { id: 'hw_fig8', name: 'Figure-8 Tabletop Fasteners', detail: 'Allows seasonal solid-wood movement', price: 1 },
+        { id: 'hw_zclip', name: 'Z-Clip Tabletop Fasteners', detail: 'Slotted apron groove · strong hold-down', price: 1 },
+        { id: 'hw_insert', name: 'Brass Threaded Inserts (M6)', detail: 'Knock-down bolts for legs & aprons', price: 1 },
+        { id: 'hw_domino', name: 'Beech Dominos / Dowels (8×40)', detail: 'Loose tenon alignment & structural joints', price: 1 },
+        { id: 'hw_pulls', name: 'Solid Brass Pulls / Handles', detail: '128 / 160 mm center-to-center · brushed', price: 14 },
+        { id: 'hw_edgepull', name: 'Recessed Edge Pulls', detail: 'Minimalist finger tab · black/brass/inox', price: 8 },
+        { id: 'hw_plinth', name: 'Adjustable Plinth Legs', detail: '100–150 mm leveling range · clip-on kick', price: 3 },
+        { id: 'hw_track', name: 'Sliding Door Track Kit', detail: 'Overhead/bypass track · soft-close damper', price: 68 },
       ],
     };
-    let activeSpecTab = 'sheets';
-    function getSpecs() {
+    let activeSpecTab = 'finishes';
+    let specOnlySelected = false;
+    function getSelectedSpecs() {
+      if (state.selectedSpecs && typeof state.selectedSpecs === 'object') return state.selectedSpecs;
       try {
-        const raw = localStorage.getItem(SPECS_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SPECS));
-        const parsed = JSON.parse(raw);
-        return {
-          sheets: Array.isArray(parsed.sheets) ? parsed.sheets : DEFAULT_SPECS.sheets,
-          finishes: Array.isArray(parsed.finishes) ? parsed.finishes : DEFAULT_SPECS.finishes,
-          hardware: Array.isArray(parsed.hardware) ? parsed.hardware : DEFAULT_SPECS.hardware,
+        const raw = JSON.parse(localStorage.getItem(SELECTED_SPECS_KEY) || '{}');
+        state.selectedSpecs = {
+          finishes: Array.isArray(raw.finishes) ? raw.finishes : [],
+          hardware: Array.isArray(raw.hardware) ? raw.hardware : [],
         };
-      } catch (_) { return JSON.parse(JSON.stringify(DEFAULT_SPECS)); }
+      } catch (_) {
+        state.selectedSpecs = { finishes: [], hardware: [] };
+      }
+      return state.selectedSpecs;
     }
-    function saveSpecs(obj) {
-      try { localStorage.setItem(SPECS_KEY, JSON.stringify(obj)); } catch (_) {}
+    function saveSelectedSpecs() {
+      try { localStorage.setItem(SELECTED_SPECS_KEY, JSON.stringify(getSelectedSpecs())); } catch (_) {}
     }
     function escHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     }
+    function updateSpecSummary() {
+      const sel = getSelectedSpecs();
+      const nf = sel.finishes.length, nh = sel.hardware.length;
+      const el = document.getElementById('specSelectedSummary');
+      if (el) el.textContent = `${nf} finish${nf === 1 ? '' : 'es'} · ${nh} hardware`;
+    }
     function renderSpecPanel(tabKey, panelId) {
       const panel = document.getElementById(panelId);
       if (!panel) return;
-      const items = getSpecs()[tabKey] || [];
+      const selList = getSelectedSpecs()[tabKey] || [];
+      let items = DEFAULT_SPECS[tabKey] || [];
+      if (specOnlySelected) items = items.filter(it => selList.includes(it.id));
       if (!items.length) {
-        panel.innerHTML = `<div class="sm:col-span-2 rounded-xl border border-dashed border-borderline bg-obsidian px-3 py-4 text-center text-[11px] text-neutral-500">No items in ${tabKey} yet — click <span class="text-crimson font-semibold">+ Add</span> above.</div>`;
+        panel.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-xl border border-dashed border-borderline bg-obsidian px-3 py-5 text-center text-[11px] text-neutral-500">No ${tabKey} selected yet — turn off <span class="text-white">Selected only</span> to pick from the catalog.</div>`;
         return;
       }
-      panel.innerHTML = items.map((item, idx) => `
-        <div class="rounded-xl border border-borderline bg-obsidian p-3 flex flex-col justify-between gap-2 hover:border-white/30 transition">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 flex-1 ${tabKey === 'sheets' ? 'cursor-pointer apply-spec-card' : ''}" data-spec-idx="${idx}">
-              <div class="font-semibold text-white truncate">${escHtml(item.name)}</div>
-              <div class="mt-0.5 text-[10px] text-neutral-400 leading-snug">${escHtml(item.detail)}</div>
+      panel.innerHTML = items.map((item) => {
+        const checked = selList.includes(item.id);
+        return `
+          <button type="button" data-toggle-tab="${tabKey}" data-toggle-id="${item.id}" class="toggle-spec-btn rounded-xl border p-3 text-left transition flex flex-col justify-between gap-1.5 ${checked ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian hover:border-white/30'}">
+            <div class="flex items-start justify-between gap-2 w-full">
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold text-white leading-snug">${escHtml(item.name)}</div>
+                <div class="mt-0.5 text-[10px] text-neutral-400 leading-snug">${escHtml(item.detail)}</div>
+              </div>
+              <span class="font-mono text-[11px] font-bold shrink-0 ${checked ? 'text-crimson' : 'text-neutral-300'}">€${Number(item.price || 0)}</span>
             </div>
-            <span class="font-mono text-[11px] font-bold text-crimson shrink-0">€${Number(item.price || 0)}</span>
-          </div>
-          <div class="flex items-center justify-between border-t border-borderline/60 pt-1.5 text-[10px]">
-            ${tabKey === 'sheets' ? `<button type="button" data-apply-idx="${idx}" class="apply-spec-btn text-white hover:text-crimson font-medium">Use in Cost/T</button>` : `<span class="text-neutral-600">${tabKey}</span>`}
-            <div class="flex items-center gap-2">
-              <button type="button" data-edit-tab="${tabKey}" data-edit-idx="${idx}" class="edit-spec-btn text-neutral-400 hover:text-white">Edit</button>
-              <button type="button" data-del-tab="${tabKey}" data-del-idx="${idx}" class="del-spec-btn text-neutral-500 hover:text-crimson">Delete</button>
+            <div class="flex items-center justify-between w-full pt-1 border-t border-borderline/50 text-[10px]">
+              <span class="${checked ? 'text-crimson font-semibold' : 'text-neutral-500'}">${checked ? '✓ Selected for project' : 'Tap to select'}</span>
             </div>
-          </div>
-        </div>
-      `).join('');
-
-      panel.querySelectorAll('.apply-spec-btn, .apply-spec-card').forEach(el => {
-        el.addEventListener('click', () => {
-          const i = parseInt(el.dataset.applyIdx ?? el.dataset.specIdx, 10);
-          const item = (getSpecs().sheets || [])[i];
-          if (!item) return;
-          if (item.price) {
-            state.sheetPrice = Number(item.price);
-            const sp = document.getElementById('sheetPriceInput');
-            if (sp) sp.value = String(item.price);
-            try { localStorage.setItem('wf_sheet_price', String(item.price)); } catch (_) {}
-          }
-          if (item.thick) state.T = Number(item.thick);
-          renderAll();
-          showToast(`Applied ${item.name} (€${item.price}/sheet${item.thick ? ', ' + item.thick + ' mm' : ''})`);
-        });
-      });
-
-      panel.querySelectorAll('.edit-spec-btn').forEach(btn => {
+          </button>
+        `;
+      }).join('');
+      panel.querySelectorAll('.toggle-spec-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const t = btn.dataset.editTab;
-          const i = parseInt(btn.dataset.editIdx, 10);
-          const all = getSpecs();
-          const cur = all[t][i];
-          if (!cur) return;
-          const name = window.prompt('Name:', cur.name);
-          if (name === null || !name.trim()) return;
-          const detail = window.prompt('Specs / notes:', cur.detail || '');
-          if (detail === null) return;
-          const priceStr = window.prompt('Price (€):', String(cur.price ?? 0));
-          if (priceStr === null) return;
-          let thick = cur.thick || 0;
-          if (t === 'sheets') {
-            const tStr = window.prompt('Thickness (mm):', String(cur.thick || 18));
-            if (tStr !== null) thick = Math.max(0, Number(tStr) || 18);
-          }
-          all[t][i] = { name: name.trim(), detail: detail.trim(), price: Math.max(0, Number(priceStr) || 0), thick };
-          saveSpecs(all);
-          renderAllSpecPanels();
-          showToast(`Updated "${name.trim()}"`);
-        });
-      });
-
-      panel.querySelectorAll('.del-spec-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const t = btn.dataset.delTab;
-          const i = parseInt(btn.dataset.delIdx, 10);
-          const all = getSpecs();
-          const rem = all[t].splice(i, 1)[0];
-          saveSpecs(all);
-          renderAllSpecPanels();
-          showToast(`Removed "${rem ? rem.name : 'item'}"`);
+          const t = btn.dataset.toggleTab;
+          const id = btn.dataset.toggleId;
+          const sel = getSelectedSpecs();
+          const arr = sel[t] || [];
+          const idx = arr.indexOf(id);
+          if (idx >= 0) arr.splice(idx, 1);
+          else arr.push(id);
+          sel[t] = arr;
+          saveSelectedSpecs();
+          updateSpecSummary();
+          renderSpecPanel(t, t === 'finishes' ? 'specFinishesPanel' : 'specHardwarePanel');
         });
       });
     }
     function renderAllSpecPanels() {
-      renderSpecPanel('sheets', 'specSheetsPanel');
+      updateSpecSummary();
       renderSpecPanel('finishes', 'specFinishesPanel');
       renderSpecPanel('hardware', 'specHardwarePanel');
     }
     function switchSpecTab(tab) {
-      activeSpecTab = tab;
+      activeSpecTab = tab === 'hardware' ? 'hardware' : 'finishes';
       document.querySelectorAll('.spec-tab-btn').forEach(b => {
-        const on = b.dataset.specTab === tab;
+        const on = b.dataset.specTab === activeSpecTab;
         b.className = on
-          ? 'spec-tab-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian'
-          : 'spec-tab-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white';
+          ? 'spec-tab-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian'
+          : 'spec-tab-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white';
       });
-      [['specSheetsPanel', 'sheets'], ['specFinishesPanel', 'finishes'], ['specHardwarePanel', 'hardware']].forEach(([pid, key]) => {
-        const el = document.getElementById(pid);
-        if (!el) return;
-        const active = tab === key;
-        el.classList.toggle('hidden', !active);
-        el.classList.toggle('grid', active);
+      const fp = document.getElementById('specFinishesPanel');
+      const hp = document.getElementById('specHardwarePanel');
+      if (fp) fp.classList.toggle('hidden', activeSpecTab !== 'finishes');
+      if (hp) hp.classList.toggle('hidden', activeSpecTab !== 'hardware');
+    }
+    const _onlySelBtn = document.getElementById('specOnlySelectedBtn');
+    if (_onlySelBtn) {
+      _onlySelBtn.addEventListener('click', () => {
+        specOnlySelected = !specOnlySelected;
+        _onlySelBtn.classList.toggle('border-crimson', specOnlySelected);
+        _onlySelBtn.classList.toggle('text-crimson', specOnlySelected);
+        renderAllSpecPanels();
       });
     }
-    document.querySelectorAll('.spec-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchSpecTab(btn.dataset.specTab));
+    const _rstSpecs = document.getElementById('resetSpecsBtn');
+    if (_rstSpecs) {
+      _rstSpecs.addEventListener('click', () => {
+        state.selectedSpecs = { finishes: [], hardware: [] };
+        saveSelectedSpecs();
+        renderAllSpecPanels();
+        showToast('Cleared selected finishes & hardware');
+      });
+    }
+    document.querySelectorAll('.spec-tab-btn').forEach(b => {
+      b.addEventListener('click', () => switchSpecTab(b.dataset.specTab));
     });
-    const _addSpecBtn = document.getElementById('addSpecItemBtn');
-    if (_addSpecBtn) {
-      _addSpecBtn.addEventListener('click', () => {
-        const label = activeSpecTab === 'sheets' ? 'sheet material' : (activeSpecTab === 'finishes' ? 'finish' : 'hardware item');
-        const name = (window.prompt(`New ${label} name:`) || '').trim();
-        if (!name) return;
-        const detail = (window.prompt('Specs / dimensions / notes:', '') || '').trim();
-        const price = Math.max(0, Number(window.prompt('Price (€):', '0')) || 0);
-        let thick = 0;
-        if (activeSpecTab === 'sheets') thick = Math.max(0, Number(window.prompt('Thickness (mm):', '18')) || 18);
-        const all = getSpecs();
-        all[activeSpecTab].push({ name, detail, price, thick });
-        saveSpecs(all);
-        renderAllSpecPanels();
-        switchSpecTab(activeSpecTab);
-        showToast(`Added "${name}" to ${activeSpecTab}`);
-      });
-    }
-    const _resetSpecsBtn = document.getElementById('resetSpecsBtn');
-    if (_resetSpecsBtn) {
-      _resetSpecsBtn.addEventListener('click', () => {
-        if (!window.confirm('Restore default Sheets, Finishes & Hardware specs?')) return;
-        saveSpecs(DEFAULT_SPECS);
-        renderAllSpecPanels();
-        showToast('Specs restored to defaults');
-      });
-    }
     renderAllSpecPanels();
-    switchSpecTab('sheets');
+    switchSpecTab('finishes');
 
     // Project Annotations & Notes (localStorage)
     const NOTES_KEY = 'woodflow_notes_v1';
@@ -5293,6 +5236,54 @@
     }
 
 
+    function syncUpdateProjectBtn() {
+      const ub = document.getElementById('updateLibraryBtn');
+      const ul = document.getElementById('updateLibraryLabel');
+      const sl = document.getElementById('saveToLibraryLabel');
+      if (!ub) return;
+      if (state.loadedProjectId) {
+        ub.classList.remove('hidden');
+        if (ul) ul.textContent = `Update "${(state.loadedProjectName || 'Project').slice(0, 24)}"`;
+        if (sl) sl.textContent = 'Save as New Design';
+      } else {
+        ub.classList.add('hidden');
+        if (sl) sl.textContent = 'Save Design to Library';
+      }
+    }
+    const _updLibBtn = document.getElementById('updateLibraryBtn');
+    if (_updLibBtn) {
+      _updLibBtn.addEventListener('click', () => {
+        if (!state.loadedProjectId) return;
+        const list = getSavedLibrary();
+        const idx = list.findIndex(it => it.id === state.loadedProjectId);
+        if (idx === -1) {
+          showToast('Project no longer in Library — use Save as New');
+          state.loadedProjectId = null;
+          syncUpdateProjectBtn();
+          return;
+        }
+        const existing = list[idx];
+        list[idx] = {
+          ...existing,
+          presetId: state.presetId,
+          W: state.W, D: state.D, H: state.H, T: state.T, kerf: state.kerf,
+          primaryWood: state.primaryWood,
+          accentWood: state.accentWood,
+          importedCutListTemplate: state.importedCutListTemplate || 'actual',
+          customParts: state.customParts || [],
+          extractedParts: state.extractedParts || [],
+          scanCadParts: state.scanCadParts || [],
+          viewAsCad: !!state.viewAsCad,
+          joints: state.joints ? Object.assign({}, state.joints) : null,
+          imported3DName: state.imported3DName || '',
+          selectedSpecs: getSelectedSpecs(),
+          partStockOverrides: state.partStockOverrides || {},
+        };
+        saveLibraryList(list);
+        renderLibrary();
+        showToast(`Updated "${existing.name}"`);
+      });
+    }
     const _saveLibBtn = document.getElementById('saveToLibraryBtn');
     if (_saveLibBtn) {
       _saveLibBtn.addEventListener('click', () => {
@@ -5301,7 +5292,7 @@
         if (!name) return;
         const list = getSavedLibrary();
         list.unshift({
-          id: Date.now().toString(36),
+          id: (state.loadedProjectId = Date.now().toString(36)),
           name,
           presetId: state.presetId,
           W: state.W, D: state.D, H: state.H, T: state.T, kerf: state.kerf,
@@ -5314,13 +5305,14 @@
           viewAsCad: !!state.viewAsCad,
           joints: state.joints ? Object.assign({}, state.joints) : null,
           imported3DName: state.imported3DName || '',
+          selectedSpecs: getSelectedSpecs(),
           partStockOverrides: state.partStockOverrides || {},
           thumb: (state.lastPhotoDataUrl && state.lastPhotoDataUrl.length < 180000) ? state.lastPhotoDataUrl : '',
           savedAt: new Date().toISOString(),
         });
         saveLibraryList(list.slice(0, 20));
         renderLibrary();
-        showToast(`Saved "${name}" to Library`);
+        state.loadedProjectName = name; syncUpdateProjectBtn(); showToast(`Saved "${name}" to Library`);
       });
     }
     renderLibrary();
@@ -8086,12 +8078,17 @@ Rules:
         // Compute true bounding box in mm
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
         parts.forEach((p) => {
-          minX = Math.min(minX, p.cx - p.L / 2);
-          maxX = Math.max(maxX, p.cx + p.L / 2);
-          minY = Math.min(minY, p.cy - p.T / 2);
-          maxY = Math.max(maxY, p.cy + p.T / 2);
-          minZ = Math.min(minZ, p.cz - p.W / 2);
-          maxZ = Math.max(maxZ, p.cz + p.W / 2);
+          const cRx = Math.abs(Math.cos(p.rx || 0)), sRx = Math.abs(Math.sin(p.rx || 0));
+          const cRz = Math.abs(Math.cos(p.rz || 0)), sRz = Math.abs(Math.sin(p.rz || 0));
+          const halfX = (p.L * cRz + p.T * sRz) / 2;
+          const halfZ = (p.W * cRx + p.T * sRx) / 2;
+          const halfY = (p.T * Math.min(cRx, cRz) + p.W * sRx + p.L * sRz) / 2;
+          minX = Math.min(minX, p.cx - halfX);
+          maxX = Math.max(maxX, p.cx + halfX);
+          minY = Math.min(minY, p.cy - halfY);
+          maxY = Math.max(maxY, p.cy + halfY);
+          minZ = Math.min(minZ, p.cz - halfZ);
+          maxZ = Math.max(maxZ, p.cz + halfZ);
         });
         if (!Number.isFinite(minX)) { minX = -300; maxX = 300; minY = 0; maxY = 800; minZ = -300; maxZ = 300; }
         const Wmm = Math.max(100, maxX - minX);
@@ -8100,16 +8097,16 @@ Rules:
         const cX = (minX + maxX) / 2;
         const cZ = (minZ + maxZ) / 2;
 
-        // Shared orthographic scale fitting ALL 3 views cleanly inside 1200x840 sheet
-        const sPlan = Math.min(460 / Wmm, 240 / Dmm);
-        const sFront = Math.min(460 / Wmm, 340 / Hmm);
-        const sSide = Math.min(340 / Dmm, 340 / Hmm);
+        // Shared orthographic scale fitting ALL 3 views cleanly inside 1200x840 with ZERO overlap
+        const sPlan = Math.min(440 / Wmm, 210 / Dmm);
+        const sFront = Math.min(440 / Wmm, 310 / Hmm);
+        const sSide = Math.min(390 / Dmm, 340 / Hmm);
         const sc = Math.min(sPlan, sFront, sSide);
 
-        // View centers
-        const planCX = 330, planCY = 205;
+        // View centers (SIDE / END VIEW sits cleanly ABOVE the Title Block at y=550..820)
+        const planCX = 330, planCY = 195;
         const frontCX = 330, frontBaseY = 720;
-        const sideCX = 830, sideBaseY = 720;
+        const sideCX = 890, sideBaseY = 470;
 
         // Project helpers
         const dimLine = (x1, y1, x2, y2, label, textOffsetX = 0, textOffsetY = -5, vertical = false) => {
@@ -8182,7 +8179,7 @@ Rules:
             const yTopEnd = cy - h * 0.45, yBotMid = sideBaseY;
             sideEls += `<path d="M ${xL.toFixed(1)} ${yTopEnd.toFixed(1)} Q ${cz.toFixed(1)} ${(yBotMid + h * 0.25).toFixed(1)} ${xR.toFixed(1)} ${yTopEnd.toFixed(1)} L ${xR.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Q ${cz.toFixed(1)} ${(yBotMid - h * 0.55).toFixed(1)} ${xL.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Z" fill="${f}" stroke="${ink}" stroke-width="1.15" />`;
           } else {
-            const deg = ((p.rx || 0) * -180) / Math.PI;
+            const deg = ((p.rx || 0) * 180) / Math.PI;
             if (Math.abs(deg) > Math.abs(maxTiltDeg) && p.name.includes('Backrest')) {
               maxTiltDeg = Math.abs(deg);
               tiltRef = { x: cz, y: cy, deg };
@@ -8202,8 +8199,14 @@ Rules:
         ` : '';
 
         // Project metadata
-        const woodObj = (typeof WOOD_DB !== 'undefined' && WOOD_DB[state.primaryWood]) || { name: state.primaryWood || 'Solid Wood' };
-        const projName = (state.presetId === 'imported3D' && (document.getElementById('transformSourceTitle')?.textContent || '').replace(/^(Parametric CAD:|AI Blueprint:)\s*/i, '')) ||
+        const rawWoodKey = state.primaryWood || 'Solid Wood';
+        const prettyWood = String(rawWoodKey).replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
+        const woodObj = (typeof WOOD_DB !== 'undefined' && WOOD_DB[rawWoodKey]) || (typeof SPECIES !== 'undefined' && SPECIES[rawWoodKey]) || { name: prettyWood };
+        const rawSrcTitle = (document.getElementById('transformSourceTitle')?.textContent || '').trim();
+        const cleanSrcTitle = rawSrcTitle && !/^Ready\s*[—-]/i.test(rawSrcTitle)
+          ? rawSrcTitle.replace(/^(Parametric CAD:|AI Blueprint:)\s*/i, '').trim()
+          : '';
+        const projName = (state.presetId === 'imported3D' && (cleanSrcTitle || state.imported3DName)) ||
           (typeof PRESETS !== 'undefined' && PRESETS[state.presetId]?.name) || 'Custom Furniture';
         const todayStr = new Date().toLocaleDateString('en-GB');
         const jointText = (() => {
@@ -8244,13 +8247,13 @@ Rules:
           <text x="${sideCX}" y="${sideBaseY + 52}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
 
           <!-- ARCHITECTURAL TITLE BLOCK (bottom right) -->
-          <g transform="translate(880, 560)">
-            <rect x="0" y="0" width="300" height="260" fill="${bg}" stroke="${borderCol}" stroke-width="1.2" />
-            <line x1="0" y1="115" x2="300" y2="115" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="0" y1="158" x2="300" y2="158" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="0" y1="194" x2="300" y2="194" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="0" y1="228" x2="300" y2="228" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="210" y1="194" x2="210" y2="260" stroke="${borderCol}" stroke-width="0.8" />
+          <g transform="translate(860, 550)">
+            <rect x="0" y="0" width="320" height="270" fill="${bg}" stroke="${borderCol}" stroke-width="1.2" />
+            <line x1="0" y1="115" x2="320" y2="115" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="0" y1="158" x2="320" y2="158" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="0" y1="194" x2="320" y2="194" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="0" y1="228" x2="320" y2="228" stroke="${borderCol}" stroke-width="0.8" />
+            <line x1="220" y1="194" x2="220" y2="270" stroke="${borderCol}" stroke-width="0.8" />
 
             <text x="10" y="18" fill="${inkMute}" font-family="monospace" font-size="9">NOTES:</text>
             <text x="12" y="36" fill="${ink}" font-family="monospace" font-size="10">• Wood: ${escXml(woodObj.name)}</text>
