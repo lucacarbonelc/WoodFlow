@@ -390,17 +390,8 @@
               <button id="explodeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
               </button>
-              <button id="panModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Move / Pan mode (also Shift+drag, right-drag, or 2-finger drag)">
-                <i data-lucide="move" class="h-3 w-3"></i> Pan
-              </button>
               <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
-              </button>
-              <button id="matModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Switch imported mesh between wood species & original texture">
-                <i data-lucide="palette" class="h-3 w-3"></i> <span id="matModeLabel">Wood</span>
-              </button>
-              <button id="scanToCadBtn" type="button" class="hidden flex items-center gap-1 rounded-md border border-crimson bg-crimson/15 px-2 py-1 text-[11px] font-semibold text-white hover:bg-crimson transition" title="Convert AI 3D Scan into exact CAD boards & solid-wood cut list">
-                <i data-lucide="cpu" class="h-3 w-3"></i> Scan → CAD
               </button>
               <button id="cadViewToggleBtn" type="button" class="hidden flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle between reconstructed CAD parts and raw AI scan">
                 <i data-lucide="box" class="h-3 w-3"></i> <span id="cadViewLabel">CAD</span>
@@ -430,16 +421,9 @@
               <span class="inline-block h-2 w-2 rounded-full bg-crimson"></span>
               <span id="scanCadStatus" class="font-semibold text-neutral-200">Raw AI Scan · Unsegmented</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="flex items-center gap-1.5 text-neutral-400">
-                <span>Trim Floor</span>
-                <input id="scanFloorTrimSlider" type="range" min="0" max="15" step="1" value="0" class="w-16 accent-crimson" />
-                <span id="scanFloorTrimVal" class="w-7 font-mono text-white">Auto</span>
-              </label>
-              <button id="scanToCadBarBtn" type="button" class="rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-500 transition">
-                Convert → CAD Parts
-              </button>
-            </div>
+            <button id="scanToCadBarBtn" type="button" class="rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-500 transition">
+              Convert → CAD
+            </button>
             <div id="cadSymmetryRow" class="hidden w-full flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
               <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Spacing</span>
@@ -647,9 +631,6 @@
 
           <!-- Quick Export Actions -->
           <div class="rounded-2xl border border-borderline bg-surface p-4 flex flex-col gap-2">
-            <button id="goToCutListBtn" class="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-obsidian hover:bg-neutral-200 transition">
-              <i data-lucide="scissors" class="h-4 w-4"></i> Jump to Cut List &amp; Map
-            </button>
             <button id="updateLibraryBtn" type="button" class="hidden flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-hover transition">
               <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> <span id="updateLibraryLabel">Update Project</span>
             </button>
@@ -697,22 +678,7 @@
           </div>
         </div>
 
-      <!-- Unified Project Library (Built-in + Saved) -->
-      <div id="myLibrarySection" class="rounded-2xl border border-borderline bg-surface p-4 sm:p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <i data-lucide="library" class="h-4 w-4 text-crimson"></i>
-            <h3 class="text-sm font-semibold">Project Library</h3>
-            <span id="libraryCountBadge" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">0</span>
-          </div>
-          <div class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
-            <button type="button" data-lib-filter="all" class="lib-filter-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian">All</button>
-            <button type="button" data-lib-filter="saved" class="lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">My Saved</button>
-            <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">Built-in</button>
-          </div>
-        </div>
-        <div id="myLibraryGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"></div>
-      </div>
+
 
     </section>
 
@@ -2939,12 +2905,12 @@
           addBox(W, T, plankW, 0, H - T / 2 + exp, zPos + (i - 1.5) * exp * 0.15, 'primary');
         }
         [[-fw/2+legS/2, -fd/2+legS/2], [fw/2-legS/2, -fd/2+legS/2], [-fw/2+legS/2, fd/2-legS/2], [fw/2-legS/2, fd/2-legS/2]].forEach(([px, pz]) => {
-          addBox(legS, H - T, legS, px, (H - T) / 2, pz, 'accent');
+          addBox(legS, H - T, legS, px + Math.sign(px) * exp * 0.65, (H - T) / 2 - exp * 0.3, pz + Math.sign(pz) * exp * 0.55, 'accent');
         });
-        addBox(fw - 2 * legS, apronH, 0.024, 0, H - T - apronH / 2, -fd/2 + legS/2, 'accent');
-        addBox(fw - 2 * legS, apronH, 0.024, 0, H - T - apronH / 2, fd/2 - legS/2, 'accent');
-        addBox(0.024, apronH, fd - 2 * legS, -fw/2 + legS/2, H - T - apronH / 2, 0, 'accent');
-        addBox(0.024, apronH, fd - 2 * legS, fw/2 - legS/2, H - T - apronH / 2, 0, 'accent');
+        addBox(fw - 2 * legS, apronH, 0.024, 0, H - T - apronH / 2, -fd/2 + legS/2 - exp * 1.0, 'accent');
+        addBox(fw - 2 * legS, apronH, 0.024, 0, H - T - apronH / 2, fd/2 - legS/2 + exp * 1.0, 'accent');
+        addBox(0.024, apronH, fd - 2 * legS, -fw/2 + legS/2 - exp * 1.0, H - T - apronH / 2, 0, 'accent');
+        addBox(0.024, apronH, fd - 2 * legS, fw/2 - legS/2 + exp * 1.0, H - T - apronH / 2, 0, 'accent');
       } else if (state.presetId === 'workbench') {
         const legS = Math.max(0.068, T * 1.8);
         const fw = W - 0.12;
@@ -2952,14 +2918,14 @@
         addBox(W, T, D, 0, H - T / 2 + exp, 0, 'primary');
         addBox(Math.min(0.46, W * 0.28), 0.115, T, -W * 0.28, H - T - 0.06, D / 2 + 0.03 + exp, 'primary');
         [[-fw/2+legS/2, -fd/2+legS/2], [fw/2-legS/2, -fd/2+legS/2], [-fw/2+legS/2, fd/2-legS/2], [fw/2-legS/2, fd/2-legS/2]].forEach(([px, pz]) => {
-          addBox(legS, H - T, legS, px, (H - T) / 2, pz, 'accent');
+          addBox(legS, H - T, legS, px + Math.sign(px) * exp * 0.6, (H - T) / 2 - exp * 0.25, pz + Math.sign(pz) * exp * 0.5, 'accent');
         });
         const ly = H * 0.22;
-        addBox(fw - 2 * legS, 0.09, 0.036, 0, ly, -fd/2 + legS/2, 'accent');
-        addBox(fw - 2 * legS, 0.09, 0.036, 0, ly, fd/2 - legS/2, 'accent');
-        addBox(0.036, 0.09, fd - 2 * legS, -fw/2 + legS/2, ly, 0, 'accent');
-        addBox(0.036, 0.09, fd - 2 * legS, fw/2 - legS/2, ly, 0, 'accent');
-        addBox(fw - 0.02, 0.02, fd - 0.02, 0, ly + 0.055 + exp * 0.3, 0, 'accent');
+        addBox(fw - 2 * legS, 0.09, 0.036, 0, ly, -fd/2 + legS/2 - exp * 0.95, 'accent');
+        addBox(fw - 2 * legS, 0.09, 0.036, 0, ly, fd/2 - legS/2 + exp * 0.95, 'accent');
+        addBox(0.036, 0.09, fd - 2 * legS, -fw/2 + legS/2 - exp * 0.95, ly, 0, 'accent');
+        addBox(0.036, 0.09, fd - 2 * legS, fw/2 - legS/2 + exp * 0.95, ly, 0, 'accent');
+        addBox(fw - 0.02, 0.02, fd - 0.02, 0, ly + 0.055 + exp * 0.45, 0, 'accent');
       } else if (state.presetId === 'imported3D') {
         if (state.viewAsCad && state.scanCadParts && state.scanCadParts.length > 0) {
           // Render crisp reconstructed solid-wood CAD boards (individually explodable!)
@@ -3616,22 +3582,22 @@
       } else if (state.presetId === 'bench') {
         const legS = Math.max(0.048, T * 1.4);
         const pw = (D - 0.006) / 2;
-        addBox(W, T, pw, 0, H - T / 2 + exp, -pw / 2 - 0.002, 'primary');
-        addBox(W, T, pw, 0, H - T / 2 + exp, pw / 2 + 0.002, 'primary');
+        addBox(W, T, pw, 0, H - T / 2 + exp * 1.05, -pw / 2 - 0.002 - exp * 0.18, 'primary');
+        addBox(W, T, pw, 0, H - T / 2 + exp * 1.05, pw / 2 + 0.002 + exp * 0.18, 'primary');
         const lx = W / 2 - 0.09, lz = D / 2 - 0.06;
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
-          addBox(legS, H - T, legS, px, (H - T) / 2, pz, 'accent');
+          addBox(legS, H - T, legS, px + Math.sign(px) * exp * 0.65, (H - T) / 2 - exp * 0.35, pz + Math.sign(pz) * exp * 0.55, 'accent');
         });
-        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, -lz, 'accent');
-        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, lz, 'accent');
-        addBox(0.024, 0.075, D - 0.12, -lx, H - T - 0.04, 0, 'accent');
-        addBox(0.024, 0.075, D - 0.12, lx, H - T - 0.04, 0, 'accent');
+        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, -lz - exp * 1.05, 'accent');
+        addBox(W - 0.18, 0.075, 0.024, 0, H - T - 0.04, lz + exp * 1.05, 'accent');
+        addBox(0.024, 0.075, D - 0.12, -lx - exp * 1.05, H - T - 0.04, 0, 'accent');
+        addBox(0.024, 0.075, D - 0.12, lx + exp * 1.05, H - T - 0.04, 0, 'accent');
       } else if (state.presetId === 'cabinet') {
         const legH = H * 0.18;
         const bodyH = H - legH;
         const legS = 0.038;
         addBox(W, T, D, 0, legH + bodyH - T / 2 + exp, 0, 'primary');
-        addBox(W, T, D, 0, legH + T / 2, 0, 'primary');
+        addBox(W, T, D, 0, legH + T / 2 - exp * 0.35, 0, 'primary');
         addBox(T, bodyH - 2 * T, D, -W / 2 + T / 2 - exp * 0.8, legH + bodyH / 2, 0, 'primary');
         addBox(T, bodyH - 2 * T, D, W / 2 - T / 2 + exp * 0.8, legH + bodyH / 2, 0, 'primary');
         addBox(W - 2 * T, Math.max(0.015, T - 0.002), D - 0.03, 0, legH + bodyH * 0.5, -0.005, 'primary');
@@ -3639,7 +3605,7 @@
         addBox(W - 0.01, bodyH - 0.01, 0.006, 0, legH + bodyH / 2, -D / 2 + 0.005 - exp, 'accent');
         const lx = W / 2 - 0.06, lz = D / 2 - 0.06;
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
-          addBox(legS, legH, legS, px, legH / 2 - exp * 0.4, pz, 'accent');
+          addBox(legS, legH, legS, px + Math.sign(px) * exp * 0.55, legH / 2 - exp * 0.85, pz + Math.sign(pz) * exp * 0.5, 'accent');
         });
       } else {
         const innerW = W - 2 * T;
@@ -3648,9 +3614,10 @@
         addBox(T, H, D, W/2 - T/2 + exp, H/2, 0, 'primary');
         for (let i = 0; i < count; i++) {
           const y = T/2 + (i / (count - 1)) * (H - T);
-          addBox(innerW, T, D - 0.01, 0, y, 0.005, 'primary');
+          const yOff = (i - (count - 1) / 2) * exp * 0.35;
+          addBox(innerW, T, D - 0.01, 0, y + yOff, 0.005, 'primary');
         }
-        addBox(innerW, 0.075, T, 0, H - 0.05, D/2 - T/2 + exp * 0.4, 'accent');
+        addBox(innerW, 0.075, T, 0, H - 0.05 + exp * 0.45, D/2 - T/2 + exp * 0.7, 'accent');
         addBox(innerW, 0.09, 0.012, 0, H * 0.7, -D/2 + 0.006 - exp, 'accent');
         addBox(innerW, 0.09, 0.012, 0, H * 0.25, -D/2 + 0.006 - exp, 'accent');
       }
@@ -5682,7 +5649,7 @@
     });
     updateJoineryUI();
 
-    document.getElementById('matModeToggleBtn').addEventListener('click', () => {
+    const _mmBtn = document.getElementById('matModeToggleBtn'); if (_mmBtn) _mmBtn.addEventListener('click', () => {
       state.importedUseWood = !state.importedUseWood;
       state.photoUseTexture = !state.importedUseWood;
       const lbl = document.getElementById('matModeLabel');
@@ -5722,7 +5689,7 @@
     });
 
     // Quick buttons
-    document.getElementById('goToCutListBtn').addEventListener('click', () => {
+    const _gtBtn = document.getElementById('goToCutListBtn'); if (_gtBtn) _gtBtn.addEventListener('click', () => {
       switchTab('cutlist');
     });
     document.getElementById('importSkpQuickBtn').addEventListener('click', () => switchTab('transform'));
@@ -8088,12 +8055,17 @@ Rules:
             pushPart('Left Side Panel', panelT, D, H, -uprightX, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
             pushPart('Right Side Panel', panelT, D, H, uprightX, H / 2, 0, 0, 0, 0, 'primary', 'sheet');
 
-            const footH = Math.max(0, Math.min(H * 0.22, Number(spec.footHeightMm) || Math.round(H * 0.11)));
+            const rawFoot = spec.footHeightMm !== undefined && spec.footHeightMm !== null && spec.footHeightMm !== '' ? Number(spec.footHeightMm) : NaN;
+            const firstShelfPct = (Array.isArray(spec.shelfHeightsPct) && spec.shelfHeightsPct.length >= 2) ? Number(spec.shelfHeightsPct[0]) : NaN;
+            // Respect flush-to-floor shelves when explicitly 0; only add feet when detected in spec/photo
+            const footH = Number.isFinite(rawFoot)
+              ? Math.max(0, Math.min(H * 0.22, rawFoot))
+              : (Number.isFinite(firstShelfPct) && firstShelfPct > 0.04 ? Math.round(firstShelfPct * H) : 0);
             const lipH = Math.max(0, Math.min(H * 0.10, Number(spec.topLipHeightMm) || Math.round(H * 0.045)));
             let ys = [];
             if (Array.isArray(spec.shelfHeightsPct) && spec.shelfHeightsPct.length >= 2) {
               ys = spec.shelfHeightsPct
-                .map(v => Math.max(panelT / 2, Math.min(H - panelT / 2, Number(v) * H)))
+                .map(v => Math.max(footH + panelT / 2, Math.min(H - lipH - panelT / 2, Number(v) * H)))
                 .sort((a, b) => a - b);
             } else {
               const totalShelves = Math.max(2, Math.min(7, Math.round(Number(spec.shelves) || 4)));
@@ -8117,6 +8089,8 @@ Rules:
               const dCy = (yLo + yHi) / 2;
               pushPart('Drawer Front', innerSpanW - 4, 18, dH, 0, dCy, D / 2 - 22, 0, 0, 0, 'accent', 'sheet');
               pushPart('Drawer Back', innerSpanW - 4, 18, dH, 0, dCy, -D / 2 + 22, 0, 0, 0, 'accent', 'sheet');
+              pushPart('Drawer Side', 16, Math.max(80, D - 56), Math.max(36, dH - 6), -(innerSpanW / 2 - 12), dCy, 0, 0, 0, 0, 'accent', 'sheet');
+              pushPart('Drawer Side', 16, Math.max(80, D - 56), Math.max(36, dH - 6), (innerSpanW / 2 - 12), dCy, 0, 0, 0, 0, 'accent', 'sheet');
               pushPart('Drawer Bottom', innerSpanW - 8, Math.max(80, D - 52), 14, 0, yLo + 9, 0, 0, 0, 0, 'accent', 'sheet');
             }
             if (spec.hasBackPanel === true) {
