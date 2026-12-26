@@ -370,10 +370,11 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-2.5 bg-elevated/60">
             <div class="flex items-center gap-2">
               <input type="hidden" id="presetSelect" value="credenza" />
-              <button type="button" id="openLibraryModalBtn" class="flex items-center gap-2 rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-semibold text-white hover:border-crimson transition">
+              <button type="button" id="toggleLibraryStripBtn" class="flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-semibold text-white hover:border-crimson transition">
                 <i data-lucide="library" class="h-3.5 w-3.5 text-crimson"></i>
-                <span>Project Library</span>
+                <span>Library</span>
                 <span id="libraryBtnBadge" class="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">7</span>
+                <span id="libraryStripChevron" class="text-[9px] text-neutral-400">▾</span>
               </button>
               <button id="importSkpQuickBtn" class="hidden sm:flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">
                 <i data-lucide="camera" class="h-3.5 w-3.5 text-crimson"></i> Photo / Import → 3D
@@ -408,6 +409,19 @@
                 <i data-lucide="grid" class="h-3 w-3"></i>
               </button>
             </div>
+          </div>
+
+          <!-- Inline Swipeable Project Library Strip (no blocking modal) -->
+          <div id="studioInlineLibraryStrip" class="hidden border-b border-borderline bg-obsidian/95 px-3 py-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1 rounded-lg border border-borderline bg-surface p-0.5 text-[11px]">
+                <button type="button" data-lib-filter="all" class="lib-filter-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian">All</button>
+                <button type="button" data-lib-filter="saved" class="lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">My Saved</button>
+                <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">Built-in</button>
+              </div>
+              <button type="button" id="closeLibraryStripBtn" class="rounded-md px-2 py-0.5 text-[11px] font-medium text-neutral-400 hover:bg-white/5 hover:text-white">Hide</button>
+            </div>
+            <div id="studioInlineLibraryRail" class="flex gap-2 overflow-x-auto pb-1 snap-x" style="-webkit-overflow-scrolling: touch;"></div>
           </div>
 
           <!-- AI Scan -> CAD Controls Bar (shown only when viewing an imported 3D scan) -->
@@ -4861,19 +4875,19 @@
     const BUILTIN_PROJECT_KEYS = ['credenza', 'stool', 'diningTable', 'bench', 'cabinet', 'workbench', 'wallShelf'];
     let activeLibFilter = 'all';
 
-    function openProjectLibraryModal() {
-      const m = document.getElementById('projectLibraryModal');
-      if (!m) return;
-      renderLibrary();
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-      if (window.lucide) lucide.createIcons();
+    function toggleLibraryStrip(forceState) {
+      const strip = document.getElementById('studioInlineLibraryStrip');
+      const chev = document.getElementById('libraryStripChevron');
+      const btn = document.getElementById('toggleLibraryStripBtn');
+      if (!strip) return;
+      const shouldOpen = forceState !== undefined ? !!forceState : strip.classList.contains('hidden');
+      strip.classList.toggle('hidden', !shouldOpen);
+      if (chev) chev.textContent = shouldOpen ? '▴' : '▾';
+      if (btn) btn.classList.toggle('border-crimson', shouldOpen);
+      if (shouldOpen) renderLibrary();
     }
     function closeProjectLibraryModal() {
-      const m = document.getElementById('projectLibraryModal');
-      if (!m) return;
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      toggleLibraryStrip(false);
     }
     function loadSavedLibraryItem(item) {
       if (!item) return;
@@ -4992,10 +5006,54 @@
       });
     }
 
+    function buildLibraryRailHtml(filter) {
+      const saved = getSavedLibrary();
+      const builtins = BUILTIN_PROJECT_KEYS.map(k => ({ key: k, p: PRESETS[k] })).filter(x => x.p);
+      const cards = [];
+      if (filter === 'all' || filter === 'saved') {
+        saved.forEach((item, idx) => {
+          const isActive = state.loadedProjectId && item.id === state.loadedProjectId;
+          cards.push(`
+            <button type="button" data-lib-load="${idx}" class="lib-load-btn w-[164px] shrink-0 snap-start rounded-xl border p-2.5 text-left transition ${isActive ? 'border-crimson bg-crimson/15' : 'border-borderline bg-surface hover:border-white/30'}">
+              <div class="flex items-center gap-2">
+                ${item.thumb ? `<img src="${item.thumb}" alt="" class="h-8 w-8 rounded-md object-cover border border-white/10 shrink-0" />` : `<div class="flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-obsidian text-crimson shrink-0"><i data-lucide="bookmark" class="h-3.5 w-3.5"></i></div>`}
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[11px] font-semibold text-white leading-tight">${item.name}</div>
+                  <div class="mt-0.5 text-[9px] font-bold uppercase text-crimson">Saved</div>
+                </div>
+              </div>
+              <div class="mt-1.5 font-mono text-[10px] text-neutral-400 truncate">${item.W} × ${item.D} × ${item.H} mm</div>
+            </button>
+          `);
+        });
+      }
+      if (filter === 'all' || filter === 'builtin') {
+        builtins.forEach(({ key, p }) => {
+          const isActive = !state.loadedProjectId && state.presetId === key;
+          cards.push(`
+            <button type="button" data-builtin-load="${key}" class="lib-builtin-btn w-[164px] shrink-0 snap-start rounded-xl border p-2.5 text-left transition ${isActive ? 'border-crimson bg-crimson/15' : 'border-borderline bg-surface hover:border-white/30'}">
+              <div class="flex items-center gap-2">
+                <div class="flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-obsidian text-neutral-300 shrink-0"><i data-lucide="box" class="h-3.5 w-3.5"></i></div>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-[11px] font-semibold text-white leading-tight">${p.name}</div>
+                  <div class="mt-0.5 text-[9px] font-semibold uppercase text-neutral-400">Built-in</div>
+                </div>
+              </div>
+              <div class="mt-1.5 font-mono text-[10px] text-neutral-400 truncate">${p.W} × ${p.D} × ${p.H} mm</div>
+            </button>
+          `);
+        });
+      }
+      if (!cards.length) {
+        return `<div class="w-full rounded-xl border border-dashed border-borderline bg-surface px-3 py-3 text-center text-[11px] text-neutral-500">No saved projects yet — tap <span class="text-white font-semibold">Save as New Design</span> below.</div>`;
+      }
+      return cards.join('');
+    }
+
     function renderLibrary() {
       const saved = getSavedLibrary();
       const totalCount = saved.length + BUILTIN_PROJECT_KEYS.filter(k => PRESETS[k]).length;
-      ['libraryCountBadge', 'libraryBtnBadge', 'libraryModalBadge'].forEach(bid => {
+      ['libraryCountBadge', 'libraryBtnBadge'].forEach(bid => {
         const b = document.getElementById(bid);
         if (b) b.textContent = String(totalCount);
       });
@@ -5005,13 +5063,16 @@
           ? 'lib-filter-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian'
           : 'lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white';
       });
-      const html = buildLibraryCardsHtml(activeLibFilter);
-      ['myLibraryGrid', 'projectLibraryModalGrid'].forEach(gid => {
-        const el = document.getElementById(gid);
-        if (!el) return;
-        el.innerHTML = html;
-        wireLibraryGridHandlers(el);
-      });
+      const gridEl = document.getElementById('myLibraryGrid');
+      if (gridEl) {
+        gridEl.innerHTML = buildLibraryCardsHtml(activeLibFilter);
+        wireLibraryGridHandlers(gridEl);
+      }
+      const railEl = document.getElementById('studioInlineLibraryRail');
+      if (railEl) {
+        railEl.innerHTML = buildLibraryRailHtml(activeLibFilter);
+        wireLibraryGridHandlers(railEl);
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -5021,12 +5082,10 @@
         renderLibrary();
       });
     });
-    const _openLibBtn = document.getElementById('openLibraryModalBtn');
-    if (_openLibBtn) _openLibBtn.addEventListener('click', openProjectLibraryModal);
-    const _closeLibBtn = document.getElementById('closeLibraryModalBtn');
-    if (_closeLibBtn) _closeLibBtn.addEventListener('click', closeProjectLibraryModal);
-    const _libModal = document.getElementById('projectLibraryModal');
-    if (_libModal) _libModal.addEventListener('click', (e) => { if (e.target === _libModal) closeProjectLibraryModal(); });
+    const _toggleStripBtn = document.getElementById('toggleLibraryStripBtn');
+    if (_toggleStripBtn) _toggleStripBtn.addEventListener('click', () => toggleLibraryStrip());
+    const _closeStripBtn = document.getElementById('closeLibraryStripBtn');
+    if (_closeStripBtn) _closeStripBtn.addEventListener('click', () => toggleLibraryStrip(false));
 
     // Wire Cabinetmaker Shop Strip controls & persist pricing (top-level!)
     try {
@@ -8984,28 +9043,5 @@ Rules:
     renderShop();
 
   </script>
-  <!-- Unified Project Library Modal (Built-in + My Saved) -->
-  <div id="projectLibraryModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
-    <div class="flex max-h-[86vh] w-full max-w-3xl flex-col rounded-2xl border border-borderline bg-surface shadow-2xl overflow-hidden">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-3 bg-elevated/80">
-        <div class="flex items-center gap-2">
-          <i data-lucide="library" class="h-4 w-4 text-crimson"></i>
-          <h3 class="text-sm font-semibold text-white">Project Library</h3>
-          <span id="libraryModalBadge" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">0</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
-            <button type="button" data-lib-filter="all" class="lib-filter-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">All</button>
-            <button type="button" data-lib-filter="saved" class="lib-filter-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">My Saved</button>
-            <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Built-in</button>
-          </div>
-          <button type="button" id="closeLibraryModalBtn" class="flex h-7 w-7 items-center justify-center rounded-lg border border-borderline bg-obsidian text-neutral-400 hover:border-white hover:text-white" aria-label="Close library">
-            <i data-lucide="x" class="h-4 w-4"></i>
-          </button>
-        </div>
-      </div>
-      <div id="projectLibraryModalGrid" class="grid grid-cols-1 gap-2.5 overflow-y-auto p-4 sm:grid-cols-2"></div>
-    </div>
-  </div>
 </body>
 </html>
