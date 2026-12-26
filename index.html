@@ -184,21 +184,48 @@
       #viewportWrap { border-radius: 18px; }
       input[type="range"] { height: 6px; }
     }
+    @page {
+      size: A4 landscape;
+      margin: 4mm;
+    }
     @media print {
+      html, body {
+        width: 289mm !important;
+        height: 200mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+      }
       body * { visibility: hidden !important; }
       #plansPrintArea, #plansPrintArea * { visibility: visible !important; }
       #plansPrintArea {
         position: fixed !important;
         inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         background: #ffffff !important;
         border: none !important;
+        border-radius: 0 !important;
         padding: 0 !important;
         margin: 0 !important;
         box-shadow: none !important;
+        overflow: hidden !important;
+        page-break-before: avoid !important;
+        page-break-after: avoid !important;
+        break-inside: avoid !important;
       }
-      #plansPrintArea svg { width: 100% !important; height: auto !important; max-height: 100vh !important; }
+      #plansPrintArea svg {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100vw !important;
+        max-height: 100vh !important;
+        display: block !important;
+      }
     }
   </style>
 </head>
@@ -1321,29 +1348,6 @@
           </div>
         </div>
 
-        <!-- Side-by-side Syntax Translation Preview -->
-        <div class="lg:col-span-7 rounded-2xl border border-borderline bg-surface overflow-hidden flex flex-col">
-          <div class="flex items-center justify-between border-b border-borderline px-5 py-3 bg-elevated/50">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-200">Live Translation Preview</h3>
-            <span id="bridgeByteBadge" class="font-mono text-[10px] text-neutral-400">0 lines</span>
-          </div>
-          <div class="grid flex-1 grid-cols-1 divide-y divide-borderline md:grid-cols-2 md:divide-y-0 md:divide-x">
-            <div class="flex flex-col">
-              <div class="flex items-center justify-between border-b border-borderline/60 bg-obsidian px-4 py-2 text-[11px] font-mono text-neutral-400">
-                <span id="srcCodeHeader">SOURCE: Current Studio Model</span>
-                <span class="text-white/40">LIVE</span>
-              </div>
-              <pre id="bridgeSourceCode" class="flex-1 max-h-[430px] overflow-auto bg-[#0C0C0C] p-4 font-mono text-[11px] leading-relaxed text-neutral-300"></pre>
-            </div>
-            <div class="flex flex-col">
-              <div class="flex items-center justify-between border-b border-borderline/60 bg-obsidian px-4 py-2 text-[11px] font-mono text-crimson">
-                <span id="dstCodeHeader">TARGET: SketchUp Ruby (.RB)</span>
-                <span class="rounded bg-crimson/20 px-1.5 py-0.5 text-[9px] text-crimson">READY</span>
-              </div>
-              <pre id="bridgeTargetCode" class="flex-1 max-h-[430px] overflow-auto bg-[#0C0C0C] p-4 font-mono text-[11px] leading-relaxed text-white"></pre>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -4470,15 +4474,15 @@
       const dstEl = document.getElementById('bridgeTargetSelect');
       if (srcEl) srcEl.value = srcFmt;
       if (dstEl) dstEl.value = dstFmt;
-      document.getElementById('srcCodeHeader').textContent = `SOURCE: ${BRIDGE_LABELS[srcFmt] || srcFmt.toUpperCase()}`;
-      document.getElementById('dstCodeHeader').textContent = `TARGET: ${BRIDGE_LABELS[dstFmt] || dstFmt.toUpperCase()}`;
+      if (document.getElementById('srcCodeHeader')) document.getElementById('srcCodeHeader').textContent = `SOURCE: ${BRIDGE_LABELS[srcFmt] || srcFmt.toUpperCase()}`;
+      if (document.getElementById('dstCodeHeader')) document.getElementById('dstCodeHeader').textContent = `TARGET: ${BRIDGE_LABELS[dstFmt] || dstFmt.toUpperCase()}`;
       document.getElementById('downloadBridgeLabel').textContent = `Download .${dstFmt.toUpperCase()}`;
 
       const src = getBridgeCode(srcFmt, parts);
       const dst = getBridgeCode(dstFmt, parts);
-      document.getElementById('bridgeSourceCode').textContent = src;
-      document.getElementById('bridgeTargetCode').textContent = dst;
-      document.getElementById('bridgeByteBadge').textContent = `${dst.split('\n').length} lines generated`;
+      if (document.getElementById('bridgeSourceCode')) document.getElementById('bridgeSourceCode').textContent = src;
+      if (document.getElementById('bridgeTargetCode')) document.getElementById('bridgeTargetCode').textContent = dst;
+      if (document.getElementById('bridgeByteBadge')) document.getElementById('bridgeByteBadge').textContent = `${dst.split('\n').length} lines generated`;
     }
 
     function renderAll() {
@@ -8498,6 +8502,80 @@ Rules:
         });
         const fLeft = frontCX - (Wmm / 2) * sc, fRight = frontCX + (Wmm / 2) * sc;
         const fTop = frontBaseY - Hmm * sc;
+        // Compute precise interior bay heights, foot/lip heights, overhangs & drawer dimensions
+        let frontInnerDims = '';
+        if (showDims) {
+          // A) Vertical shelf / clear-bay dimension chain on RIGHT side of Front Elevation
+          const horizBoards = parts
+            .filter(p => /shelf|top|bottom|seat/i.test(p.name) && p.L > p.T * 2.5)
+            .map(p => ({ bot: p.cy - p.T / 2, top: p.cy + p.T / 2, cy: p.cy }))
+            .sort((a, b) => a.cy - b.cy);
+          const uniqH = [];
+          horizBoards.forEach(hb => {
+            if (!uniqH.length || Math.abs(hb.cy - uniqH[uniqH.length - 1].cy) > 18) uniqH.push(hb);
+          });
+          if (uniqH.length >= 2) {
+            const dx = fRight + 22;
+            const segs = [];
+            // Foot clearance below lowest shelf
+            if (uniqH[0].bot - minY > 18) segs.push([minY, uniqH[0].bot]);
+            // Clear opening between consecutive shelves
+            for (let i = 0; i < uniqH.length - 1; i++) {
+              if (uniqH[i + 1].bot - uniqH[i].top > 18) segs.push([uniqH[i].top, uniqH[i + 1].bot]);
+            }
+            // Top lip above top shelf
+            if ((minY + Hmm) - uniqH[uniqH.length - 1].top > 18) segs.push([uniqH[uniqH.length - 1].top, minY + Hmm]);
+            segs.forEach(([y0, y1]) => {
+              const sy0 = frontBaseY - (y0 - minY) * sc;
+              const sy1 = frontBaseY - (y1 - minY) * sc;
+              const spanMm = Math.round(y1 - y0);
+              frontInnerDims += `<line x1="${fRight}" y1="${sy0.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy0.toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+              frontInnerDims += `<line x1="${fRight}" y1="${sy1.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy1.toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+              frontInnerDims += dimLine(dx, sy1, dx, sy0, String(spanMm), 10, 0, true);
+            });
+          }
+
+          // B) Horizontal upright / leg overhang & inner clear span above Front Elevation
+          const uprights = parts
+            .filter(p => /side panel|divider|leg/i.test(p.name) && p.T > p.L * 1.8)
+            .sort((a, b) => a.cx - b.cx);
+          if (uprights.length >= 2) {
+            const leftUp = uprights[0], rightUp = uprights[uprights.length - 1];
+            const innerL = leftUp.cx + leftUp.L / 2;
+            const innerR = rightUp.cx - rightUp.L / 2;
+            const outerL = cX - Wmm / 2, outerR = cX + Wmm / 2;
+            const ovL = Math.round(leftUp.cx - leftUp.L / 2 - outerL);
+            const ovR = Math.round(outerR - (rightUp.cx + rightUp.L / 2));
+            const clearW = Math.round(innerR - innerL);
+            const topDimY = fTop - 18;
+            if (clearW > 40) {
+              const xIL = frontCX + (innerL - cX) * sc;
+              const xIR = frontCX + (innerR - cX) * sc;
+              frontInnerDims += `<line x1="${xIL.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xIL.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+              frontInnerDims += `<line x1="${xIR.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xIR.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+              frontInnerDims += dimLine(xIL, topDimY, xIR, topDimY, String(clearW), 0, -5);
+              if (ovL > 15) {
+                const xOL = frontCX + (outerL - cX) * sc;
+                const xUL = frontCX + (leftUp.cx - leftUp.L / 2 - cX) * sc;
+                frontInnerDims += `<line x1="${xOL.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xOL.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                frontInnerDims += dimLine(xOL, topDimY, xUL, topDimY, String(ovL), 0, -5);
+              }
+              if (ovR > 15) {
+                const xOR = frontCX + (outerR - cX) * sc;
+                const xUR = frontCX + (rightUp.cx + rightUp.L / 2 - cX) * sc;
+                frontInnerDims += `<line x1="${xOR.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xOR.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                frontInnerDims += dimLine(xUR, topDimY, xOR, topDimY, String(ovR), 0, -5);
+              }
+            }
+          }
+
+          // C) Drawer Front callout if present
+          parts.filter(p => /drawer front/i.test(p.name)).forEach(dr => {
+            const dx = frontCX + (dr.cx - cX) * sc;
+            const dy = frontBaseY - (dr.cy - minY) * sc;
+            frontInnerDims += `<text x="${dx.toFixed(1)}" y="${(dy + 3).toFixed(1)}" fill="${ink}" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">${Math.round(dr.L)} × ${Math.round(dr.T)}</text>`;
+          });
+        }
         const frontDims = showDims ? `
           <line x1="${fLeft - 36}" y1="${frontBaseY}" x2="${fRight + 36}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.2" />
           <line x1="${fLeft}" y1="${fTop}" x2="${fLeft - 36}" y2="${fTop}" stroke="${dimCol}" stroke-width="0.6" />
@@ -8505,6 +8583,7 @@ Rules:
           <line x1="${fLeft}" y1="${frontBaseY}" x2="${fLeft}" y2="${frontBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
           <line x1="${fRight}" y1="${frontBaseY}" x2="${fRight}" y2="${frontBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(fLeft, frontBaseY + 18, fRight, frontBaseY + 18, fmtLen(Wmm), 0, 14)}
+          ${frontInnerDims}
         ` : '';
 
         // 3. SIDE / END VIEW (Z right=+front, Y up) with tilted backrest & curved rocking runners!
@@ -8533,8 +8612,11 @@ Rules:
           }
         });
         const sLeft = sideCX - (Dmm / 2) * sc, sRight = sideCX + (Dmm / 2) * sc;
+        const sTop = sideBaseY - Hmm * sc;
         const sideDims = showDims ? `
-          <line x1="${sLeft - 24}" y1="${sideBaseY}" x2="${sRight + 24}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.2" />
+          <line x1="${sLeft - 24}" y1="${sideBaseY}" x2="${sRight + 32}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.2" />
+          <line x1="${sRight}" y1="${sTop}" x2="${sRight + 32}" y2="${sTop}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(sRight + 22, sTop, sRight + 22, sideBaseY, fmtLen(Hmm), 10, 0, true)}
           <line x1="${sLeft}" y1="${sideBaseY}" x2="${sLeft}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
           <line x1="${sRight}" y1="${sideBaseY}" x2="${sRight}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(sLeft, sideBaseY + 18, sRight, sideBaseY + 18, fmtLen(Dmm), 0, 14)}
