@@ -8429,14 +8429,24 @@ Rules:
         const sideCX = 865, sideBaseY = 468;
 
         // Project helpers
+        const DIM_FONT_SIZE = 10;
+        const dimText = (x, y, label, vertical = false, anchor = 'middle') => {
+          const txt = escXml(label);
+          const padX = 3.5;
+          const estW = Math.max(16, txt.length * 6.2 + padX * 2);
+          const estH = 13;
+          const rx = anchor === 'start' ? x - 2 : (anchor === 'end' ? x - estW + 2 : x - estW / 2);
+          const ry = y - 10;
+          const rot = vertical ? ` transform="rotate(-90 ${x} ${y})"` : '';
+          return `<g${rot}><rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${estW.toFixed(1)}" height="${estH.toFixed(1)}" fill="${bg}" /><text x="${x}" y="${y}" fill="${dimCol}" font-family="monospace" font-size="${DIM_FONT_SIZE}" font-weight="400" text-anchor="${anchor}">${txt}</text></g>`;
+        };
         const dimLine = (x1, y1, x2, y2, label, textOffsetX = 0, textOffsetY = -5, vertical = false) => {
           if (!showDims) return '';
           const mx = (x1 + x2) / 2 + textOffsetX;
           const my = (y1 + y2) / 2 + textOffsetY;
-          const rot = vertical ? ` transform="rotate(-90 ${mx} ${my})"` : '';
           return `
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${dimCol}" stroke-width="0.9" marker-start="url(#tick)" marker-end="url(#tick)" />
-            <text x="${mx}" y="${my}" fill="${dimCol}" font-family="monospace" font-size="11" text-anchor="middle"${rot}>${escXml(label)}</text>
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${dimCol}" stroke-width="0.85" marker-start="url(#tick)" marker-end="url(#tick)" />
+            ${dimText(mx, my, label, vertical)}
           `;
         };
 
@@ -8486,28 +8496,7 @@ Rules:
           <line x1="${pLeft}" y1="${pTop}" x2="${pLeft - 34}" y2="${pTop}" stroke="${dimCol}" stroke-width="0.6" />
           <line x1="${pLeft}" y1="${pBot}" x2="${pLeft - 34}" y2="${pBot}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(pLeft - 24, pTop, pLeft - 24, pBot, fmtLen(Dmm), -6, 0, true)}
-        ${(() => {
-          let extra = '';
-          const legsP = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cx - b.cx);
-          if (legsP.length > 0) {
-            const lg = legsP[0];
-            const lx = planCX + (lg.cx - cX) * sc;
-            const lz = planCY + (lg.cz - cZ) * sc;
-            extra += `<text x="${(lx + 10).toFixed(1)}" y="${(lz + 3).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="8.5">${Math.round(lg.L)}×${Math.round(lg.W)}</text>`;
-          }
-          const divs = parts.filter(p => /divider|side panel/i.test(p.name) && p.T > p.L * 1.5).sort((a, b) => a.cx - b.cx);
-          if (divs.length >= 2) {
-            for (let i = 0; i < divs.length - 1; i++) {
-              const x0 = planCX + (divs[i].cx + divs[i].L / 2 - cX) * sc;
-              const x1 = planCX + (divs[i + 1].cx - divs[i + 1].L / 2 - cX) * sc;
-              const bayMm = Math.round((divs[i + 1].cx - divs[i + 1].L / 2) - (divs[i].cx + divs[i].L / 2));
-              if (bayMm > 30 && Math.abs(x1 - x0) > 22) {
-                extra += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(pBot + 12).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="8.5" text-anchor="middle">${bayMm}</text>`;
-              }
-            }
-          }
-          return extra;
-        })()}
+
         ` : '';
 
         // 2. FRONT ELEVATION (X left/right, Y up)
@@ -8595,7 +8584,7 @@ Rules:
           parts.filter(p => /drawer front|door/i.test(p.name)).forEach(dr => {
             const dx = frontCX + (dr.cx - cX) * sc;
             const dy = frontBaseY - (dr.cy - minY) * sc;
-            frontInnerDims += `<text x="${dx.toFixed(1)}" y="${(dy + 3).toFixed(1)}" fill="${ink}" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">${Math.round(dr.L)} × ${Math.round(dr.T)}</text>`;
+            frontInnerDims += dimText(dx, dy + 3, `${Math.round(dr.L)}×${Math.round(dr.T)}`, false, 'middle');
           });
 
           // D) Bay widths between vertical dividers/sides (bottom interior row)
@@ -8617,14 +8606,7 @@ Rules:
             }
           }
 
-          // E) Leg cross-section & height callout near front-left leg
-          const legsF = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cx - b.cx);
-          if (legsF.length > 0) {
-            const lg = legsF[0];
-            const lx = frontCX + (lg.cx - cX) * sc;
-            const ly = frontBaseY - (lg.cy - minY) * sc;
-            frontInnerDims += `<text x="${(lx + lg.L * sc * 0.6 + 4).toFixed(1)}" y="${(ly + 3).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="8.5" font-weight="bold">${Math.round(lg.L)}×${Math.round(lg.W)} · H ${Math.round(lg.T)}</text>`;
-          }
+
         }
         const frontDims = showDims ? `
           <line x1="${fLeft - 36}" y1="${frontBaseY}" x2="${fRight + 36}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.2" />
@@ -8670,7 +8652,7 @@ Rules:
           <line x1="${sLeft}" y1="${sideBaseY}" x2="${sLeft}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
           <line x1="${sRight}" y1="${sideBaseY}" x2="${sRight}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(sLeft, sideBaseY + 18, sRight, sideBaseY + 18, fmtLen(Dmm), 0, 14)}
-          ${tiltRef ? `<text x="${(tiltRef.x - 42).toFixed(1)}" y="${(tiltRef.y - 12).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="11" font-weight="bold">${(90 + maxTiltDeg).toFixed(1)}°</text>` : ''}
+          ${tiltRef ? dimText(tiltRef.x - 42, tiltRef.y - 12, `${(90 + maxTiltDeg).toFixed(1)}°`, false, 'end') : ''}
         ` : '';
 
         // Project metadata
@@ -8721,6 +8703,34 @@ Rules:
           ${sideEls}
           ${sideDims}
           <text x="${sideCX}" y="${sideBaseY + 52}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
+
+          <!-- ALL-PARTS DIMENSION SCHEDULE (unified clean monospace, zero overlaps) -->
+          ${(() => {
+            const grouped = new Map();
+            parts.forEach(p => {
+              const k = `${p.name}|${Math.round(p.cutL || p.L)}|${Math.round(p.cutW || p.W)}|${Math.round(p.cutT || p.T)}`;
+              if (!grouped.has(k)) grouped.set(k, { name: p.name, L: Math.round(p.cutL || p.L), W: Math.round(p.cutW || p.W), T: Math.round(p.cutT || p.T), qty: 0 });
+              grouped.get(k).qty += 1;
+            });
+            const rows = Array.from(grouped.values()).slice(0, 12);
+            const rowH = 16;
+            const boxH = 28 + rows.length * rowH;
+            const boxY = Math.max(540, 820 - boxH);
+            const boxX = 590;
+            const boxW = 258;
+            let body = `<g transform="translate(${boxX}, ${boxY})">`;
+            body += `<rect x="0" y="0" width="${boxW}" height="${boxH}" fill="${bg}" stroke="${borderCol}" stroke-width="1" />`;
+            body += `<text x="8" y="15" fill="${ink}" font-family="monospace" font-size="9.5" font-weight="600">PART DIMENSIONS (MM)</text>`;
+            body += `<line x1="0" y1="22" x2="${boxW}" y2="22" stroke="${borderCol}" stroke-width="0.7" />`;
+            rows.forEach((r, idx) => {
+              const ry = 35 + idx * rowH;
+              const nm = r.name.length > 16 ? r.name.slice(0, 15) + '…' : r.name;
+              body += `<text x="8" y="${ry}" fill="${dimCol}" font-family="monospace" font-size="9.5" font-weight="400">${r.qty}× ${escXml(nm)}</text>`;
+              body += `<text x="${boxW - 8}" y="${ry}" fill="${dimCol}" font-family="monospace" font-size="9.5" font-weight="400" text-anchor="end">${r.L}×${r.W}×${r.T}</text>`;
+            });
+            body += `</g>`;
+            return body;
+          })()}
 
           <!-- ARCHITECTURAL TITLE BLOCK (bottom right) -->
           <g transform="translate(860, 550)">
