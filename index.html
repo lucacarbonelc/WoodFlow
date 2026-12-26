@@ -369,17 +369,12 @@
           <!-- Viewport Toolbar -->
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-2.5 bg-elevated/60">
             <div class="flex items-center gap-2">
-              <label for="presetSelect" class="sr-only">SketchUp Design Preset</label>
-              <select id="presetSelect" class="rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-medium text-white outline-none focus:border-crimson">
-                <option value="imported3D">360° Scan / AI Mesh (.GLB / .OBJ)</option>
-                <option value="credenza">Mid-Century Credenza (.skp)</option>
-                <option value="stool">Saddle Bar Stool (.skp)</option>
-                <option value="diningTable">White Oak Dining Table (.skp)</option>
-                <option value="bench">Solid Wood Bench (.skp)</option>
-                <option value="cabinet">Compact Cabinet / Nightstand (.skp)</option>
-                <option value="workbench">Shop Workbench (.skp)</option>
-                <option value="wallShelf">Floating Shelving Unit (.skp)</option>
-              </select>
+              <input type="hidden" id="presetSelect" value="credenza" />
+              <button type="button" id="openLibraryModalBtn" class="flex items-center gap-2 rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs font-semibold text-white hover:border-crimson transition">
+                <i data-lucide="library" class="h-3.5 w-3.5 text-crimson"></i>
+                <span>Project Library</span>
+                <span id="libraryBtnBadge" class="rounded-full bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-neutral-300">7</span>
+              </button>
               <button id="importSkpQuickBtn" class="hidden sm:flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">
                 <i data-lucide="camera" class="h-3.5 w-3.5 text-crimson"></i> Photo / Import → 3D
               </button>
@@ -688,21 +683,21 @@
           </div>
         </div>
 
-      <!-- Dedicated Saved Designs Library -->
+      <!-- Unified Project Library (Built-in + Saved) -->
       <div id="myLibrarySection" class="rounded-2xl border border-borderline bg-surface p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <i data-lucide="library" class="h-4 w-4 text-crimson"></i>
-            <h3 class="text-sm font-semibold">My Saved Designs Library</h3>
+            <h3 class="text-sm font-semibold">Project Library</h3>
             <span id="libraryCountBadge" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">0</span>
           </div>
-          <span class="text-[11px] text-neutral-400">Stored locally on this device</span>
-        </div>
-        <div id="myLibraryGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          <div class="rounded-xl border border-dashed border-borderline bg-obsidian px-4 py-5 text-center text-xs text-neutral-500 sm:col-span-2 lg:col-span-3">
-            No saved designs yet. Import a photo/drawing or customize a piece, then click <span class="text-white font-semibold">Save Design to Library</span>.
+          <div class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
+            <button type="button" data-lib-filter="all" class="lib-filter-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian">All</button>
+            <button type="button" data-lib-filter="saved" class="lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">My Saved</button>
+            <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white">Built-in</button>
           </div>
         </div>
+        <div id="myLibraryGrid" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3"></div>
       </div>
 
     </section>
@@ -4769,16 +4764,25 @@
       document.getElementById(id).addEventListener('click', () => { state.mode = 'standard'; renderAll(); });
     });
 
-    // Preset selector
-    document.getElementById('presetSelect').addEventListener('change', (e) => {
-      const p = PRESETS[e.target.value];
+    // Unified Preset Loader (used by Project Library)
+    function loadPresetById(presetKey) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
       state.presetId = p.id;
+      state.scanCadParts = [];
+      state.viewAsCad = false;
+      state.loadedProjectId = null;
+      state.loadedProjectName = '';
       state.W = p.W; state.D = p.D; state.H = p.H; state.T = p.T;
       state.primaryWood = p.primaryWood; state.accentWood = p.accentWood;
       state.ratio = { D: p.D / p.W, H: p.H / p.W };
+      const hid = document.getElementById('presetSelect');
+      if (hid) hid.value = presetKey;
       renderAll();
+      if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
+      closeProjectLibraryModal();
       showToast(`Loaded ${p.name}`);
-    });
+    }
 
     // Sliders
     function onDimInput(axis, val) {
@@ -4854,69 +4858,129 @@
     function saveLibraryList(list) {
       try { localStorage.setItem(LIB_KEY, JSON.stringify(list)); } catch (_) { showToast('Storage full — delete an older design first'); }
     }
-    function renderLibrary() {
-      const grid = document.getElementById('myLibraryGrid');
-      const badge = document.getElementById('libraryCountBadge');
-      if (!grid) return;
-      const list = getSavedLibrary();
-      if (badge) badge.textContent = String(list.length);
-      if (!list.length) {
-        grid.innerHTML = `<div class="rounded-xl border border-dashed border-borderline bg-obsidian px-4 py-5 text-center text-xs text-neutral-500 sm:col-span-2 lg:col-span-3">No saved designs yet. Import a photo/drawing or customize a piece, then click <span class="text-white font-semibold">Save Design to Library</span>.</div>`;
-        return;
+    const BUILTIN_PROJECT_KEYS = ['credenza', 'stool', 'diningTable', 'bench', 'cabinet', 'workbench', 'wallShelf'];
+    let activeLibFilter = 'all';
+
+    function openProjectLibraryModal() {
+      const m = document.getElementById('projectLibraryModal');
+      if (!m) return;
+      renderLibrary();
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeProjectLibraryModal() {
+      const m = document.getElementById('projectLibraryModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function loadSavedLibraryItem(item) {
+      if (!item) return;
+      const hasSavedCad = Array.isArray(item.scanCadParts) && item.scanCadParts.length > 0;
+      state.presetId = (item.presetId === 'imported3D' && !hasSavedCad) ? 'photoMesh' : item.presetId;
+      state.scanCadParts = hasSavedCad ? item.scanCadParts : [];
+      state.viewAsCad = hasSavedCad ? (item.viewAsCad !== false) : false;
+      if (item.joints) state.joints = Object.assign({}, item.joints);
+      if (item.imported3DName) state.imported3DName = item.imported3DName;
+      state.W = item.W; state.D = item.D; state.H = item.H; state.T = item.T;
+      state.kerf = item.kerf || state.kerf;
+      state.primaryWood = item.primaryWood || state.primaryWood;
+      state.accentWood = item.accentWood || state.accentWood;
+      state.importedCutListTemplate = item.importedCutListTemplate || 'actual';
+      state.customParts = Array.isArray(item.customParts) ? item.customParts : [];
+      state.extractedParts = Array.isArray(item.extractedParts) ? item.extractedParts : [];
+      state.partStockOverrides = item.partStockOverrides || {};
+      if (item.thumb) {
+        state.lastPhotoDataUrl = item.thumb;
       }
-      grid.innerHTML = list.map((item, idx) => `
-        <div class="flex flex-col justify-between gap-2 rounded-xl border border-borderline bg-obsidian p-3">
-          <div class="flex items-start gap-2.5">
-            ${item.thumb ? `<img src="${item.thumb}" alt="" class="h-12 w-12 rounded-lg object-cover border border-white/10 shrink-0" />` : `<div class="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-surface text-crimson shrink-0"><i data-lucide="box" class="h-5 w-5"></i></div>`}
-            <div class="min-w-0 flex-1">
-              <div class="truncate text-xs font-semibold text-white">${item.name}</div>
-              <div class="font-mono text-[10px] text-neutral-400">${item.W} × ${item.D} × ${item.H} mm</div>
-              <div class="mt-0.5 text-[10px] text-neutral-500">${item.primaryWood} · ${item.customParts?.length || 0} custom part${(item.customParts?.length||0)===1?'':'s'}</div>
+      const hid = document.getElementById('presetSelect');
+      if (hid) hid.value = state.presetId;
+      renderAll();
+      state.loadedProjectId = item.id || null;
+      state.loadedProjectName = item.name || '';
+      if (item.selectedSpecs) {
+        state.selectedSpecs = {
+          finishes: Array.isArray(item.selectedSpecs.finishes) ? item.selectedSpecs.finishes : [],
+          hardware: Array.isArray(item.selectedSpecs.hardware) ? item.selectedSpecs.hardware : [],
+        };
+        saveSelectedSpecs();
+        renderAllSpecPanels();
+      }
+      if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
+      closeProjectLibraryModal();
+      showToast(`Loaded "${item.name}" from Library`);
+    }
+
+    function buildLibraryCardsHtml(filter) {
+      const saved = getSavedLibrary();
+      const builtins = BUILTIN_PROJECT_KEYS.map(k => ({ key: k, p: PRESETS[k] })).filter(x => x.p);
+      const cards = [];
+      if (filter === 'all' || filter === 'saved') {
+        saved.forEach((item, idx) => {
+          const isActive = state.loadedProjectId && item.id === state.loadedProjectId;
+          cards.push(`
+            <div class="flex flex-col justify-between gap-2 rounded-xl border p-3 ${isActive ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian'}">
+              <div class="flex items-start gap-2.5">
+                ${item.thumb ? `<img src="${item.thumb}" alt="" class="h-12 w-12 rounded-lg object-cover border border-white/10 shrink-0" />` : `<div class="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-surface text-crimson shrink-0"><i data-lucide="bookmark" class="h-5 w-5"></i></div>`}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <div class="truncate text-xs font-semibold text-white">${item.name}</div>
+                    <span class="rounded bg-crimson/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-crimson shrink-0">Saved</span>
+                  </div>
+                  <div class="font-mono text-[10px] text-neutral-400">${item.W} × ${item.D} × ${item.H} mm</div>
+                  <div class="mt-0.5 text-[10px] text-neutral-500">${item.primaryWood} · ${item.customParts?.length || 0} custom part${(item.customParts?.length||0)===1?'':'s'}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 pt-1">
+                <button type="button" data-lib-load="${idx}" class="lib-load-btn flex-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">Load</button>
+                <button type="button" data-lib-del="${idx}" class="lib-del-btn rounded-lg border border-borderline px-2.5 py-1 text-[11px] text-neutral-400 hover:border-crimson hover:text-crimson transition">Delete</button>
+              </div>
             </div>
-          </div>
-          <div class="flex items-center gap-1.5 pt-1">
-            <button type="button" data-lib-load="${idx}" class="lib-load-btn flex-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">Load</button>
-            <button type="button" data-lib-del="${idx}" class="lib-del-btn rounded-lg border border-borderline px-2.5 py-1 text-[11px] text-neutral-400 hover:border-crimson hover:text-crimson transition">Delete</button>
-          </div>
-        </div>
-      `).join('');
-      grid.querySelectorAll('.lib-load-btn').forEach(btn => {
+          `);
+        });
+      }
+      if (filter === 'all' || filter === 'builtin') {
+        builtins.forEach(({ key, p }) => {
+          const isActive = !state.loadedProjectId && state.presetId === key;
+          cards.push(`
+            <div class="flex flex-col justify-between gap-2 rounded-xl border p-3 ${isActive ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian'}">
+              <div class="flex items-start gap-2.5">
+                <div class="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-surface text-neutral-300 shrink-0"><i data-lucide="box" class="h-5 w-5"></i></div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <div class="truncate text-xs font-semibold text-white">${p.name}</div>
+                    <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-neutral-300 shrink-0">Built-in</span>
+                  </div>
+                  <div class="font-mono text-[10px] text-neutral-400">${p.W} × ${p.D} × ${p.H} mm</div>
+                  <div class="mt-0.5 text-[10px] text-neutral-500">${p.primaryWood} · ${p.T} mm stock</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 pt-1">
+                <button type="button" data-builtin-load="${key}" class="lib-builtin-btn flex-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">Load</button>
+              </div>
+            </div>
+          `);
+        });
+      }
+      if (!cards.length) {
+        return `<div class="rounded-xl border border-dashed border-borderline bg-obsidian px-4 py-6 text-center text-xs text-neutral-500 sm:col-span-2 lg:col-span-3">No saved projects yet — customize or scan a piece and tap <span class="text-white font-semibold">Save as New Design</span>.</div>`;
+      }
+      return cards.join('');
+    }
+
+    function wireLibraryGridHandlers(container) {
+      if (!container) return;
+      container.querySelectorAll('.lib-load-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const item = getSavedLibrary()[parseInt(btn.dataset.libLoad, 10)];
-          if (!item) return;
-          const hasSavedCad = Array.isArray(item.scanCadParts) && item.scanCadParts.length > 0;
-          state.presetId = (item.presetId === 'imported3D' && !hasSavedCad) ? 'photoMesh' : item.presetId;
-          state.scanCadParts = hasSavedCad ? item.scanCadParts : [];
-          state.viewAsCad = hasSavedCad ? (item.viewAsCad !== false) : false;
-          if (item.joints) state.joints = Object.assign({}, item.joints);
-          if (item.imported3DName) state.imported3DName = item.imported3DName;
-          state.W = item.W; state.D = item.D; state.H = item.H; state.T = item.T;
-          state.kerf = item.kerf || state.kerf;
-          state.primaryWood = item.primaryWood || state.primaryWood;
-          state.accentWood = item.accentWood || state.accentWood;
-          state.importedCutListTemplate = item.importedCutListTemplate || 'actual';
-          state.customParts = Array.isArray(item.customParts) ? item.customParts : [];
-          state.extractedParts = Array.isArray(item.extractedParts) ? item.extractedParts : [];
-          state.partStockOverrides = item.partStockOverrides || {};
-          if (item.thumb) {
-            state.lastPhotoDataUrl = item.thumb;
-          }
-          renderAll();
-          state.loadedProjectId = item.id || null;
-          state.loadedProjectName = item.name || '';
-          if (item.selectedSpecs) {
-            state.selectedSpecs = {
-              finishes: Array.isArray(item.selectedSpecs.finishes) ? item.selectedSpecs.finishes : [],
-              hardware: Array.isArray(item.selectedSpecs.hardware) ? item.selectedSpecs.hardware : [],
-            };
-            saveSelectedSpecs();
-            renderAllSpecPanels();
-          }
-          if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
-          showToast(`Loaded "${item.name}" from Library`);
+          loadSavedLibraryItem(item);
         });
       });
-      grid.querySelectorAll('.lib-del-btn').forEach(btn => {
+      container.querySelectorAll('.lib-builtin-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadPresetById(btn.dataset.builtinLoad));
+      });
+      container.querySelectorAll('.lib-del-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const list2 = getSavedLibrary();
           const idx = parseInt(btn.dataset.libDel, 10);
@@ -4926,8 +4990,43 @@
           showToast(`Deleted "${removed ? removed.name : 'design'}"`);
         });
       });
+    }
+
+    function renderLibrary() {
+      const saved = getSavedLibrary();
+      const totalCount = saved.length + BUILTIN_PROJECT_KEYS.filter(k => PRESETS[k]).length;
+      ['libraryCountBadge', 'libraryBtnBadge', 'libraryModalBadge'].forEach(bid => {
+        const b = document.getElementById(bid);
+        if (b) b.textContent = String(totalCount);
+      });
+      document.querySelectorAll('.lib-filter-btn').forEach(btn => {
+        const on = btn.dataset.libFilter === activeLibFilter;
+        btn.className = on
+          ? 'lib-filter-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian'
+          : 'lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white';
+      });
+      const html = buildLibraryCardsHtml(activeLibFilter);
+      ['myLibraryGrid', 'projectLibraryModalGrid'].forEach(gid => {
+        const el = document.getElementById(gid);
+        if (!el) return;
+        el.innerHTML = html;
+        wireLibraryGridHandlers(el);
+      });
       if (window.lucide) lucide.createIcons();
     }
+
+    document.querySelectorAll('.lib-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeLibFilter = btn.dataset.libFilter || 'all';
+        renderLibrary();
+      });
+    });
+    const _openLibBtn = document.getElementById('openLibraryModalBtn');
+    if (_openLibBtn) _openLibBtn.addEventListener('click', openProjectLibraryModal);
+    const _closeLibBtn = document.getElementById('closeLibraryModalBtn');
+    if (_closeLibBtn) _closeLibBtn.addEventListener('click', closeProjectLibraryModal);
+    const _libModal = document.getElementById('projectLibraryModal');
+    if (_libModal) _libModal.addEventListener('click', (e) => { if (e.target === _libModal) closeProjectLibraryModal(); });
 
     // Wire Cabinetmaker Shop Strip controls & persist pricing (top-level!)
     try {
@@ -8885,5 +8984,28 @@ Rules:
     renderShop();
 
   </script>
+  <!-- Unified Project Library Modal (Built-in + My Saved) -->
+  <div id="projectLibraryModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-5">
+    <div class="flex max-h-[86vh] w-full max-w-3xl flex-col rounded-2xl border border-borderline bg-surface shadow-2xl overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-3 bg-elevated/80">
+        <div class="flex items-center gap-2">
+          <i data-lucide="library" class="h-4 w-4 text-crimson"></i>
+          <h3 class="text-sm font-semibold text-white">Project Library</h3>
+          <span id="libraryModalBadge" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian p-0.5 text-[11px]">
+            <button type="button" data-lib-filter="all" class="lib-filter-btn rounded px-2 py-0.5 font-semibold bg-white text-obsidian">All</button>
+            <button type="button" data-lib-filter="saved" class="lib-filter-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">My Saved</button>
+            <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded px-2 py-0.5 font-medium text-neutral-400 hover:text-white">Built-in</button>
+          </div>
+          <button type="button" id="closeLibraryModalBtn" class="flex h-7 w-7 items-center justify-center rounded-lg border border-borderline bg-obsidian text-neutral-400 hover:border-white hover:text-white" aria-label="Close library">
+            <i data-lucide="x" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="projectLibraryModalGrid" class="grid grid-cols-1 gap-2.5 overflow-y-auto p-4 sm:grid-cols-2"></div>
+    </div>
+  </div>
 </body>
 </html>
