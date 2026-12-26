@@ -8425,8 +8425,8 @@ Rules:
 
         // View centers (SIDE / END VIEW sits cleanly ABOVE the Title Block at y=550..820)
         const planCX = 330, planCY = 195;
-        const frontCX = 330, frontBaseY = 720;
-        const sideCX = 890, sideBaseY = 470;
+        const frontCX = 330, frontBaseY = 708;
+        const sideCX = 865, sideBaseY = 468;
 
         // Project helpers
         const dimLine = (x1, y1, x2, y2, label, textOffsetX = 0, textOffsetY = -5, vertical = false) => {
@@ -8486,6 +8486,28 @@ Rules:
           <line x1="${pLeft}" y1="${pTop}" x2="${pLeft - 34}" y2="${pTop}" stroke="${dimCol}" stroke-width="0.6" />
           <line x1="${pLeft}" y1="${pBot}" x2="${pLeft - 34}" y2="${pBot}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(pLeft - 24, pTop, pLeft - 24, pBot, fmtLen(Dmm), -6, 0, true)}
+        ${(() => {
+          let extra = '';
+          const legsP = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cx - b.cx);
+          if (legsP.length > 0) {
+            const lg = legsP[0];
+            const lx = planCX + (lg.cx - cX) * sc;
+            const lz = planCY + (lg.cz - cZ) * sc;
+            extra += `<text x="${(lx + 10).toFixed(1)}" y="${(lz + 3).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="8.5">${Math.round(lg.L)}×${Math.round(lg.W)}</text>`;
+          }
+          const divs = parts.filter(p => /divider|side panel/i.test(p.name) && p.T > p.L * 1.5).sort((a, b) => a.cx - b.cx);
+          if (divs.length >= 2) {
+            for (let i = 0; i < divs.length - 1; i++) {
+              const x0 = planCX + (divs[i].cx + divs[i].L / 2 - cX) * sc;
+              const x1 = planCX + (divs[i + 1].cx - divs[i + 1].L / 2 - cX) * sc;
+              const bayMm = Math.round((divs[i + 1].cx - divs[i + 1].L / 2) - (divs[i].cx + divs[i].L / 2));
+              if (bayMm > 30 && Math.abs(x1 - x0) > 22) {
+                extra += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(pBot + 12).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="8.5" text-anchor="middle">${bayMm}</text>`;
+              }
+            }
+          }
+          return extra;
+        })()}
         ` : '';
 
         // 2. FRONT ELEVATION (X left/right, Y up)
@@ -8569,12 +8591,40 @@ Rules:
             }
           }
 
-          // C) Drawer Front callout if present
-          parts.filter(p => /drawer front/i.test(p.name)).forEach(dr => {
+          // C) Drawer Front & Door Panel W × H callouts
+          parts.filter(p => /drawer front|door/i.test(p.name)).forEach(dr => {
             const dx = frontCX + (dr.cx - cX) * sc;
             const dy = frontBaseY - (dr.cy - minY) * sc;
             frontInnerDims += `<text x="${dx.toFixed(1)}" y="${(dy + 3).toFixed(1)}" fill="${ink}" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">${Math.round(dr.L)} × ${Math.round(dr.T)}</text>`;
           });
+
+          // D) Bay widths between vertical dividers/sides (bottom interior row)
+          const vBays = parts.filter(p => /side panel|divider/i.test(p.name) && p.T > p.L * 1.5).sort((a, b) => a.cx - b.cx);
+          const uniqV = [];
+          vBays.forEach(vb => {
+            if (!uniqV.length || Math.abs(vb.cx - uniqV[uniqV.length - 1].cx) > 25) uniqV.push(vb);
+          });
+          if (uniqV.length >= 2) {
+            for (let i = 0; i < uniqV.length - 1; i++) {
+              const bL = uniqV[i].cx + uniqV[i].L / 2;
+              const bR = uniqV[i + 1].cx - uniqV[i + 1].L / 2;
+              const bMm = Math.round(bR - bL);
+              const xL = frontCX + (bL - cX) * sc;
+              const xR = frontCX + (bR - cX) * sc;
+              if (bMm > 40 && Math.abs(xR - xL) > 28) {
+                frontInnerDims += dimLine(xL, fTop + 14, xR, fTop + 14, String(bMm), 0, -4);
+              }
+            }
+          }
+
+          // E) Leg cross-section & height callout near front-left leg
+          const legsF = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cx - b.cx);
+          if (legsF.length > 0) {
+            const lg = legsF[0];
+            const lx = frontCX + (lg.cx - cX) * sc;
+            const ly = frontBaseY - (lg.cy - minY) * sc;
+            frontInnerDims += `<text x="${(lx + lg.L * sc * 0.6 + 4).toFixed(1)}" y="${(ly + 3).toFixed(1)}" fill="${dimCol}" font-family="monospace" font-size="8.5" font-weight="bold">${Math.round(lg.L)}×${Math.round(lg.W)} · H ${Math.round(lg.T)}</text>`;
+          }
         }
         const frontDims = showDims ? `
           <line x1="${fLeft - 36}" y1="${frontBaseY}" x2="${fRight + 36}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.2" />
@@ -8740,7 +8790,91 @@ Rules:
 
       if (showDimsEl) showDimsEl.addEventListener('change', () => window.renderPlansTab());
       if (themeEl) themeEl.addEventListener('change', () => window.renderPlansTab());
-      if (printBtn) printBtn.addEventListener('click', () => window.print());
+      function exportSvgAsLandscapePdf(svgMarkup, filename) {
+        return new Promise((resolve, reject) => {
+          const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const W = 2400, H = 1680;
+              const canvas = document.createElement('canvas');
+              canvas.width = W; canvas.height = H;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, W, H);
+              ctx.drawImage(img, 0, 0, W, H);
+              URL.revokeObjectURL(url);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+              const binStr = atob(dataUrl.split(',')[1]);
+              const imgBytes = new Uint8Array(binStr.length);
+              for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+              // Minimal pure-JS PDF 1.4 writer: strictly 1 page, A4 Landscape (842 x 595 pt), full-bleed
+              const enc = new TextEncoder();
+              const chunks = [];
+              let offset = 0;
+              const push = (s) => { const b = enc.encode(s); chunks.push(b); offset += b.length; };
+              const pushBytes = (b) => { chunks.push(b); offset += b.length; };
+              const offsets = [0];
+
+              push('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+              offsets.push(offset);
+              push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+              offsets.push(offset);
+              push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+              offsets.push(offset);
+              push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+              offsets.push(offset);
+              push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgBytes.length} >>\nstream\n`);
+              pushBytes(imgBytes);
+              push('\nendstream\nendobj\n');
+              const contentStream = 'q\n842 0 0 589.4 0 2.8 cm\n/Im0 Do\nQ\n';
+              offsets.push(offset);
+              push(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+              const xrefPos = offset;
+              push(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+              for (let i = 1; i < offsets.length; i++) {
+                push(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
+              }
+              push(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+              const pdfBlob = new Blob(chunks, { type: 'application/pdf' });
+              const dlUrl = URL.createObjectURL(pdfBlob);
+              const a = document.createElement('a');
+              a.href = dlUrl;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              setTimeout(() => { a.remove(); URL.revokeObjectURL(dlUrl); }, 1200);
+              resolve();
+            } catch (err) { reject(err); }
+          };
+          img.onerror = (e) => { URL.revokeObjectURL(url); reject(e); };
+          img.src = url;
+        });
+      }
+      if (printBtn) {
+        printBtn.addEventListener('click', async () => {
+          const svg = mount ? mount.innerHTML : '';
+          if (!svg) return;
+          const orig = printBtn.innerHTML;
+          printBtn.disabled = true;
+          printBtn.textContent = 'Building PDF…';
+          try {
+            const safeName = (state.loadedProjectName || state.presetId || 'woodflow').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+            await exportSvgAsLandscapePdf(svg, `${safeName}-shop-plan.pdf`);
+            showToast('Saved 1-page A4 Landscape PDF!');
+          } catch (e) {
+            console.warn('PDF export fallback to print:', e);
+            window.print();
+          } finally {
+            printBtn.disabled = false;
+            printBtn.innerHTML = orig;
+            if (window.lucide) lucide.createIcons();
+          }
+        });
+      }
       if (dlBtn) {
         dlBtn.addEventListener('click', () => {
           const svg = mount ? mount.innerHTML : '';
