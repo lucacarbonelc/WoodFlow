@@ -8608,13 +8608,43 @@ Rules:
 
 
         }
+        let frontLegChain = '';
+        if (showDims) {
+          const fLegs = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cx - b.cx);
+          const uniqLX = [];
+          fLegs.forEach(lg => {
+            if (!uniqLX.length || Math.abs(lg.cx - uniqLX[uniqLX.length - 1].cx) > 25) uniqLX.push(lg);
+          });
+          if (uniqLX.length >= 2) {
+            const l1 = uniqLX[0], l2 = uniqLX[uniqLX.length - 1];
+            const outerL = cX - Wmm / 2, outerR = cX + Wmm / 2;
+            const yLeg = frontBaseY + 16;
+            const segsX = [
+              [outerL, l1.cx - l1.L / 2],
+              [l1.cx + l1.L / 2, l2.cx - l2.L / 2],
+              [l2.cx + l2.L / 2, outerR],
+            ];
+            segsX.forEach(([x0, x1]) => {
+              const mmVal = Math.round(x1 - x0);
+              if (mmVal > 8) {
+                const sx0 = frontCX + (x0 - cX) * sc;
+                const sx1 = frontCX + (x1 - cX) * sc;
+                frontLegChain += `<line x1="${sx0.toFixed(1)}" y1="${frontBaseY}" x2="${sx0.toFixed(1)}" y2="${yLeg + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                frontLegChain += `<line x1="${sx1.toFixed(1)}" y1="${frontBaseY}" x2="${sx1.toFixed(1)}" y2="${yLeg + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                frontLegChain += dimLine(sx0, yLeg, sx1, yLeg, String(mmVal), 0, -4);
+              }
+            });
+          }
+        }
+        const fWLineY = frontLegChain ? frontBaseY + 34 : frontBaseY + 18;
         const frontDims = showDims ? `
           <line x1="${fLeft - 36}" y1="${frontBaseY}" x2="${fRight + 36}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.2" />
           <line x1="${fLeft}" y1="${fTop}" x2="${fLeft - 36}" y2="${fTop}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(fLeft - 24, fTop, fLeft - 24, frontBaseY, fmtLen(Hmm), -6, 0, true)}
-          <line x1="${fLeft}" y1="${frontBaseY}" x2="${fLeft}" y2="${frontBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
-          <line x1="${fRight}" y1="${frontBaseY}" x2="${fRight}" y2="${frontBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(fLeft, frontBaseY + 18, fRight, frontBaseY + 18, fmtLen(Wmm), 0, 14)}
+          ${frontLegChain}
+          <line x1="${fLeft}" y1="${frontBaseY}" x2="${fLeft}" y2="${fWLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
+          <line x1="${fRight}" y1="${frontBaseY}" x2="${fRight}" y2="${fWLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(fLeft, fWLineY, fRight, fWLineY, fmtLen(Wmm), 0, 14)}
           ${frontInnerDims}
         ` : '';
 
@@ -8645,13 +8675,43 @@ Rules:
         });
         const sLeft = sideCX - (Dmm / 2) * sc, sRight = sideCX + (Dmm / 2) * sc;
         const sTop = sideBaseY - Hmm * sc;
+        let sideLegChain = '';
+        if (showDims) {
+          const sLegs = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cz - b.cz);
+          const uniqLZ = [];
+          sLegs.forEach(lg => {
+            if (!uniqLZ.length || Math.abs(lg.cz - uniqLZ[uniqLZ.length - 1].cz) > 25) uniqLZ.push(lg);
+          });
+          if (uniqLZ.length >= 2) {
+            const l1 = uniqLZ[0], l2 = uniqLZ[uniqLZ.length - 1];
+            const outerB = cZ - Dmm / 2, outerF = cZ + Dmm / 2;
+            const yLegS = sideBaseY + 16;
+            const segsZ = [
+              [outerB, l1.cz - l1.W / 2],
+              [l1.cz + l1.W / 2, l2.cz - l2.W / 2],
+              [l2.cz + l2.W / 2, outerF],
+            ];
+            segsZ.forEach(([z0, z1]) => {
+              const mmVal = Math.round(z1 - z0);
+              if (mmVal > 8) {
+                const sz0 = sideCX + (z0 - cZ) * sc;
+                const sz1 = sideCX + (z1 - cZ) * sc;
+                sideLegChain += `<line x1="${sz0.toFixed(1)}" y1="${sideBaseY}" x2="${sz0.toFixed(1)}" y2="${yLegS + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                sideLegChain += `<line x1="${sz1.toFixed(1)}" y1="${sideBaseY}" x2="${sz1.toFixed(1)}" y2="${yLegS + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                sideLegChain += dimLine(sz0, yLegS, sz1, yLegS, String(mmVal), 0, -4);
+              }
+            });
+          }
+        }
+        const sDLineY = sideLegChain ? sideBaseY + 34 : sideBaseY + 18;
         const sideDims = showDims ? `
           <line x1="${sLeft - 24}" y1="${sideBaseY}" x2="${sRight + 32}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.2" />
           <line x1="${sRight}" y1="${sTop}" x2="${sRight + 32}" y2="${sTop}" stroke="${dimCol}" stroke-width="0.6" />
           ${dimLine(sRight + 22, sTop, sRight + 22, sideBaseY, fmtLen(Hmm), 10, 0, true)}
-          <line x1="${sLeft}" y1="${sideBaseY}" x2="${sLeft}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
-          <line x1="${sRight}" y1="${sideBaseY}" x2="${sRight}" y2="${sideBaseY + 28}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(sLeft, sideBaseY + 18, sRight, sideBaseY + 18, fmtLen(Dmm), 0, 14)}
+          ${sideLegChain}
+          <line x1="${sLeft}" y1="${sideBaseY}" x2="${sLeft}" y2="${sDLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
+          <line x1="${sRight}" y1="${sideBaseY}" x2="${sRight}" y2="${sDLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
+          ${dimLine(sLeft, sDLineY, sRight, sDLineY, fmtLen(Dmm), 0, 14)}
           ${tiltRef ? dimText(tiltRef.x - 42, tiltRef.y - 12, `${(90 + maxTiltDeg).toFixed(1)}°`, false, 'end') : ''}
         ` : '';
 
@@ -8697,12 +8757,12 @@ Rules:
           <!-- FRONT ELEVATION -->
           ${frontEls}
           ${frontDims}
-          <text x="${frontCX}" y="${frontBaseY + 52}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">FRONT ELEVATION</text>
+          <text x="${frontCX}" y="${frontBaseY + 64}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">FRONT ELEVATION</text>
 
           <!-- SIDE / END VIEW -->
           ${sideEls}
           ${sideDims}
-          <text x="${sideCX}" y="${sideBaseY + 52}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
+          <text x="${sideCX}" y="${sideBaseY + 64}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
 
           <!-- ALL-PARTS DIMENSION SCHEDULE (unified clean monospace, zero overlaps) -->
           ${(() => {
@@ -8716,15 +8776,15 @@ Rules:
             const rowH = 16;
             const boxH = 28 + rows.length * rowH;
             const boxY = Math.max(540, 820 - boxH);
-            const boxX = 590;
-            const boxW = 258;
+            const boxX = 562;
+            const boxW = 286;
             let body = `<g transform="translate(${boxX}, ${boxY})">`;
             body += `<rect x="0" y="0" width="${boxW}" height="${boxH}" fill="${bg}" stroke="${borderCol}" stroke-width="1" />`;
             body += `<text x="8" y="15" fill="${ink}" font-family="monospace" font-size="9.5" font-weight="600">PART DIMENSIONS (MM)</text>`;
             body += `<line x1="0" y1="22" x2="${boxW}" y2="22" stroke="${borderCol}" stroke-width="0.7" />`;
             rows.forEach((r, idx) => {
               const ry = 35 + idx * rowH;
-              const nm = r.name.length > 16 ? r.name.slice(0, 15) + '…' : r.name;
+              const nm = r.name.length > 15 ? r.name.slice(0, 14) + '…' : r.name;
               body += `<text x="8" y="${ry}" fill="${dimCol}" font-family="monospace" font-size="9.5" font-weight="400">${r.qty}× ${escXml(nm)}</text>`;
               body += `<text x="${boxW - 8}" y="${ry}" fill="${dimCol}" font-family="monospace" font-size="9.5" font-weight="400" text-anchor="end">${r.L}×${r.W}×${r.T}</text>`;
             });
