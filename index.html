@@ -251,28 +251,70 @@
       min-height: 0 !important;
     }
 
-    /* v12.0 Design tab: distraction-free full-height 3D builder reusing the single WebGL canvas */
+    /* v12.1 Design tab: locked edge-to-edge full-screen window with zero vertical page scroll/bounce */
+    html.design-tab-active,
+    body.design-tab-active {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100dvh !important;
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+    }
+    @media (max-width: 1023px) {
+      body.design-tab-active > header {
+        display: none !important;
+      }
+    }
     #tab-studio.studio-design-mode #kpiBar,
     #tab-studio.studio-design-mode #studioRightCol,
     #tab-studio.studio-design-mode #woodSpeciesCard {
       display: none !important;
     }
-    #tab-studio.studio-design-mode #studioMainGrid {
-      grid-template-columns: minmax(0, 1fr) !important;
-    }
     #tab-studio.studio-design-mode #studioViewportCard {
-      grid-column: 1 / -1 !important;
-      min-height: calc(100dvh - 150px);
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: var(--design-bottom-offset, 68px) !important;
+      z-index: 40 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background: #0A0A0A !important;
+      padding-top: env(safe-area-inset-top, 0px) !important;
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
     }
     @media (min-width: 1024px) {
       #tab-studio.studio-design-mode #studioViewportCard {
-        min-height: calc(100dvh - 120px);
+        top: var(--design-top-offset, 64px) !important;
+        bottom: 0 !important;
+        padding-top: 0 !important;
       }
+    }
+    #tab-studio.studio-design-mode #studioViewportCard.studio-fullscreen {
+      top: 0 !important;
+      bottom: 0 !important;
+      z-index: 60 !important;
+      padding-top: env(safe-area-inset-top, 0px) !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
     }
     #tab-studio.studio-design-mode #viewportWrap {
       flex: 1 1 0% !important;
       height: auto !important;
-      min-height: 360px !important;
+      min-height: 0 !important;
+    }
+    #tab-studio.studio-design-mode #movePartsBar {
+      flex-shrink: 0 !important;
+      max-height: 36dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
   </style>
 </head>
@@ -6326,6 +6368,21 @@
     // =========================================================================
     // NAVIGATION & EVENT WIRING
     // =========================================================================
+    function updateDesignViewportBounds() {
+      const bottomNav = document.getElementById('mobileBottomNav');
+      const headerEl = document.querySelector('header');
+      const bottomH = (bottomNav && window.innerWidth < 1024) ? bottomNav.offsetHeight : 0;
+      const topH = (headerEl && window.innerWidth >= 1024) ? headerEl.offsetHeight : 0;
+      document.documentElement.style.setProperty('--design-bottom-offset', `${bottomH}px`);
+      document.documentElement.style.setProperty('--design-top-offset', `${topH}px`);
+    }
+    window.addEventListener('resize', () => {
+      if (state.tab === 'design') updateDesignViewportBounds();
+    });
+    window.addEventListener('orientationchange', () => {
+      if (state.tab === 'design') setTimeout(() => { updateDesignViewportBounds(); resizeThree(); }, 120);
+    });
+
     function switchTab(tabId) {
       // v12.0 legacy tab redirects into the 6-tab lifecycle
       let scrollToMaterials = false;
@@ -6343,14 +6400,19 @@
       const transformEl = document.getElementById('tab-transform');
       const bridgeEl = document.getElementById('tab-bridge');
 
-      if (tabId === 'design') {
+      const isDesign = tabId === 'design';
+      document.documentElement.classList.toggle('design-tab-active', isDesign);
+      document.body.classList.toggle('design-tab-active', isDesign);
+      if (isDesign) {
         if (studioEl) {
           studioEl.classList.remove('hidden');
           studioEl.classList.add('studio-design-mode');
         }
+        if (typeof updateDesignViewportBounds === 'function') updateDesignViewportBounds();
         if (typeof setMoveMode === 'function' && !state.moveMode) {
           setMoveMode(true);
         }
+        window.scrollTo(0, 0);
       } else if (tabId === 'studio') {
         if (studioEl) {
           studioEl.classList.remove('hidden');
@@ -6408,7 +6470,9 @@
         }
       }
       if (tabId === 'design') {
-        setTimeout(resizeThree, 40);
+        if (typeof updateDesignViewportBounds === 'function') updateDesignViewportBounds();
+        setTimeout(() => { if (typeof updateDesignViewportBounds === 'function') updateDesignViewportBounds(); resizeThree(); }, 40);
+        setTimeout(() => { if (typeof updateDesignViewportBounds === 'function') updateDesignViewportBounds(); resizeThree(); }, 180);
         if (typeof updateMoveBarUi === 'function') updateMoveBarUi();
       }
       if (tabId === 'cutlist') { setTimeout(() => renderNestingCanvas(computeNesting(generateParts(), state.nestingView)), 40); }
@@ -6431,7 +6495,9 @@
     document.querySelectorAll('.nav-btn, .nav-btn-mobile, .nav-btn-bottom').forEach(b => {
       b.addEventListener('click', () => {
         switchTab(b.dataset.tab);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (b.dataset.tab !== 'design') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       });
     });
 
