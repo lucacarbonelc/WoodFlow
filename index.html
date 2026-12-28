@@ -263,8 +263,8 @@
         <button data-tab="materials" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Materials
         </button>
-        <button data-tab="costs" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="calculator" class="h-3.5 w-3.5"></i> Costs
+        <button data-tab="influences" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="compass" class="h-3.5 w-3.5"></i> Insp.
         </button>
         <button data-tab="shop" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
@@ -313,8 +313,8 @@
         <button data-tab="materials" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Materials
         </button>
-        <button data-tab="costs" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="calculator" class="h-3.5 w-3.5"></i> Costs
+        <button data-tab="influences" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="compass" class="h-3.5 w-3.5"></i> Insp.
         </button>
         <button data-tab="shop" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
@@ -656,6 +656,34 @@
             </div>
           </div>
 
+          <!-- Live Material Cost Estimator (integrated directly in Studio) -->
+          <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                <i data-lucide="calculator" class="h-3.5 w-3.5 text-crimson"></i> Cost Estimate
+              </div>
+              <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+              <label class="space-y-0.5">
+                <span class="text-neutral-400">€/Sheet</span>
+                <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+              </label>
+              <label class="space-y-0.5">
+                <span class="text-neutral-400">€/m³ Solid</span>
+                <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+              </label>
+              <label class="space-y-0.5">
+                <span class="text-neutral-400">+HW/Fin %</span>
+                <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+              </label>
+            </div>
+            <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
+            <button id="addStudioToShopBtn" type="button" class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">
+              <i data-lucide="shopping-bag" class="h-3.5 w-3.5"></i> Add Design to Shop (with Price)
+            </button>
+          </div>
+
           <!-- Quick Export Actions -->
           <div class="rounded-2xl border border-borderline bg-surface p-4 flex flex-col gap-2">
             <button id="updateLibraryBtn" type="button" class="hidden flex w-full items-center justify-center gap-2 rounded-xl bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-hover transition">
@@ -890,33 +918,61 @@
     <!-- ========================================== -->
     <!-- TAB 4: COSTS & MATERIAL REQUIREMENTS       -->
     <!-- ========================================== -->
-    <section id="tab-costs" class="tab-view hidden space-y-5">
-      <div class="max-w-2xl space-y-4">
-        <!-- Live Material Cost Estimator -->
-        <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-              <i data-lucide="calculator" class="h-3.5 w-3.5 text-crimson"></i> Cost Estimate
-            </div>
-            <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
+    <section id="tab-influences" class="tab-view hidden space-y-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <i data-lucide="compass" class="h-5 w-5 text-crimson"></i>
+            <h2 class="text-lg font-bold tracking-tight">Design Influences &amp; Archive</h2>
           </div>
-          <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-            <label class="space-y-0.5">
-              <span class="text-neutral-400">€/Sheet</span>
-              <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-            </label>
-            <label class="space-y-0.5">
-              <span class="text-neutral-400">€/m³ Solid</span>
-              <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-            </label>
-            <label class="space-y-0.5">
-              <span class="text-neutral-400">+HW/Fin %</span>
-              <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-            </label>
+          <p class="mt-0.5 text-xs text-neutral-400">Masters, movements, and reference works you can save and visualize directly in Studio.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 rounded-lg border border-borderline bg-surface p-0.5 text-[11px]">
+            <button type="button" data-inf-filter="all" class="inf-filter-btn rounded px-2.5 py-1 font-semibold bg-white text-obsidian">All</button>
+            <button type="button" data-inf-filter="designer" class="inf-filter-btn rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white">Designers</button>
+            <button type="button" data-inf-filter="movement" class="inf-filter-btn rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white">Movements</button>
           </div>
-          <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
+          <button type="button" id="toggleAddInfBtn" class="flex items-center gap-1.5 rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson-hover transition">
+            <i data-lucide="plus" class="h-3.5 w-3.5"></i> Add Influence
+          </button>
         </div>
       </div>
+
+      <!-- Add New Influence Form -->
+      <div id="addInfPanel" class="hidden rounded-2xl border border-crimson/40 bg-surface p-4 space-y-3">
+        <div class="text-xs font-semibold uppercase tracking-wider text-white">Save New Designer, Movement, or Work</div>
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+          <input id="infName" type="text" placeholder="Name (e.g. Charlotte Perriand)" class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+          <select id="infCategory" class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-white outline-none focus:border-crimson">
+            <option value="designer">Designer / Maker</option>
+            <option value="movement">Movement / Current</option>
+          </select>
+          <input id="infEra" type="text" placeholder="Era / Region (e.g. 1930s France)" class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+        </div>
+        <textarea id="infNotes" rows="2" placeholder="Why it influences your work (proportions, joinery, materials)..." class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs text-white outline-none focus:border-crimson"></textarea>
+        <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+          <input id="infWorkTitle" type="text" placeholder="Reference Work (e.g. Meribel Stool)" class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+          <select id="infWorkPreset" class="rounded-lg border border-borderline bg-obsidian px-3 py-2 text-white outline-none focus:border-crimson">
+            <option value="stool">Stool / Low Seat</option>
+            <option value="bench">Bench</option>
+            <option value="diningTable">Table / Desk</option>
+            <option value="credenza">Credenza / Sideboard</option>
+            <option value="cabinet">Cabinet on Stand</option>
+            <option value="wallShelf">Open Shelving</option>
+          </select>
+          <label class="flex items-center justify-center rounded-lg border border-dashed border-borderline bg-obsidian px-3 py-2 text-[11px] text-neutral-300 cursor-pointer hover:border-crimson">
+            <span id="infPhotoLabel">Optional Photo</span>
+            <input id="infPhotoInput" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="saveInfBtn" class="rounded-lg bg-crimson px-4 py-1.5 text-xs font-semibold text-white hover:bg-crimson-hover">Save to Archive</button>
+          <button type="button" id="cancelInfBtn" class="rounded-lg border border-borderline px-3 py-1.5 text-xs text-neutral-300 hover:text-white">Cancel</button>
+        </div>
+      </div>
+
+      <div id="influencesGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
     </section>
 
 
@@ -1650,9 +1706,9 @@
         <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
         <span>Mat.</span>
       </button>
-      <button type="button" data-tab="costs" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="calculator" class="h-[18px] w-[18px]"></i>
-        <span>Costs</span>
+      <button type="button" data-tab="influences" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
+        <i data-lucide="compass" class="h-[18px] w-[18px]"></i>
+        <span>Insp.</span>
       </button>
       <button type="button" data-tab="shop" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
         <i data-lucide="hammer" class="h-[18px] w-[18px]"></i>
@@ -4727,6 +4783,7 @@
       if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
       if (tabId === 'bridge') renderBridge(generateParts());
       if (tabId === 'shop') { if (typeof renderShop === 'function') renderShop(); }
+      if (tabId === 'influences') { if (typeof renderInfluences === 'function') renderInfluences(); }
       if (tabId === 'plans') { if (typeof renderPlansTab === 'function') renderPlansTab(); }
     }
 
@@ -9301,6 +9358,291 @@ Rules:
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'woodflow_commissions.csv'; a.click();
     });
     renderShop();
+
+    // =========================================================================
+    // ADD ACTIVE STUDIO DESIGN TO SHOP (with live cost estimate / quoted price)
+    // =========================================================================
+    const _addShopBtn = document.getElementById('addStudioToShopBtn');
+    if (_addShopBtn) {
+      _addShopBtn.addEventListener('click', () => {
+        const rawCost = (document.getElementById('estTotalCost')?.textContent || '0').replace(/[^0-9.,]/g, '').replace(',', '.');
+        const matCost = Math.max(0, Math.round(parseFloat(rawCost) || 0));
+        const defaultName = state.loadedProjectName || (typeof PRESETS !== 'undefined' && PRESETS[state.presetId]?.name) || state.imported3DName || 'Custom Furniture';
+        const priceInput = prompt(`Quote / selling price (€) for "${defaultName}" (Est. cost: €${matCost}):`, String(matCost > 0 ? Math.round(matCost * 2.2) : 0));
+        if (priceInput === null) return;
+        const sellPrice = Math.max(0, Number(String(priceInput).replace(',', '.')) || 0);
+        const nextNum = String((shopData.commissions?.length || 0) + 1).padStart(3, '0');
+        const newId = `P-${nextNum}`;
+        shopData.commissions.unshift({
+          id: newId,
+          title: `${defaultName} (${state.W}×${state.D}×${state.H} mm)`,
+          client: 'Studio Quote',
+          status: 'Quoted',
+          price: sellPrice,
+          deposit: 0,
+          materials: matCost,
+          hardware: 0,
+          waste: 0,
+          outsource: 0,
+          quotedHours: 8,
+        });
+        saveShop();
+        if (typeof renderShop === 'function') renderShop();
+        showToast(`Added "${defaultName}" to Shop (€${sellPrice})`);
+      });
+    }
+
+    // =========================================================================
+    // DESIGN INFLUENCES & ARCHIVE (woodflow_influences_v1)
+    // =========================================================================
+    const INF_KEY = 'woodflow_influences_v1';
+    const DEFAULT_INFLUENCES = [
+      {
+        id: 'inf_perriand',
+        name: 'Charlotte Perriand',
+        category: 'designer',
+        era: '1920s–1960s · France / Japan',
+        notes: 'Honest alpine timber, thick chamfered planks, sculptural splayed legs, and functional minimalism shaped by Japanese craft.',
+        works: [
+          { title: 'Meribel Low Stool', preset: 'stool', W: 440, D: 340, H: 430, T: 42, primaryWood: 'whiteOak', accentWood: 'maple' },
+          { title: 'Les Arcs Bench', preset: 'bench', W: 1500, D: 380, H: 440, T: 40, primaryWood: 'whiteOak', accentWood: 'whiteOak' },
+        ],
+      },
+      {
+        id: 'inf_nakashima',
+        name: 'George Nakashima',
+        category: 'designer',
+        era: '1940s–1990 · USA / Japan',
+        notes: 'Letting the tree speak through wide solid slabs, exposed butterfly keys, and quiet architectural base geometry.',
+        works: [
+          { title: 'Conoid Bench Study', preset: 'bench', W: 1800, D: 460, H: 430, T: 45, primaryWood: 'walnut', accentWood: 'walnut' },
+          { title: 'Minguren Slab Table', preset: 'diningTable', W: 2200, D: 980, H: 745, T: 44, primaryWood: 'walnut', accentWood: 'walnut' },
+        ],
+      },
+      {
+        id: 'inf_krenov',
+        name: 'James Krenov',
+        category: 'designer',
+        era: '1950s–2000s · Sweden / USA',
+        notes: 'Intimate, poetic cabinetmaking: quiet grain-matched doors, hand-planed textures, delicate proportions, and cabinets elevated on slender stands.',
+        works: [
+          { title: 'Cabinet on Stand', preset: 'cabinet', W: 640, D: 360, H: 1180, T: 18, primaryWood: 'cherry', accentWood: 'maple' },
+          { title: 'Display Wall Shelf', preset: 'wallShelf', W: 900, D: 240, H: 720, T: 18, primaryWood: 'maple', accentWood: 'cherry' },
+        ],
+      },
+      {
+        id: 'inf_finnjuhl',
+        name: 'Finn Juhl',
+        category: 'designer',
+        era: '1940s–1960s · Denmark',
+        notes: 'Floating forms, sculpted contrast between crisp dark frames and softer surfaces, and floating casework lifted cleanly off slender legs.',
+        works: [
+          { title: 'Floating Credenza Study', preset: 'credenza', W: 1600, D: 460, H: 760, T: 20, primaryWood: 'walnut', accentWood: 'whiteOak' },
+        ],
+      },
+      {
+        id: 'inf_wegner',
+        name: 'Hans J. Wegner',
+        category: 'designer',
+        era: '1940s–1990s · Denmark',
+        notes: 'Mastery of honest structure—tapered legs, crisp mortise-and-tenon rails, and refined proportions stripped of excess.',
+        works: [
+          { title: 'Slatted Dining Table', preset: 'diningTable', W: 1900, D: 900, H: 740, T: 28, primaryWood: 'whiteOak', accentWood: 'whiteOak' },
+          { title: 'Workshop Stool', preset: 'stool', W: 450, D: 320, H: 620, T: 36, primaryWood: 'whiteOak', accentWood: 'maple' },
+        ],
+      },
+      {
+        id: 'inf_shaker',
+        name: 'Shaker Movement',
+        category: 'movement',
+        era: '1800s · New England',
+        notes: 'Utility, simplicity, and light honest woods—zero ornamentation, disciplined proportions, and enduring joinery.',
+        works: [
+          { title: 'Shaker Trestle Table', preset: 'diningTable', W: 2000, D: 880, H: 760, T: 30, primaryWood: 'cherry', accentWood: 'maple' },
+          { title: 'Shaker Shop Bench', preset: 'workbench', W: 1650, D: 620, H: 850, T: 44, primaryWood: 'maple', accentWood: 'maple' },
+        ],
+      },
+      {
+        id: 'inf_arts',
+        name: 'Arts & Crafts',
+        category: 'movement',
+        era: '1880s–1920s · UK / USA',
+        notes: 'Truth to materials, visible through-tenons, quarter-sawn oak, and solid honest construction over factory veneers.',
+        works: [
+          { title: 'Mission Hall Bench', preset: 'bench', W: 1400, D: 420, H: 460, T: 34, primaryWood: 'whiteOak', accentWood: 'whiteOak' },
+        ],
+      },
+      {
+        id: 'inf_sashimono',
+        name: 'Mingei & Sashimono',
+        category: 'movement',
+        era: 'Edo–Present · Japan',
+        notes: 'Nail-free interlocking joinery, serene negative space, low proportions, and deep reverence for hand tool surface quality.',
+        works: [
+          { title: 'Low Tansu Credenza', preset: 'credenza', W: 1480, D: 420, H: 620, T: 18, primaryWood: 'maple', accentWood: 'whiteOak' },
+          { title: 'Open Tea Shelving', preset: 'wallShelf', W: 1050, D: 280, H: 920, T: 20, primaryWood: 'whiteOak', accentWood: 'maple' },
+        ],
+      },
+    ];
+    let infFilter = 'all';
+    let infDraftPhoto = '';
+    function getInfluences() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(INF_KEY) || 'null');
+        if (Array.isArray(raw) && raw.length) return raw;
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_INFLUENCES));
+    }
+    function saveInfluences(list) {
+      try { localStorage.setItem(INF_KEY, JSON.stringify(list)); } catch (_) { showToast('Storage full — remove an older photo'); }
+    }
+    function visualizeInfluenceWork(work, authorName) {
+      if (!work) return;
+      const key = work.preset && PRESETS[work.preset] ? work.preset : 'bench';
+      state.presetId = key;
+      state.scanCadParts = [];
+      state.viewAsCad = false;
+      state.loadedProjectId = null;
+      state.loadedProjectName = `${authorName} — ${work.title}`;
+      state.W = Number(work.W) || PRESETS[key].W;
+      state.D = Number(work.D) || PRESETS[key].D;
+      state.H = Number(work.H) || PRESETS[key].H;
+      state.T = Number(work.T) || PRESETS[key].T;
+      state.primaryWood = work.primaryWood || 'whiteOak';
+      state.accentWood = work.accentWood || 'maple';
+      state.ratio = { D: state.D / state.W, H: state.H / state.W };
+      const hid = document.getElementById('presetSelect');
+      if (hid) hid.value = key;
+      if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
+      renderAll();
+      switchTab('studio');
+      showToast(`Visualizing "${work.title}" (${authorName})`);
+    }
+    function renderInfluences() {
+      const grid = document.getElementById('influencesGrid');
+      if (!grid) return;
+      document.querySelectorAll('.inf-filter-btn').forEach(btn => {
+        const on = btn.dataset.infFilter === infFilter;
+        btn.className = on
+          ? 'inf-filter-btn rounded px-2.5 py-1 font-semibold bg-white text-obsidian'
+          : 'inf-filter-btn rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white';
+      });
+      const all = getInfluences();
+      const filtered = infFilter === 'all' ? all : all.filter(x => x.category === infFilter);
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="rounded-2xl border border-dashed border-borderline bg-surface p-6 text-center text-xs text-neutral-500 md:col-span-2 lg:col-span-3">No entries in this category yet.</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(inf => {
+        const isCustom = !String(inf.id || '').startsWith('inf_');
+        const worksHtml = (inf.works || []).map((w, wi) => `
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5">
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-[11px] font-semibold text-white">${w.title}</div>
+              <div class="font-mono text-[9.5px] text-neutral-500">${w.W} × ${w.D} × ${w.H} mm · ${w.primaryWood}</div>
+            </div>
+            <button type="button" data-inf-id="${inf.id}" data-work-idx="${wi}" class="inf-viz-btn shrink-0 rounded-md bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Studio 3D</button>
+          </div>
+        `).join('');
+        return `
+          <div class="flex flex-col justify-between gap-3 rounded-2xl border border-borderline bg-surface p-4">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="text-sm font-bold text-white">${inf.name}</h3>
+                    <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-neutral-300">${inf.category === 'movement' ? 'Movement' : 'Designer'}</span>
+                  </div>
+                  <div class="mt-0.5 text-[10px] text-crimson font-medium">${inf.era || ''}</div>
+                </div>
+                ${inf.photo ? `<img src="${inf.photo}" alt="" class="h-12 w-12 rounded-lg object-cover border border-white/10 shrink-0" />` : ''}
+              </div>
+              <p class="text-[11px] leading-relaxed text-neutral-400">${inf.notes || ''}</p>
+            </div>
+            <div class="space-y-1.5">
+              ${worksHtml}
+              ${isCustom ? `<button type="button" data-inf-del="${inf.id}" class="inf-del-btn mt-1 w-full rounded-lg border border-borderline py-1 text-[10px] text-neutral-400 hover:border-crimson hover:text-crimson transition">Remove</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      grid.querySelectorAll('.inf-viz-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inf = getInfluences().find(x => x.id === btn.dataset.infId);
+          if (!inf) return;
+          visualizeInfluenceWork(inf.works[parseInt(btn.dataset.workIdx, 10)], inf.name);
+        });
+      });
+      grid.querySelectorAll('.inf-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = getInfluences().filter(x => x.id !== btn.dataset.infDel);
+          saveInfluences(next);
+          renderInfluences();
+          showToast('Removed from archive');
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+    document.querySelectorAll('.inf-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => { infFilter = btn.dataset.infFilter || 'all'; renderInfluences(); });
+    });
+    const _tAddInf = document.getElementById('toggleAddInfBtn');
+    const _addInfP = document.getElementById('addInfPanel');
+    if (_tAddInf && _addInfP) _tAddInf.addEventListener('click', () => _addInfP.classList.toggle('hidden'));
+    const _cInf = document.getElementById('cancelInfBtn');
+    if (_cInf && _addInfP) _cInf.addEventListener('click', () => _addInfP.classList.add('hidden'));
+    const _infPhotoIn = document.getElementById('infPhotoInput');
+    if (_infPhotoIn) {
+      _infPhotoIn.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            const max = 240;
+            const sc = Math.min(1, max / Math.max(img.width, img.height));
+            c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            infDraftPhoto = c.toDataURL('image/jpeg', 0.72);
+            const lbl = document.getElementById('infPhotoLabel');
+            if (lbl) lbl.textContent = '✓ Photo attached';
+          };
+          img.src = r.result;
+        };
+        r.readAsDataURL(f);
+      });
+    }
+    const _sInf = document.getElementById('saveInfBtn');
+    if (_sInf) {
+      _sInf.addEventListener('click', () => {
+        const name = (document.getElementById('infName')?.value || '').trim();
+        if (!name) { showToast('Enter a designer or movement name'); return; }
+        const cat = document.getElementById('infCategory')?.value || 'designer';
+        const era = (document.getElementById('infEra')?.value || '').trim();
+        const notes = (document.getElementById('infNotes')?.value || '').trim();
+        const wTitle = (document.getElementById('infWorkTitle')?.value || '').trim() || `${name} Study`;
+        const wPreset = document.getElementById('infWorkPreset')?.value || 'bench';
+        const pr = PRESETS[wPreset] || PRESETS.bench;
+        const list = getInfluences();
+        list.unshift({
+          id: 'cust_' + Date.now(),
+          name, category: cat, era, notes, photo: infDraftPhoto || '',
+          works: [{ title: wTitle, preset: wPreset, W: pr.W, D: pr.D, H: pr.H, T: pr.T, primaryWood: state.primaryWood || 'whiteOak', accentWood: state.accentWood || 'maple' }],
+        });
+        saveInfluences(list);
+        infDraftPhoto = '';
+        ['infName', 'infEra', 'infNotes', 'infWorkTitle'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        const lbl = document.getElementById('infPhotoLabel');
+        if (lbl) lbl.textContent = 'Optional Photo';
+        if (_addInfP) _addInfP.classList.add('hidden');
+        renderInfluences();
+        showToast(`Saved "${name}" to Influences`);
+      });
+    }
+    renderInfluences();
+
 
   </script>
 </body>
