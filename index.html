@@ -903,7 +903,7 @@
         <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-2">
             <i data-lucide="library" class="h-5 w-5 text-crimson"></i>
-            <h2 class="text-lg font-bold tracking-tight text-white">Library</h2>
+            <h3 class="text-base font-bold tracking-tight text-white">Library</h3>
             <span id="libraryBtnBadge" class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-300">7</span>
           </div>
           <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -912,7 +912,7 @@
               <button type="button" data-lib-filter="saved" class="lib-filter-btn rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white">My Saved</button>
               <button type="button" data-lib-filter="builtin" class="lib-filter-btn rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white">Built-in</button>
             </div>
-            <select id="libSortSelect" class="rounded-lg border border-borderline bg-obsidian px-2.5 py-1 text-[11px] text-neutral-200 outline-none focus:border-crimson" aria-label="Sort projects">
+            <select id="libSortSelect" class="rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-crimson" aria-label="Sort projects">
               <option value="default">Sort: Default</option>
               <option value="name_asc">Name (A → Z)</option>
               <option value="name_desc">Name (Z → A)</option>
@@ -5020,26 +5020,34 @@
         savedPairs.sort((a, b) => cmp(a.item.name, a.item.W, a.item.H, b.item.name, b.item.W, b.item.H));
         builtins.sort((a, b) => cmp(a.p.name, a.p.W, a.p.H, b.p.name, b.p.W, b.p.H));
       }
+      const makePreview = (presetId, modelId, primaryWood, accentWood, title, thumb) => {
+        if (thumb) {
+          return `<img src="${thumb}" alt="${escInfHtml(title)}" class="h-11 w-11 rounded-lg object-cover border border-white/10 block shrink-0" />`;
+        }
+        if (typeof buildWorkSvgPreview === 'function') {
+          return `<div class="shrink-0 rounded-lg overflow-hidden ring-1 ring-white/10">${buildWorkSvgPreview({ title, preset: presetId || 'table', modelId: modelId || '', primaryWood: primaryWood || 'whiteOak', accentWood: accentWood || primaryWood || 'whiteOak' }, 44)}</div>`;
+        }
+        return `<div class="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-surface text-neutral-300 shrink-0"><i data-lucide="box" class="h-4 w-4"></i></div>`;
+      };
       const cards = [];
       if (filter === 'all' || filter === 'saved') {
         savedPairs.forEach(({ item, idx }) => {
           const isActive = state.loadedProjectId && item.id === state.loadedProjectId;
+          const prev = makePreview(item.presetId, item.influenceModelId, item.primaryWood, item.accentWood, item.name, item.thumb);
+          const customNote = (item.customParts?.length || 0) > 0 ? ` · ${item.customParts.length} custom` : '';
           cards.push(`
-            <div class="flex flex-col justify-between gap-2 rounded-xl border p-3 ${isActive ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian'}">
-              <div class="flex items-start gap-2.5">
-                ${item.thumb ? `<img src="${item.thumb}" alt="" class="h-12 w-12 rounded-lg object-cover border border-white/10 shrink-0" />` : `<div class="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-surface text-crimson shrink-0"><i data-lucide="bookmark" class="h-5 w-5"></i></div>`}
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <div class="truncate text-xs font-semibold text-white">${item.name}</div>
-                    <span class="rounded bg-crimson/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-crimson shrink-0">Saved</span>
-                  </div>
-                  <div class="font-mono text-[10px] text-neutral-400">${item.W} × ${item.D} × ${item.H} mm</div>
-                  <div class="mt-0.5 text-[10px] text-neutral-500">${item.primaryWood} · ${item.customParts?.length || 0} custom part${(item.customParts?.length||0)===1?'':'s'}</div>
+            <div class="flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 ${isActive ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian'}">
+              ${prev}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <div class="truncate text-[11px] font-semibold text-white">${escInfHtml(item.name)}</div>
+                  <span class="rounded bg-crimson/20 px-1 py-0.5 text-[8.5px] font-bold uppercase text-crimson shrink-0">Saved</span>
                 </div>
+                <div class="font-mono text-[9.5px] text-neutral-500">${item.W} × ${item.D} × ${item.H} mm · ${escInfHtml(item.primaryWood || 'whiteOak')}${customNote}</div>
               </div>
-              <div class="flex items-center gap-1.5 pt-1">
-                <button type="button" data-lib-load="${idx}" class="lib-load-btn flex-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">Load</button>
-                <button type="button" data-lib-del="${idx}" class="lib-del-btn rounded-lg border border-borderline px-2.5 py-1 text-[11px] text-neutral-400 hover:border-crimson hover:text-crimson transition">Delete</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-lib-load="${idx}" class="lib-load-btn rounded-md bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Open</button>
+                <button type="button" data-lib-del="${idx}" class="lib-del-btn rounded-md border border-borderline px-1.5 py-1 text-[10px] text-neutral-400 hover:border-crimson hover:text-crimson transition" title="Delete saved design">×</button>
               </div>
             </div>
           `);
@@ -5048,28 +5056,26 @@
       if (filter === 'all' || filter === 'builtin') {
         builtins.forEach(({ key, p }) => {
           const isActive = !state.loadedProjectId && state.presetId === key;
+          const prev = makePreview(key, '', p.primaryWood, p.accentWood, p.name, '');
           cards.push(`
-            <div class="flex flex-col justify-between gap-2 rounded-xl border p-3 ${isActive ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian'}">
-              <div class="flex items-start gap-2.5">
-                <div class="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-surface text-neutral-300 shrink-0"><i data-lucide="box" class="h-5 w-5"></i></div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <div class="truncate text-xs font-semibold text-white">${p.name}</div>
-                    <span class="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-neutral-300 shrink-0">Built-in</span>
-                  </div>
-                  <div class="font-mono text-[10px] text-neutral-400">${p.W} × ${p.D} × ${p.H} mm</div>
-                  <div class="mt-0.5 text-[10px] text-neutral-500">${p.primaryWood} · ${p.T} mm stock</div>
+            <div class="flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 ${isActive ? 'border-crimson bg-crimson/10' : 'border-borderline bg-obsidian'}">
+              ${prev}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <div class="truncate text-[11px] font-semibold text-white">${escInfHtml(p.name)}</div>
+                  <span class="rounded bg-white/10 px-1 py-0.5 text-[8.5px] font-semibold uppercase text-neutral-300 shrink-0">Built-in</span>
                 </div>
+                <div class="font-mono text-[9.5px] text-neutral-500">${p.W} × ${p.D} × ${p.H} mm · ${escInfHtml(p.primaryWood || 'whiteOak')}</div>
               </div>
-              <div class="flex items-center gap-1.5 pt-1">
-                <button type="button" data-builtin-load="${key}" class="lib-builtin-btn flex-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian hover:bg-neutral-200 transition">Load</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-builtin-load="${key}" class="lib-builtin-btn rounded-md bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Open</button>
               </div>
             </div>
           `);
         });
       }
       if (!cards.length) {
-        return `<div class="rounded-xl border border-dashed border-borderline bg-obsidian px-4 py-6 text-center text-xs text-neutral-500 sm:col-span-2 lg:col-span-3">No saved projects yet — customize or scan a piece and tap <span class="text-white font-semibold">Save as New Design</span>.</div>`;
+        return `<div class="col-span-full rounded-xl border border-dashed border-borderline bg-obsidian/50 p-5 text-center text-xs text-neutral-500">No saved designs yet. Tap <span class="text-white font-semibold">Save as New Design</span> below.</div>`;
       }
       return cards.join('');
     }
@@ -5151,8 +5157,8 @@
       document.querySelectorAll('.lib-filter-btn').forEach(btn => {
         const on = btn.dataset.libFilter === activeLibFilter;
         btn.className = on
-          ? 'lib-filter-btn rounded px-2.5 py-0.5 font-semibold bg-white text-obsidian'
-          : 'lib-filter-btn rounded px-2.5 py-0.5 font-medium text-neutral-400 hover:text-white';
+          ? 'lib-filter-btn rounded px-2.5 py-1 font-semibold bg-white text-obsidian'
+          : 'lib-filter-btn rounded px-2.5 py-1 font-medium text-neutral-400 hover:text-white';
       });
       const gridEl = document.getElementById('myLibraryGrid');
       if (gridEl) {
