@@ -229,6 +229,8 @@
     }
   
     html, body, button, a, input, select, label { touch-action: manipulation; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
   
     #studioViewportCard.studio-fullscreen {
       position: fixed !important;
@@ -309,6 +311,13 @@
       flex: 1 1 0% !important;
       height: auto !important;
       min-height: 0 !important;
+    }
+    /* v12.3 Studio tab: clean presentation preview (no Explode/Move bars or toggles) */
+    #tab-studio.studio-view-mode #explodeToggleBtn,
+    #tab-studio.studio-view-mode #moveModeToggleBtn,
+    #tab-studio.studio-view-mode #joineryBar,
+    #tab-studio.studio-view-mode #movePartsBar {
+      display: none !important;
     }
     #tab-studio.studio-design-mode #movePartsBar {
       flex-shrink: 0 !important;
@@ -468,37 +477,37 @@
 
         <!-- Left: Interactive 3D Viewport -->
         <div id="studioViewportCard" class="lg:col-span-8 flex flex-col rounded-2xl border border-borderline bg-surface overflow-hidden">
-          <!-- Viewport Toolbar -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-2.5 bg-elevated/60">
-            <div class="flex items-center gap-2">
-              <input type="hidden" id="presetSelect" value="credenza" />
-              <button id="importSkpQuickBtn" class="hidden sm:flex items-center gap-1.5 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">
-                <i data-lucide="camera" class="h-3.5 w-3.5 text-crimson"></i> Photo / Import → 3D
+          <!-- Viewport Toolbar (compact single-line swipeable rail) -->
+          <div class="flex flex-nowrap items-center justify-between gap-1.5 border-b border-borderline px-2.5 py-1.5 bg-elevated/70 overflow-x-auto no-scrollbar shrink-0">
+            <input type="hidden" id="presetSelect" value="credenza" />
+            <div class="flex flex-nowrap items-center gap-1 shrink-0">
+              <button id="importSkpQuickBtn" class="hidden sm:flex shrink-0 items-center gap-1 rounded-md border border-borderline bg-obsidian px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition whitespace-nowrap">
+                <i data-lucide="camera" class="h-3 w-3 text-crimson"></i> Import
               </button>
+              <button data-cam="iso" class="cam-btn shrink-0 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-obsidian">Iso</button>
+              <button data-cam="front" class="cam-btn shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Front</button>
+              <button data-cam="side" class="cam-btn shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Side</button>
+              <button data-cam="top" class="cam-btn shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Top</button>
+              <button data-cam="bottom" class="cam-btn shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Bot</button>
             </div>
-            <div class="flex flex-wrap items-center gap-1">
-              <button data-cam="iso" class="cam-btn rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-obsidian">Iso</button>
-              <button data-cam="front" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Front</button>
-              <button data-cam="side" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Side</button>
-              <button data-cam="top" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Top</button>
-              <button data-cam="bottom" class="cam-btn rounded-md px-2 py-1 text-[11px] text-neutral-400 hover:text-white hover:bg-white/5">Bot</button>
-              <div class="hidden sm:block mx-1 h-4 w-px bg-borderline"></div>
-              <button id="explodeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
+            <div class="flex flex-nowrap items-center gap-1 shrink-0">
+              <span class="mx-0.5 h-3.5 w-px bg-borderline shrink-0"></span>
+              <button id="explodeToggleBtn" class="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
               </button>
-              <button id="moveModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle Move Pieces mode">
+              <button id="moveModeToggleBtn" type="button" class="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle Move Pieces mode">
                 <i data-lucide="move" class="h-3 w-3"></i> Move
               </button>
-              <button id="fullscreenToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
+              <button id="fullscreenToggleBtn" type="button" class="shrink-0 whitespace-nowrap flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
                 <i data-lucide="maximize-2" class="h-3 w-3"></i>
               </button>
-              <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
+              <button id="bboxToggleBtn" class="shrink-0 flex items-center justify-center rounded-md border border-borderline px-1.5 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
               </button>
-              <button id="cadViewToggleBtn" type="button" class="hidden flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle between reconstructed CAD parts and raw AI scan">
+              <button id="cadViewToggleBtn" type="button" class="hidden shrink-0 whitespace-nowrap flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle between reconstructed CAD parts and raw AI scan">
                 <i data-lucide="box" class="h-3 w-3"></i> <span id="cadViewLabel">CAD</span>
               </button>
-              <button id="wireframeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle CAD Edges">
+              <button id="wireframeToggleBtn" class="shrink-0 flex items-center justify-center rounded-md border border-borderline px-1.5 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle CAD Edges">
                 <i data-lucide="grid" class="h-3 w-3"></i>
               </button>
             </div>
@@ -526,92 +535,86 @@
             <div id="cadSpacingPanel" class="hidden w-full space-y-2.5 border-t border-white/10 pt-2.5"></div>
           </div>
 
-          <!-- Exploded Joinery Visualizer Bar (docked OUTSIDE canvas so mobile taps always work!) -->
-          <div id="joineryBar" class="hidden flex flex-col gap-2 border-b border-crimson/40 bg-[#140A0B] px-4 py-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1">
-                  <i data-lucide="map-pin" class="h-3 w-3 text-crimson"></i> Where
-                </span>
-                <button type="button" data-zone="all" class="joint-zone-btn rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-obsidian transition">All</button>
-                <button type="button" data-zone="top" class="joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Top Corners</button>
-                <button type="button" data-zone="bottom" class="joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Bottom Corners</button>
-                <button type="button" data-zone="shelf" class="joint-zone-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Shelves</button>
-              </div>
-              <span id="jointMetaBadge" class="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-neutral-200">Top: Mortise · Bottom: Mortise · Shelves: Dado</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
-                <i data-lucide="puzzle" class="h-3 w-3"></i> Joint
+          <!-- Exploded Joinery Visualizer Bar (compact 2-row horizontal swipe rails) -->
+          <div id="joineryBar" class="hidden flex flex-col gap-1 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0">
+            <div class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-0.5">
+                <i data-lucide="map-pin" class="h-2.5 w-2.5 text-crimson"></i> Where
               </span>
-              <button type="button" data-joint="none" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">None</button>
-              <button type="button" data-joint="dowels" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dowels</button>
-              <button type="button" data-joint="mortise" class="joint-btn rounded-md bg-crimson px-2.5 py-1 text-[11px] font-semibold text-white transition">Mortise &amp; Tenon</button>
-              <button type="button" data-joint="dovetail" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dovetail</button>
-              <button type="button" data-joint="halfLapDovetail" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Half-Lap DT</button>
-              <button type="button" data-joint="box" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Box Joint</button>
-              <button type="button" data-joint="dado" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
-              <button type="button" data-joint="domino" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
+              <button type="button" data-zone="all" class="joint-zone-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian transition">All</button>
+              <button type="button" data-zone="top" class="joint-zone-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Top</button>
+              <button type="button" data-zone="bottom" class="joint-zone-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Bottom</button>
+              <button type="button" data-zone="shelf" class="joint-zone-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Shelves</button>
+              <span id="jointMetaBadge" class="shrink-0 whitespace-nowrap rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-neutral-200 ml-auto">Top: Mortise · Bottom: Mortise · Shelves: Dado</span>
+            </div>
+            <div class="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar">
+              <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-crimson flex items-center gap-0.5 mr-0.5">
+                <i data-lucide="puzzle" class="h-2.5 w-2.5"></i> Joint
+              </span>
+              <button type="button" data-joint="none" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">None</button>
+              <button type="button" data-joint="dowels" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Dowels</button>
+              <button type="button" data-joint="mortise" class="joint-btn shrink-0 whitespace-nowrap rounded bg-crimson px-2 py-0.5 text-[10px] font-semibold text-white transition">Mortise</button>
+              <button type="button" data-joint="dovetail" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Dovetail</button>
+              <button type="button" data-joint="halfLapDovetail" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Half-Lap DT</button>
+              <button type="button" data-joint="box" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Box Joint</button>
+              <button type="button" data-joint="dado" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Dado</button>
+              <button type="button" data-joint="domino" class="joint-btn shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:text-white transition">Domino</button>
             </div>
           </div>
 
-          <!-- Move Pieces Modality Bar (docked OUTSIDE canvas so mobile taps always work) -->
-          <div id="movePartsBar" class="hidden flex flex-col gap-2 border-b border-crimson/40 bg-[#140A0B] px-3 py-2.5 sm:px-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="mr-0.5 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1 whitespace-nowrap">
-                  <i data-lucide="move" class="h-3 w-3"></i> Move
-                </span>
-                <button type="button" data-move-axis="free" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-semibold bg-white text-obsidian">Free</button>
-                <button type="button" data-move-axis="x" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
-                <button type="button" data-move-axis="y" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Y</button>
-                <button type="button" data-move-axis="z" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Z</button>
-                <span class="mx-0.5 h-3 w-px bg-borderline"></span>
-                <button type="button" id="moveSnapToggleBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/20 px-2 py-1 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" id="moveUndoBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
-                  <i data-lucide="undo-2" class="h-3.5 w-3.5"></i>
-                </button>
-                <button type="button" id="moveRedoBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">
-                  <i data-lucide="redo-2" class="h-3.5 w-3.5"></i>
-                </button>
-                <button type="button" id="moveSnapNowBtn" class="disabled:pointer-events-none whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-40" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
-                <button type="button" id="moveEditBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Edit selected custom piece in Piece Modeler" aria-label="Edit selected piece">
-                  <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
-                </button>
-                <button type="button" id="moveDupBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Duplicate selected custom piece" aria-label="Duplicate selected piece">
-                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
-                </button>
-                <button type="button" id="moveAddToggleBtn" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition" title="Open Piece Modeler to add a new piece">
-                  <i data-lucide="plus" class="h-3 w-3"></i> Add
-                </button>
-                <button type="button" id="moveDeleteBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece" aria-label="Delete selected piece">
-                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-                </button>
-                <button type="button" id="moveResetOneBtn" class="disabled:pointer-events-none whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Reset selected piece position">Reset Piece</button>
-                <button type="button" id="moveResetAllBtn" class="whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition" title="Reset all moved, added, and deleted pieces">Reset All</button>
-                <button type="button" id="moveDoneBtn" class="whitespace-nowrap rounded bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
+          <!-- Move Pieces Modality Bar (v12.2 compact swipeable rails + single pinned ΔX/ΔY/ΔZ readout) -->
+          <div id="movePartsBar" class="hidden flex flex-col gap-1 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0">
+            <!-- Row 1: Action Rail -->
+            <div class="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar">
+              <button type="button" id="moveAddToggleBtn" class="shrink-0 whitespace-nowrap flex items-center gap-1 rounded bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition" title="Open Piece Modeler to add a new piece">
+                <i data-lucide="plus" class="h-3 w-3"></i> Add
+              </button>
+              <button type="button" id="moveSnapToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/20 px-2 py-1 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
+              <button type="button" id="moveSnapNowBtn" class="disabled:pointer-events-none shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
+              <span class="mx-0.5 h-3.5 w-px bg-borderline shrink-0"></span>
+              <button type="button" id="moveUndoBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
+                <i data-lucide="undo-2" class="h-3 w-3"></i>
+              </button>
+              <button type="button" id="moveRedoBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">
+                <i data-lucide="redo-2" class="h-3 w-3"></i>
+              </button>
+              <button type="button" id="moveEditBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Edit selected custom piece in Piece Modeler" aria-label="Edit selected piece">
+                <i data-lucide="pencil" class="h-3 w-3"></i>
+              </button>
+              <button type="button" id="moveDupBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Duplicate selected custom piece" aria-label="Duplicate selected piece">
+                <i data-lucide="copy" class="h-3 w-3"></i>
+              </button>
+              <button type="button" id="moveDeleteBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece" aria-label="Delete selected piece">
+                <i data-lucide="trash-2" class="h-3 w-3"></i>
+              </button>
+              <span class="mx-0.5 h-3.5 w-px bg-borderline shrink-0"></span>
+              <button type="button" id="moveResetOneBtn" class="disabled:pointer-events-none shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Reset selected piece position">Reset</button>
+              <button type="button" id="moveResetAllBtn" class="shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition" title="Reset all moved, added, and deleted pieces">All</button>
+              <button type="button" id="moveDoneBtn" class="shrink-0 whitespace-nowrap rounded bg-white/10 border border-white/15 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/20 transition">Done</button>
+            </div>
+            <!-- Row 2: Axis Lock + Rotate Combined -->
+            <div class="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar">
+              <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-crimson mr-0.5">Axis</span>
+              <button type="button" data-move-axis="free" class="move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian">Free</button>
+              <button type="button" data-move-axis="x" class="move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
+              <button type="button" data-move-axis="y" class="move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Y</button>
+              <button type="button" data-move-axis="z" class="move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Z</button>
+              <div id="moveRotateRow" class="hidden flex flex-nowrap items-center gap-1 shrink-0 ml-1 pl-1.5 border-l border-borderline text-[10px]">
+                <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-neutral-400">Rot</span>
+                <button type="button" id="moveRotStepBtn" class="shrink-0 whitespace-nowrap rounded border border-crimson/60 bg-crimson/15 px-1.5 py-0.5 font-mono text-white transition" title="Cycle rotation step (15° / 45° / 90°)">90°</button>
+                <button type="button" data-move-rot="x" class="move-rot-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around X axis">X+</button>
+                <button type="button" data-move-rot="y" class="move-rot-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Y axis">Y+</button>
+                <button type="button" data-move-rot="z" class="move-rot-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Z axis">Z+</button>
               </div>
             </div>
-            <div id="moveRotateRow" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borderline bg-obsidian/60 px-2.5 py-1.5 text-[10px]">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="mr-0.5 font-semibold uppercase tracking-wider text-neutral-400">Rotate</span>
-                <button type="button" id="moveRotStepBtn" class="rounded border border-crimson/60 bg-crimson/15 px-1.5 py-0.5 font-mono text-white transition" title="Cycle rotation step (15° / 45° / 90°)">90°</button>
-                <button type="button" data-move-rot="x" class="move-rot-btn rounded border border-borderline bg-surface px-2 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around X axis">X +</button>
-                <button type="button" data-move-rot="y" class="move-rot-btn rounded border border-borderline bg-surface px-2 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Y axis">Y +</button>
-                <button type="button" data-move-rot="z" class="move-rot-btn rounded border border-borderline bg-surface px-2 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Z axis">Z +</button>
-              </div>
-              <span id="moveRotText" class="font-mono text-neutral-400 shrink-0">R 0° · 0° · 0°</span>
-            </div>
-            <div id="moveQuickEditRow" class="hidden flex flex-wrap items-center gap-2 rounded-lg border border-crimson/30 bg-obsidian/70 px-2.5 py-1.5 text-[10px]">
-              <span class="font-semibold uppercase tracking-wider text-crimson whitespace-nowrap">Size</span>
-              <label class="flex items-center gap-1 text-neutral-400">W <input id="mqW" type="number" min="5" max="4000" step="5" class="w-14 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
-              <label class="flex items-center gap-1 text-neutral-400">D <input id="mqD" type="number" min="5" max="4000" step="5" class="w-14 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
-              <label class="flex items-center gap-1 text-neutral-400">H <input id="mqH" type="number" min="3" max="4000" step="1" class="w-12 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
-              <span class="text-neutral-500">mm</span>
-              <select id="mqWood" class="rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 outline-none focus:border-crimson"></select>
-              <select id="mqShape" class="rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 outline-none focus:border-crimson">
+            <!-- Row 3: Inline Quick-Edit for Custom Pieces (single-line swipe rail) -->
+            <div id="moveQuickEditRow" class="hidden flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar rounded border border-crimson/30 bg-obsidian/70 px-2 py-1 text-[10px]">
+              <span class="shrink-0 font-semibold uppercase tracking-wider text-crimson">Size</span>
+              <label class="shrink-0 flex items-center gap-0.5 text-neutral-400">W<input id="mqW" type="number" min="5" max="4000" step="5" class="w-12 rounded border border-borderline bg-surface px-1 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
+              <label class="shrink-0 flex items-center gap-0.5 text-neutral-400">D<input id="mqD" type="number" min="5" max="4000" step="5" class="w-12 rounded border border-borderline bg-surface px-1 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
+              <label class="shrink-0 flex items-center gap-0.5 text-neutral-400">H<input id="mqH" type="number" min="3" max="4000" step="1" class="w-11 rounded border border-borderline bg-surface px-1 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
+              <select id="mqWood" class="shrink-0 rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 outline-none focus:border-crimson"></select>
+              <select id="mqShape" class="shrink-0 rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 outline-none focus:border-crimson">
                 <option value="box">Box</option>
                 <option value="rounded">Rounded</option>
                 <option value="cylinder">Cylinder</option>
@@ -620,9 +623,11 @@
                 <option value="arch">Arch</option>
               </select>
             </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-              <span id="moveStatusText" class="text-neutral-300">Tap any piece to move/delete, or use + Add to create a new piece.</span>
-              <span id="moveDeltaText" class="font-mono text-neutral-400 shrink-0"></span>
+            <!-- Row 4: Locked Single-Line Telemetry (piece chip · ΔX ΔY ΔZ · R) -->
+            <div class="flex flex-nowrap items-center justify-between gap-2 rounded bg-obsidian/70 border border-white/5 px-2 py-1 font-mono text-[10px] leading-none">
+              <span id="moveStatusText" class="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-neutral-200">—</span>
+              <span id="moveDeltaText" class="truncate text-white tabular-nums">ΔX 0 · ΔY 0 · ΔZ 0 mm</span>
+              <span id="moveRotText" class="shrink-0 text-neutral-400 tabular-nums">R 0°·0°·0°</span>
             </div>
           </div>
 
@@ -3194,8 +3199,8 @@
           document.querySelectorAll('.move-axis-btn').forEach(b => {
             const on = b.dataset.moveAxis === state.moveAxis;
             b.className = on
-              ? 'move-axis-btn rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian'
-              : 'move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline';
+              ? 'move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian'
+              : 'move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline';
           });
           const statusEl = document.getElementById('moveStatusText');
           const deltaEl = document.getElementById('moveDeltaText');
@@ -3210,16 +3215,16 @@
           if (snapToggle) {
             snapToggle.textContent = state.moveSnap ? 'Snap: ON' : 'Snap: OFF';
             snapToggle.className = state.moveSnap
-              ? 'rounded border border-crimson bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-white transition'
-              : 'rounded border border-borderline px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white transition';
+              ? 'shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/20 px-2 py-1 text-[10px] font-semibold text-white transition'
+              : 'shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white transition';
           }
           const totalMoved = Object.keys(state.partOffsets || {}).length;
           const totalDeleted = Object.keys(state.deletedPartIdxs || {}).length;
           const totalAdded = (state.addedPieces || []).length;
           const selObj = state.selectedPartIdx !== null ? getMoveableChildren()[state.selectedPartIdx] : null;
           if (selObj && selObj.visible !== false) {
-            const pLabel = selObj.userData && selObj.userData.__wfLabel ? selObj.userData.__wfLabel : `Piece #${state.selectedPartIdx + 1}`;
-            if (statusEl) statusEl.textContent = `Selected ${pLabel} · Drag (${state.moveAxis.toUpperCase()})${moveSnappedLabel ? ' · ' + moveSnappedLabel : ''}.`;
+            const pLabel = selObj.userData && selObj.userData.__wfLabel ? selObj.userData.__wfLabel : `#${state.selectedPartIdx + 1}`;
+            if (statusEl) statusEl.textContent = pLabel;
             const off = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
             if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
             const rotRow = document.getElementById('moveRotateRow');
@@ -3228,7 +3233,7 @@
             if (rotRow) rotRow.classList.remove('hidden');
             if (rotStepB) rotStepB.textContent = `${state.moveRotStep || 90}°`;
             const curRot = (state.partRotations && state.partRotations[state.selectedPartIdx]) || [0, 0, 0];
-            if (rotTxt) rotTxt.textContent = `R ${curRot[0]}° · ${curRot[1]}° · ${curRot[2]}°`;
+            if (rotTxt) rotTxt.textContent = `R ${curRot[0]}°·${curRot[1]}°·${curRot[2]}°`;
             if (resetOne) resetOne.disabled = false;
             if (deleteBtn) deleteBtn.disabled = false;
             const isCustom = !!(selObj.userData && selObj.userData.__wfAddedId);
@@ -3266,10 +3271,10 @@
             if (totalMoved > 0) partsSummary.push(`${totalMoved} moved`);
             if (totalAdded > 0) partsSummary.push(`${totalAdded} added`);
             if (totalDeleted > 0) partsSummary.push(`${totalDeleted} deleted`);
-            if (statusEl) statusEl.textContent = partsSummary.length
-              ? `${partsSummary.join(' · ')} · Tap a piece to select & edit.`
-              : 'Tap any piece to move/delete, or use + Add to create a new piece.';
-            if (deltaEl) deltaEl.textContent = '';
+            if (statusEl) statusEl.textContent = '—';
+            if (deltaEl) deltaEl.textContent = 'ΔX 0 · ΔY 0 · ΔZ 0 mm';
+            const rotTxt0 = document.getElementById('moveRotText');
+            if (rotTxt0) rotTxt0.textContent = 'R 0°·0°·0°';
             const rotRow = document.getElementById('moveRotateRow');
             if (rotRow) rotRow.classList.add('hidden');
             const qeRow = document.getElementById('moveQuickEditRow');
@@ -6406,6 +6411,7 @@
       if (isDesign) {
         if (studioEl) {
           studioEl.classList.remove('hidden');
+          studioEl.classList.remove('studio-view-mode');
           studioEl.classList.add('studio-design-mode');
         }
         if (typeof updateDesignViewportBounds === 'function') updateDesignViewportBounds();
@@ -6417,10 +6423,23 @@
         if (studioEl) {
           studioEl.classList.remove('hidden');
           studioEl.classList.remove('studio-design-mode');
+          studioEl.classList.add('studio-view-mode');
+        }
+        if (typeof setMoveMode === 'function' && state.moveMode) {
+          setMoveMode(false);
+        }
+        if (state.exploded) {
+          state.exploded = false;
+          const expBtn = document.getElementById('explodeToggleBtn');
+          if (expBtn) expBtn.classList.remove('bg-crimson', 'border-crimson', 'text-white');
+          if (typeof rebuild3DModel === 'function') rebuild3DModel();
         }
         if (materialsEl) materialsEl.classList.remove('hidden');
       } else {
-        if (studioEl) studioEl.classList.remove('studio-design-mode');
+        if (studioEl) {
+          studioEl.classList.remove('studio-design-mode');
+          studioEl.classList.remove('studio-view-mode');
+        }
         const targetEl = document.getElementById('tab-' + tabId);
         if (targetEl) targetEl.classList.remove('hidden');
       }
