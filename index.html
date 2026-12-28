@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#E11D2E" />
   <meta name="description" content="WoodFlow — Woodworking studio for SketchUp/AutoCAD translation, parametric cut lists, wood visualizations, and sheet nesting." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -227,6 +227,8 @@
         display: block !important;
       }
     }
+  
+    html, body, button, a, input, select, label { touch-action: manipulation; }
   </style>
 </head>
 <body class="min-h-screen bg-obsidian text-white">
@@ -500,6 +502,9 @@
                 <button type="button" id="moveEditBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Edit selected custom piece in Piece Modeler" aria-label="Edit selected piece">
                   <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
                 </button>
+                <button type="button" id="moveDupBtn" class="disabled:pointer-events-none flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Duplicate selected custom piece" aria-label="Duplicate selected piece">
+                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                </button>
                 <button type="button" id="moveAddToggleBtn" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition" title="Open Piece Modeler to add a new piece">
                   <i data-lucide="plus" class="h-3 w-3"></i> Add
                 </button>
@@ -510,6 +515,32 @@
                 <button type="button" id="moveResetAllBtn" class="whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition" title="Reset all moved, added, and deleted pieces">Reset All</button>
                 <button type="button" id="moveDoneBtn" class="whitespace-nowrap rounded bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
               </div>
+            </div>
+            <div id="moveRotateRow" class="hidden flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borderline bg-obsidian/60 px-2.5 py-1.5 text-[10px]">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="mr-0.5 font-semibold uppercase tracking-wider text-neutral-400">Rotate</span>
+                <button type="button" id="moveRotStepBtn" class="rounded border border-crimson/60 bg-crimson/15 px-1.5 py-0.5 font-mono text-white transition" title="Cycle rotation step (15° / 45° / 90°)">90°</button>
+                <button type="button" data-move-rot="x" class="move-rot-btn rounded border border-borderline bg-surface px-2 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around X axis">X +</button>
+                <button type="button" data-move-rot="y" class="move-rot-btn rounded border border-borderline bg-surface px-2 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Y axis">Y +</button>
+                <button type="button" data-move-rot="z" class="move-rot-btn rounded border border-borderline bg-surface px-2 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Z axis">Z +</button>
+              </div>
+              <span id="moveRotText" class="font-mono text-neutral-400 shrink-0">R 0° · 0° · 0°</span>
+            </div>
+            <div id="moveQuickEditRow" class="hidden flex flex-wrap items-center gap-2 rounded-lg border border-crimson/30 bg-obsidian/70 px-2.5 py-1.5 text-[10px]">
+              <span class="font-semibold uppercase tracking-wider text-crimson whitespace-nowrap">Size</span>
+              <label class="flex items-center gap-1 text-neutral-400">W <input id="mqW" type="number" min="5" max="4000" step="5" class="w-14 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
+              <label class="flex items-center gap-1 text-neutral-400">D <input id="mqD" type="number" min="5" max="4000" step="5" class="w-14 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
+              <label class="flex items-center gap-1 text-neutral-400">H <input id="mqH" type="number" min="3" max="4000" step="1" class="w-12 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-white outline-none focus:border-crimson" /></label>
+              <span class="text-neutral-500">mm</span>
+              <select id="mqWood" class="rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 outline-none focus:border-crimson"></select>
+              <select id="mqShape" class="rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 outline-none focus:border-crimson">
+                <option value="box">Box</option>
+                <option value="rounded">Rounded</option>
+                <option value="cylinder">Cylinder</option>
+                <option value="tapered">Tapered</option>
+                <option value="wedge">Wedge</option>
+                <option value="arch">Arch</option>
+              </select>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
               <span id="moveStatusText" class="text-neutral-300">Tap any piece to move/delete, or use + Add to create a new piece.</span>
@@ -2319,6 +2350,8 @@
       partOffsets: {},        // { [childIndex]: [dx, dy, dz] } in meters
       partOffsetsKey: '',
       deletedPartIdxs: {},    // { [childIndex]: true }
+      partRotations: {},      // { [childIndex]: [rxDeg, ryDeg, rzDeg] }
+      moveRotStep: 90,        // 15 | 45 | 90
       addedPieces: [],        // [{ id, label, W, D, H, role, x, y, z }] (meters)
       selectedPartIdx: null,
       jointType: 'mortise',   // active brush / legacy fallback
@@ -2951,6 +2984,17 @@
           return Object.assign({}, obj || {});
         }
 
+        function cloneRotations(obj) {
+          const out = {};
+          if (obj) {
+            Object.keys(obj).forEach(k => {
+              const v = obj[k];
+              if (Array.isArray(v) && v.length === 3) out[k] = [v[0], v[1], v[2]];
+            });
+          }
+          return out;
+        }
+
         function cloneAdded(arr) {
           return (arr || []).map(p => Object.assign({}, p));
         }
@@ -2958,6 +3002,7 @@
         function snapshotMoveState(offsetsOverride) {
           return {
             offsets: cloneOffsets(offsetsOverride || state.partOffsets),
+            rotations: cloneRotations(state.partRotations),
             deleted: cloneDeleted(state.deletedPartIdxs),
             added: cloneAdded(state.addedPieces),
             selected: state.selectedPartIdx
@@ -2975,6 +3020,7 @@
 
         function applyHistoryEntry(entry) {
           state.partOffsets = cloneOffsets(entry.offsets);
+          state.partRotations = cloneRotations(entry.rotations);
           state.deletedPartIdxs = cloneDeleted(entry.deleted);
           state.addedPieces = cloneAdded(entry.added);
           state.selectedPartIdx = entry.selected !== undefined ? entry.selected : null;
@@ -3013,6 +3059,7 @@
           if (state.partOffsetsKey !== k) {
             state.partOffsetsKey = k;
             state.partOffsets = {};
+            state.partRotations = {};
             state.deletedPartIdxs = {};
             state.addedPieces = [];
             state.selectedPartIdx = null;
@@ -3085,10 +3132,44 @@
             if (statusEl) statusEl.textContent = `Selected ${pLabel} · Drag (${state.moveAxis.toUpperCase()})${moveSnappedLabel ? ' · ' + moveSnappedLabel : ''}.`;
             const off = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
             if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
+            const rotRow = document.getElementById('moveRotateRow');
+            const rotTxt = document.getElementById('moveRotText');
+            const rotStepB = document.getElementById('moveRotStepBtn');
+            if (rotRow) rotRow.classList.remove('hidden');
+            if (rotStepB) rotStepB.textContent = `${state.moveRotStep || 90}°`;
+            const curRot = (state.partRotations && state.partRotations[state.selectedPartIdx]) || [0, 0, 0];
+            if (rotTxt) rotTxt.textContent = `R ${curRot[0]}° · ${curRot[1]}° · ${curRot[2]}°`;
             if (resetOne) resetOne.disabled = false;
             if (deleteBtn) deleteBtn.disabled = false;
+            const isCustom = !!(selObj.userData && selObj.userData.__wfAddedId);
             const editBtn = document.getElementById('moveEditBtn');
-            if (editBtn) editBtn.disabled = !(selObj.userData && selObj.userData.__wfAddedId);
+            const dupBtn = document.getElementById('moveDupBtn');
+            if (editBtn) editBtn.disabled = !isCustom;
+            if (dupBtn) dupBtn.disabled = !isCustom;
+            const qeRow = document.getElementById('moveQuickEditRow');
+            if (qeRow) {
+              qeRow.classList.toggle('hidden', !isCustom);
+              if (isCustom) {
+                const piece = (state.addedPieces || []).find(p => p.id === selObj.userData.__wfAddedId);
+                if (piece) {
+                  const mqW = document.getElementById('mqW');
+                  const mqD = document.getElementById('mqD');
+                  const mqH = document.getElementById('mqH');
+                  const mqWood = document.getElementById('mqWood');
+                  const mqShape = document.getElementById('mqShape');
+                  if (mqW && document.activeElement !== mqW) mqW.value = String(Math.round((piece.W || 0.4) * 1000));
+                  if (mqD && document.activeElement !== mqD) mqD.value = String(Math.round((piece.D || 0.2) * 1000));
+                  if (mqH && document.activeElement !== mqH) mqH.value = String(Math.round((piece.H || 0.019) * 1000));
+                  if (mqShape) mqShape.value = piece.shape || 'box';
+                  if (mqWood) {
+                    if (!mqWood.options.length && typeof WOODS === 'object') {
+                      mqWood.innerHTML = Object.values(WOODS).map(w => `<option value="${w.id}">${w.short || w.name}</option>`).join('');
+                    }
+                    mqWood.value = piece.woodId || state.primaryWood || 'whiteOak';
+                  }
+                }
+              }
+            }
             if (snapNowBtn) snapNowBtn.disabled = false;
           } else {
             const partsSummary = [];
@@ -3099,10 +3180,16 @@
               ? `${partsSummary.join(' · ')} · Tap a piece to select & edit.`
               : 'Tap any piece to move/delete, or use + Add to create a new piece.';
             if (deltaEl) deltaEl.textContent = '';
+            const rotRow = document.getElementById('moveRotateRow');
+            if (rotRow) rotRow.classList.add('hidden');
+            const qeRow = document.getElementById('moveQuickEditRow');
+            if (qeRow) qeRow.classList.add('hidden');
             if (resetOne) resetOne.disabled = true;
             if (deleteBtn) deleteBtn.disabled = true;
             const editBtn = document.getElementById('moveEditBtn');
+            const dupBtn = document.getElementById('moveDupBtn');
             if (editBtn) editBtn.disabled = true;
+            if (dupBtn) dupBtn.disabled = true;
             if (snapNowBtn) snapNowBtn.disabled = true;
           }
         }
@@ -3120,6 +3207,12 @@
               obj.position.x += off[0];
               obj.position.y += off[1];
               obj.position.z += off[2];
+            }
+            const rot = state.partRotations && state.partRotations[idx];
+            if (rot && Array.isArray(rot) && rot.length === 3) {
+              obj.rotation.x += (rot[0] * Math.PI) / 180;
+              obj.rotation.y += (rot[1] * Math.PI) / 180;
+              obj.rotation.z += (rot[2] * Math.PI) / 180;
             }
           });
           if (state.moveMode && state.selectedPartIdx !== null && items[state.selectedPartIdx] && items[state.selectedPartIdx].visible) {
@@ -3214,32 +3307,63 @@
           if (state.selectedPartIdx === null) return;
           const items = getMoveableChildren();
           const obj = items[state.selectedPartIdx];
-          if (!obj) return;
-          // Use a generous search radius for explicit one-tap Snap Now
-          const { snapDelta, snappedFace } = computeMagneticSnap(obj, 0.12, 0.06, 0.01);
-          pushMoveHistory(state.partOffsets);
+          if (!obj || obj.visible === false) return;
+          const others = items.filter(o => o !== obj && o.visible !== false);
+          pushMoveHistory();
           const idx = state.selectedPartIdx;
           if (!state.partOffsets[idx]) state.partOffsets[idx] = [0, 0, 0];
-          if (snappedFace) {
-            obj.position.add(snapDelta);
-            state.partOffsets[idx][0] += snapDelta.x;
-            state.partOffsets[idx][1] += snapDelta.y;
-            state.partOffsets[idx][2] += snapDelta.z;
-            moveSnappedLabel = 'Snapped to neighbor';
-            showToast('Piece snapped flush to nearest neighbor');
+
+          const tBox = new THREE.Box3().setFromObject(obj);
+          const tCenter = new THREE.Vector3();
+          tBox.getCenter(tCenter);
+          const axes = state.moveAxis === 'free' ? ['x', 'y', 'z'] : [state.moveAxis];
+
+          let bestDist = Infinity;
+          let bestAxis = null;
+          let bestShift = 0;
+          let bestNeighborLabel = '';
+          const oBox = new THREE.Box3();
+          const oCenter = new THREE.Vector3();
+
+          // Find true nearest flush face-to-face contact across all visible pieces (no small distance cutoff!)
+          for (let i = 0; i < others.length; i++) {
+            const other = others[i];
+            oBox.setFromObject(other);
+            oBox.getCenter(oCenter);
+            for (const ax of axes) {
+              // Calculate overlap penalty on the other two axes so we prefer pieces directly above/beside
+              const perp = ['x', 'y', 'z'].filter(a => a !== ax);
+              const perpGap = perp.reduce((acc, pa) => {
+                const gap = Math.max(0, oBox.min[pa] - tBox.max[pa], tBox.min[pa] - oBox.max[pa]);
+                return acc + gap;
+              }, 0);
+              const d1 = oBox.max[ax] - tBox.min[ax]; // drop/slide onto other's max face
+              const d2 = oBox.min[ax] - tBox.max[ax]; // slide onto other's min face
+              for (const d of [d1, d2]) {
+                const score = Math.abs(d) + perpGap * 2.5;
+                if (score < bestDist) {
+                  bestDist = score;
+                  bestAxis = ax;
+                  bestShift = d;
+                  bestNeighborLabel = (other.userData && other.userData.__wfLabel) ? other.userData.__wfLabel : `Piece #${items.indexOf(other) + 1}`;
+                }
+              }
+            }
+          }
+
+          if (bestAxis !== null) {
+            obj.position[bestAxis] += bestShift;
+            const ai = bestAxis === 'x' ? 0 : bestAxis === 'y' ? 1 : 2;
+            state.partOffsets[idx][ai] += bestShift;
+            moveSnappedLabel = `Snapped (${bestAxis.toUpperCase()})`;
+            showToast(`Snapped flush to ${bestNeighborLabel} along ${bestAxis.toUpperCase()}`);
           } else {
-            // Fallback: snap offset to nearest 10 mm grid step
-            const axes = state.moveAxis === 'free' ? [0, 1, 2] : [state.moveAxis === 'x' ? 0 : state.moveAxis === 'y' ? 1 : 2];
-            const g = 0.01;
-            const d = [0, 0, 0];
-            axes.forEach(ai => {
-              const target = Math.round(state.partOffsets[idx][ai] / g) * g;
-              d[ai] = target - state.partOffsets[idx][ai];
-              state.partOffsets[idx][ai] = target;
-            });
-            obj.position.x += d[0]; obj.position.y += d[1]; obj.position.z += d[2];
-            moveSnappedLabel = 'Snapped to 10 mm grid';
-            showToast('Piece snapped to 10 mm grid');
+            // Only piece in scene: snap cleanly to floor Y=0
+            const floorShift = -tBox.min.y;
+            obj.position.y += floorShift;
+            state.partOffsets[idx][1] += floorShift;
+            moveSnappedLabel = 'Snapped to floor';
+            showToast('Piece snapped flush to floor');
           }
           if (moveHelper) moveHelper.update();
           updateMoveBarUi();
@@ -3352,6 +3476,31 @@
 
         const _moveToggleBtn = document.getElementById('moveModeToggleBtn');
         if (_moveToggleBtn) _moveToggleBtn.addEventListener('click', () => setMoveMode(!state.moveMode));
+        const _moveRotStepBtn = document.getElementById('moveRotStepBtn');
+        if (_moveRotStepBtn) _moveRotStepBtn.addEventListener('click', () => {
+          const steps = [15, 45, 90];
+          const cur = steps.indexOf(state.moveRotStep || 90);
+          state.moveRotStep = steps[(cur + 1) % steps.length];
+          updateMoveBarUi();
+        });
+        document.querySelectorAll('.move-rot-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.selectedPartIdx === null) return;
+            const ax = btn.dataset.moveRot;
+            const axIdx = ax === 'x' ? 0 : ax === 'y' ? 1 : 2;
+            const step = state.moveRotStep || 90;
+            pushMoveHistory();
+            if (!state.partRotations) state.partRotations = {};
+            const idx = state.selectedPartIdx;
+            if (!state.partRotations[idx]) state.partRotations[idx] = [0, 0, 0];
+            state.partRotations[idx][axIdx] = (state.partRotations[idx][axIdx] + step) % 360;
+            rebuild3DModel();
+            const items = getMoveableChildren();
+            if (items[idx] && items[idx].visible !== false) attachMoveHelper(items[idx]);
+            updateMoveBarUi();
+          });
+        });
+
         const _moveDoneBtn = document.getElementById('moveDoneBtn');
         if (_moveDoneBtn) _moveDoneBtn.addEventListener('click', () => setMoveMode(false));
         const _moveSnapToggle = document.getElementById('moveSnapToggleBtn');
@@ -3735,6 +3884,82 @@
           if (found) openPieceModeler(found);
         });
 
+        const _moveDupBtn = document.getElementById('moveDupBtn');
+        if (_moveDupBtn) _moveDupBtn.addEventListener('click', () => {
+          if (state.selectedPartIdx === null) return;
+          const sel = getMoveableChildren()[state.selectedPartIdx];
+          const aid = sel && sel.userData ? sel.userData.__wfAddedId : null;
+          if (!aid) return;
+          const found = (state.addedPieces || []).find(p => p.id === aid);
+          if (!found) return;
+          pushMoveHistory();
+          const curOff = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
+          const curRot = state.partRotations[state.selectedPartIdx] || [0, 0, 0];
+          const newId = 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+          const copy = Object.assign({}, found, {
+            id: newId,
+            label: `${found.label || 'Piece'} Copy`,
+            x: (found.x || 0) + curOff[0] + 0.08,
+            y: (found.y || 0.4) + curOff[1],
+            z: (found.z || 0) + curOff[2],
+            rx: ((found.rx || 0) + curRot[0]) % 360,
+            ry: ((found.ry || 0) + curRot[1]) % 360,
+            rz: ((found.rz || 0) + curRot[2]) % 360
+          });
+          state.addedPieces.push(copy);
+          rebuild3DModel();
+          const items = getMoveableChildren();
+          const newIdx = items.findIndex(o => o.userData && o.userData.__wfAddedId === newId);
+          if (newIdx >= 0) {
+            state.selectedPartIdx = newIdx;
+            attachMoveHelper(items[newIdx]);
+          }
+          updateMoveBarUi();
+          showToast(`Duplicated "${found.label || 'Piece'}"`);
+        });
+
+        function getSelectedAddedPiece() {
+          if (state.selectedPartIdx === null) return null;
+          const sel = getMoveableChildren()[state.selectedPartIdx];
+          const aid = sel && sel.userData ? sel.userData.__wfAddedId : null;
+          if (!aid) return null;
+          return (state.addedPieces || []).find(p => p.id === aid) || null;
+        }
+
+        function applyQuickEdit(mutator, recordHistory = true) {
+          const piece = getSelectedAddedPiece();
+          if (!piece) return;
+          if (recordHistory) pushMoveHistory();
+          mutator(piece);
+          const pid = piece.id;
+          rebuild3DModel();
+          const items = getMoveableChildren();
+          const ni = items.findIndex(o => o.userData && o.userData.__wfAddedId === pid);
+          if (ni >= 0) {
+            state.selectedPartIdx = ni;
+            attachMoveHelper(items[ni]);
+          }
+          updateMoveBarUi();
+        }
+
+        [['mqW', 'W', 5], ['mqD', 'D', 5], ['mqH', 'H', 3]].forEach(([id, field, minVal]) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('change', () => {
+              const mm = Math.max(minVal, Math.min(4000, Number(el.value) || minVal));
+              applyQuickEdit(p => { p[field] = mm / 1000; }, true);
+            });
+          }
+        });
+        const _mqWood = document.getElementById('mqWood');
+        if (_mqWood) _mqWood.addEventListener('change', () => {
+          applyQuickEdit(p => { p.woodId = _mqWood.value; }, true);
+        });
+        const _mqShape = document.getElementById('mqShape');
+        if (_mqShape) _mqShape.addEventListener('change', () => {
+          applyQuickEdit(p => { p.shape = _mqShape.value; }, true);
+        });
+
         const _moveAddToggle = document.getElementById('moveAddToggleBtn');
         if (_moveAddToggle) {
           _moveAddToggle.addEventListener('click', (e) => {
@@ -3791,7 +4016,7 @@
           const label = (pmDraft.label || '').trim() || 'Custom Piece';
           pushMoveHistory();
           if (!state.addedPieces) state.addedPieces = [];
-          const spawnY = Math.max(0.25, (state.H / 1000) + hMm / 2000 + 0.14);
+          const spawnY = Math.max(0.25, (state.H / 1000) + hMm / 2000 + 0.06);
           if (pmEditingPieceId) {
             const idxE = state.addedPieces.findIndex(p => p.id === pmEditingPieceId);
             if (idxE >= 0) {
@@ -3877,8 +4102,9 @@
         const _moveResetOne = document.getElementById('moveResetOneBtn');
         if (_moveResetOne) _moveResetOne.addEventListener('click', () => {
           if (state.selectedPartIdx !== null) {
-            pushMoveHistory(state.partOffsets);
+            pushMoveHistory();
             delete state.partOffsets[state.selectedPartIdx];
+            delete state.partRotations[state.selectedPartIdx];
             rebuild3DModel();
             const items = getMoveableChildren();
             if (items[state.selectedPartIdx]) attachMoveHelper(items[state.selectedPartIdx]);
@@ -3891,6 +4117,7 @@
             pushMoveHistory();
           }
           state.partOffsets = {};
+          state.partRotations = {};
           state.deletedPartIdxs = {};
           state.addedPieces = [];
           state.selectedPartIdx = null;
@@ -12061,5 +12288,23 @@ Rules:
   </script>
 
   
+
+  <script>
+    (function() {
+      let lastTap = 0;
+      document.addEventListener('touchend', function(e) {
+        if (e.target && e.target.closest && e.target.closest('canvas')) return;
+        const now = Date.now();
+        if (now - lastTap > 0 && now - lastTap < 300) {
+          if (e.cancelable) e.preventDefault();
+        }
+        lastTap = now;
+      }, { passive: false });
+      document.addEventListener('gesturestart', function(e) {
+        if (e.target && e.target.closest && e.target.closest('canvas')) return;
+        e.preventDefault();
+      }, { passive: false });
+    })();
+  </script>
 </body>
 </html>
