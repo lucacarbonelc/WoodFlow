@@ -348,7 +348,7 @@
             <span>Active Model</span>
             <i data-lucide="box" class="h-3.5 w-3.5 text-crimson"></i>
           </div>
-          <div id="kpiModelName" class="mt-1.5 truncate text-sm font-bold text-white">Credenza 60</div>
+          <div id="kpiModelName" class="mt-1.5 break-words leading-snug text-[13px] font-bold text-white">Credenza 60</div>
           <div id="kpiOuterDims" class="mt-0.5 font-mono text-[11px] text-neutral-400 tabular-nums">1524 × 457 × 762 mm</div>
         </div>
         <div class="rounded-2xl border border-white/10 bg-surface/95 p-3.5 sm:px-4 sm:py-3.5">
@@ -984,7 +984,10 @@
             <button type="button" id="closeInfPrevBtn" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-borderline text-neutral-300 hover:border-white hover:text-white" aria-label="Close preview">&times;</button>
           </div>
           <div id="infPrevCanvas" class="flex items-center justify-center overflow-hidden rounded-xl border border-borderline bg-obsidian p-3 min-h-[210px]"></div>
-          <div id="infPrevSpecs" class="font-mono text-[11px] text-neutral-400"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="infPrevSpecs" class="font-mono text-[11px] text-neutral-400"></div>
+            <a id="infPrevSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-crimson hover:underline"></a>
+          </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="infPrevStudioBtn" class="flex-1 rounded-lg bg-crimson px-3 py-2 text-xs font-semibold text-white hover:bg-crimson-hover transition">Open in Studio 3D</button>
             <label class="cursor-pointer rounded-lg border border-borderline bg-obsidian px-3 py-2 text-xs text-neutral-200 hover:border-white transition">
@@ -9436,8 +9439,8 @@ Rules:
         era: '1903–1999 · France / Japan',
         notes: 'Honest alpine timber, thick chamfered planks, sculptural splayed legs, and functional minimalism shaped by Japanese craft.',
         works: [
-          { title: 'Meribel Low Stool', modelId: 'perriand_meribel_stool', preset: 'stool', W: 440, D: 340, H: 430, T: 42, primaryWood: 'whiteOak', accentWood: 'maple' },
-          { title: 'Les Arcs Bench', modelId: 'perriand_les_arcs_bench', preset: 'bench', W: 1500, D: 380, H: 440, T: 40, primaryWood: 'whiteOak', accentWood: 'whiteOak' },
+          { title: 'Meribel Low Stool', modelId: 'perriand_meribel_stool', preset: 'stool', W: 440, D: 340, H: 430, T: 42, primaryWood: 'whiteOak', accentWood: 'maple', sourceLabel: 'Cassina', sourceUrl: 'https://www.cassina.com/gb/en/products/tabouret-meribel.html' },
+          { title: 'Les Arcs Bench', modelId: 'perriand_les_arcs_bench', preset: 'bench', W: 1500, D: 380, H: 440, T: 40, primaryWood: 'whiteOak', accentWood: 'whiteOak', sourceLabel: 'Centre Pompidou', sourceUrl: 'https://www.centrepompidou.fr/en/ressources/oeuvre/cej9LEE' },
         ],
       },
       {
@@ -9447,8 +9450,8 @@ Rules:
         era: '1905–1990 · USA / Japan',
         notes: 'Letting the tree speak through wide solid slabs, exposed butterfly keys, and quiet architectural base geometry.',
         works: [
-          { title: 'Conoid Bench Study', modelId: 'nakashima_conoid_bench', preset: 'bench', W: 1800, D: 480, H: 760, T: 45, primaryWood: 'walnut', accentWood: 'walnut' },
-          { title: 'Minguren Slab Table', modelId: 'nakashima_minguren_table', preset: 'diningTable', W: 2200, D: 980, H: 745, T: 44, primaryWood: 'walnut', accentWood: 'walnut' },
+          { title: 'Conoid Bench Study', modelId: 'nakashima_conoid_bench', preset: 'bench', W: 1800, D: 480, H: 760, T: 45, primaryWood: 'walnut', accentWood: 'walnut', sourceLabel: 'Nakashima Studio', sourceUrl: 'https://nakashimawoodworkers.com/furniture/conoid-bench/' },
+          { title: 'Minguren Slab Table', modelId: 'nakashima_minguren_table', preset: 'diningTable', W: 2200, D: 980, H: 745, T: 44, primaryWood: 'walnut', accentWood: 'walnut', sourceLabel: 'Nakashima Studio', sourceUrl: 'https://nakashimawoodworkers.com/furniture/minguren-i-dining-table/' },
         ],
       },
       {
@@ -9458,8 +9461,8 @@ Rules:
         era: '1920–2009 · Sweden / USA',
         notes: 'Intimate, poetic cabinetmaking: quiet grain-matched doors, hand-planed textures, delicate proportions, and cabinets elevated on slender stands.',
         works: [
-          { title: 'Cabinet on Stand', modelId: 'krenov_cabinet_on_stand', preset: 'cabinet', W: 640, D: 360, H: 1180, T: 18, primaryWood: 'cherry', accentWood: 'maple' },
-          { title: 'Display Wall Shelf', modelId: 'krenov_wall_shelf', preset: 'wallShelf', W: 900, D: 240, H: 720, T: 18, primaryWood: 'maple', accentWood: 'cherry' },
+          { title: 'Cabinet on Stand', modelId: 'krenov_cabinet_on_stand', preset: 'cabinet', W: 640, D: 360, H: 1180, T: 18, primaryWood: 'cherry', accentWood: 'maple', sourceLabel: 'Smithsonian SAAM', sourceUrl: 'https://americanart.si.edu/artwork/cabinet-86014' },
+          { title: 'Display Wall Shelf', modelId: 'krenov_wall_shelf', preset: 'wallShelf', W: 900, D: 240, H: 720, T: 18, primaryWood: 'maple', accentWood: 'cherry', sourceLabel: 'The Krenov School', sourceUrl: 'https://thekrenovschool.org/about/founder-james-krenov/' },
         ],
       },
       {
@@ -9469,7 +9472,7 @@ Rules:
         era: '1912–1989 · Denmark',
         notes: 'Floating forms, sculpted contrast between crisp dark frames and softer surfaces, and floating casework lifted cleanly off slender legs.',
         works: [
-          { title: 'Floating Credenza Study', modelId: 'finnjuhl_credenza', preset: 'credenza', W: 1600, D: 460, H: 760, T: 20, primaryWood: 'walnut', accentWood: 'whiteOak' },
+          { title: 'Floating Credenza Study', modelId: 'finnjuhl_credenza', preset: 'credenza', W: 1600, D: 460, H: 760, T: 20, primaryWood: 'walnut', accentWood: 'whiteOak', sourceLabel: 'House of Finn Juhl', sourceUrl: 'https://finnjuhl.com/collection/storage-shelving/sideboard' },
         ],
       },
       {
@@ -9479,8 +9482,8 @@ Rules:
         era: '1914–2007 · Denmark',
         notes: 'Mastery of honest structure—tapered legs, crisp mortise-and-tenon rails, and refined proportions stripped of excess.',
         works: [
-          { title: 'Slatted Dining Table', modelId: 'wegner_dining_table', preset: 'diningTable', W: 1900, D: 900, H: 740, T: 28, primaryWood: 'whiteOak', accentWood: 'whiteOak' },
-          { title: 'Workshop Stool', modelId: 'wegner_workshop_stool', preset: 'stool', W: 450, D: 320, H: 620, T: 36, primaryWood: 'whiteOak', accentWood: 'maple' },
+          { title: 'Slatted Dining Table', modelId: 'wegner_dining_table', preset: 'diningTable', W: 1900, D: 900, H: 740, T: 28, primaryWood: 'whiteOak', accentWood: 'whiteOak', sourceLabel: 'Carl Hansen & Søn', sourceUrl: 'https://www.carlhansen.com/en/en/collection/tables-desks/dining-tables/ch327' },
+          { title: 'Workshop Stool', modelId: 'wegner_workshop_stool', preset: 'stool', W: 450, D: 320, H: 620, T: 36, primaryWood: 'whiteOak', accentWood: 'maple', sourceLabel: 'Carl Hansen & Søn', sourceUrl: 'https://www.carlhansen.com/en/en/collection/chairs/bar-stools/ch58' },
         ],
       },
       {
@@ -9490,8 +9493,8 @@ Rules:
         era: 'Late 1700s–1800s · New England',
         notes: 'Utility, simplicity, and light honest woods—zero ornamentation, disciplined proportions, and enduring joinery.',
         works: [
-          { title: 'Shaker Trestle Table', modelId: 'shaker_trestle_table', preset: 'diningTable', W: 2000, D: 880, H: 760, T: 30, primaryWood: 'cherry', accentWood: 'maple' },
-          { title: 'Shaker Shop Bench', modelId: 'shaker_shop_bench', preset: 'workbench', W: 1650, D: 620, H: 850, T: 44, primaryWood: 'maple', accentWood: 'maple' },
+          { title: 'Shaker Trestle Table', modelId: 'shaker_trestle_table', preset: 'diningTable', W: 2000, D: 880, H: 760, T: 30, primaryWood: 'cherry', accentWood: 'maple', sourceLabel: 'The Met', sourceUrl: 'https://www.metmuseum.org/art/collection/search/3179' },
+          { title: 'Shaker Shop Bench', modelId: 'shaker_shop_bench', preset: 'workbench', W: 1650, D: 620, H: 850, T: 44, primaryWood: 'maple', accentWood: 'maple', sourceLabel: 'Hancock Shaker Village', sourceUrl: 'https://hancockshakervillage.org/online-exhibitions/mssachusetts-furniture-hancock-shaker-village-collection/' },
         ],
       },
       {
@@ -9501,7 +9504,7 @@ Rules:
         era: '1880s–1920s · UK / USA',
         notes: 'Truth to materials, visible through-tenons, quarter-sawn oak, and solid honest construction over factory veneers.',
         works: [
-          { title: 'Mission Hall Bench', modelId: 'arts_mission_bench', preset: 'bench', W: 1400, D: 460, H: 920, T: 34, primaryWood: 'whiteOak', accentWood: 'whiteOak' },
+          { title: 'Mission Hall Bench', modelId: 'arts_mission_bench', preset: 'bench', W: 1400, D: 460, H: 920, T: 34, primaryWood: 'whiteOak', accentWood: 'whiteOak', sourceLabel: 'Stickley Museum', sourceUrl: 'https://www.stickleymuseum.org/collections/s/circa/item/9615' },
         ],
       },
       {
@@ -9511,8 +9514,8 @@ Rules:
         era: '1920s–Present (Sashimono: Edo–Present) · Japan',
         notes: 'Nail-free interlocking joinery, serene negative space, low proportions, and deep reverence for hand tool surface quality.',
         works: [
-          { title: 'Low Tansu Credenza', modelId: 'mingei_tansu_credenza', preset: 'credenza', W: 1480, D: 420, H: 620, T: 18, primaryWood: 'maple', accentWood: 'whiteOak' },
-          { title: 'Open Tea Shelving', modelId: 'mingei_tea_shelving', preset: 'wallShelf', W: 1050, D: 280, H: 920, T: 20, primaryWood: 'whiteOak', accentWood: 'maple' },
+          { title: 'Low Tansu Credenza', modelId: 'mingei_tansu_credenza', preset: 'credenza', W: 1480, D: 420, H: 620, T: 18, primaryWood: 'maple', accentWood: 'whiteOak', sourceLabel: 'Japan Folk Crafts Museum', sourceUrl: 'https://mingeikan.or.jp/?lang=en' },
+          { title: 'Open Tea Shelving', modelId: 'mingei_tea_shelving', preset: 'wallShelf', W: 1050, D: 280, H: 920, T: 20, primaryWood: 'whiteOak', accentWood: 'maple', sourceLabel: 'Japan Folk Crafts Museum', sourceUrl: 'https://mingeikan.or.jp/?lang=en' },
         ],
       },
     ];
@@ -9703,14 +9706,21 @@ Rules:
         addBox(W, seatT, pW, 0, H - seatT / 2 + exp, pW / 2 + 0.003, 'primary');
         // Inset splayed slab legs
         const legX = W * 0.35;
+        const splay = 0.09;
+        const legT = 0.042;
+        const stretchY = legH * 0.36;
+        // Exact X coordinate of outer leg face at stretchY (positive side)
+        const legCenterAtStretch = legX + Math.sin(splay) * (legH * 0.5 - stretchY);
+        const legOuterAtStretch = legCenterAtStretch + (legT * 0.5) / Math.cos(splay);
+        const stretcherW = (legOuterAtStretch + 0.045) * 2;
         [-1, 1].forEach(dir => {
-          const geo = new THREE.BoxGeometry(0.042, legH * 1.03, D * 0.78);
-          addMesh(geo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.35, 0, 0, 0, -dir * 0.09);
-          // Wedged through-tenon caps on outer trestle face
-          addBox(0.018, 0.046, 0.014, dir * (legX + 0.045) + dir * exp * 0.7, legH * 0.36 - exp * 0.6, 0, 'primary');
+          const geo = new THREE.BoxGeometry(legT, legH * 1.01, D * 0.78);
+          addMesh(geo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.35, 0, 0, 0, dir * splay);
+          // Wedged through-tenon locking directly inside the proud end of the stretcher (moves with stretcher when exploded!)
+          addBox(0.016, 0.098, 0.022, dir * (legOuterAtStretch + 0.012), stretchY - exp * 0.65, 0, 'primary');
         });
-        // Low horizontal mortised stretcher running right through both trestles
-        addBox(W * 0.80, 0.068, 0.032, 0, legH * 0.36 - exp * 0.65, 0, 'accent');
+        // Low horizontal mortised stretcher running right through both splayed trestles
+        addBox(stretcherW, 0.068, 0.032, 0, stretchY - exp * 0.65, 0, 'accent');
         return true;
       }
 
@@ -9984,10 +9994,11 @@ Rules:
           addBox(0.068, legH - 0.088, 0.095, dir * tx + dir * exp * 0.5, 0.056 + (legH - 0.088) / 2 - exp * 0.35, 0, 'primary');
           addBox(0.072, 0.038, D * 0.80, dir * tx + dir * exp * 0.5, legH - 0.019, 0, 'accent');
         });
-        // Long wedged center stretcher
-        addBox(W * 0.82, 0.076, 0.032, 0, legH * 0.25 - exp * 0.55, 0, 'accent');
+        // Long wedged center stretcher (wedges stay locked to stretcher ends in Explode view!)
+        const shStretchW = (tx + 0.034 + 0.048) * 2;
+        addBox(shStretchW, 0.076, 0.032, 0, legH * 0.25 - exp * 0.55, 0, 'accent');
         [-1, 1].forEach(dir => {
-          addBox(0.012, 0.115, 0.016, dir * (tx + 0.055) + dir * exp * 0.6, legH * 0.25 - exp * 0.55, 0, 'primary');
+          addBox(0.014, 0.112, 0.022, dir * (tx + 0.044), legH * 0.25 - exp * 0.55, 0, 'primary');
         });
         return true;
       }
@@ -10115,9 +10126,9 @@ Rules:
               let worksChanged = false;
               const nextWorks = (item.works || []).map(w => {
                 const dw = defWorksByTitle.get(w.title);
-                if (dw && (w.modelId !== dw.modelId || w.W !== dw.W || w.D !== dw.D || w.H !== dw.H)) {
+                if (dw && (w.modelId !== dw.modelId || w.W !== dw.W || w.D !== dw.D || w.H !== dw.H || w.sourceUrl !== dw.sourceUrl || w.sourceLabel !== dw.sourceLabel)) {
                   worksChanged = true;
-                  return Object.assign({}, w, { modelId: dw.modelId, W: dw.W, D: dw.D, H: dw.H, T: dw.T });
+                  return Object.assign({}, w, { modelId: dw.modelId, W: dw.W, D: dw.D, H: dw.H, T: dw.T, sourceUrl: dw.sourceUrl, sourceLabel: dw.sourceLabel });
                 }
                 return w;
               });
@@ -10172,6 +10183,16 @@ Rules:
       document.getElementById('infPrevTitle').textContent = work.title || 'Work Preview';
       document.getElementById('infPrevMeta').textContent = `${inf.name} · ${inf.era || ''}`;
       document.getElementById('infPrevSpecs').textContent = `${work.W} × ${work.D} × ${work.H} mm · T ${work.T || 20} mm · ${work.primaryWood || 'whiteOak'}`;
+      const _prevSrc = document.getElementById('infPrevSourceLink');
+      if (_prevSrc) {
+        if (work.sourceUrl) {
+          _prevSrc.href = work.sourceUrl;
+          _prevSrc.textContent = `${work.sourceLabel || 'Official source'} ↗`;
+          _prevSrc.classList.remove('hidden');
+        } else {
+          _prevSrc.classList.add('hidden');
+        }
+      }
       const canvas = document.getElementById('infPrevCanvas');
       canvas.innerHTML = work.photo
         ? `<img src="${work.photo}" alt="${escInfHtml(work.title)}" class="max-h-64 w-auto rounded-lg object-contain border border-white/10" />`
@@ -10215,6 +10236,7 @@ Rules:
             <div class="min-w-0 flex-1">
               <div class="truncate text-[11px] font-semibold text-white">${escInfHtml(w.title)}</div>
               <div class="font-mono text-[9.5px] text-neutral-500">${w.W} × ${w.D} × ${w.H} mm · ${escInfHtml(w.primaryWood || 'whiteOak')}</div>
+              ${w.sourceUrl ? `<a href="${escInfHtml(w.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="mt-0.5 inline-flex items-center gap-0.5 text-[9.5px] font-medium text-crimson hover:underline">${escInfHtml(w.sourceLabel || 'Official source')} ↗</a>` : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-inf-id="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-viz-btn rounded-md bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Studio 3D</button>
