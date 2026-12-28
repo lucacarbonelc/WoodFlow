@@ -1935,7 +1935,7 @@
       </div>
 
       <!-- Orthographic Blueprint Sheet Mount -->
-      <div id="plansPrintArea" class="rounded-2xl border border-borderline bg-white p-2 sm:p-4 shadow-xl overflow-x-auto">
+      <div id="plansPrintArea" class="rounded-2xl border border-white/15 bg-white p-1.5 sm:p-3 shadow-[0_20px_50px_rgba(0,0,0,0.65)] overflow-x-auto">
         <div id="plansSvgMount" class="w-full"></div>
       </div>
 
@@ -10461,12 +10461,28 @@ Rules:
           if (infId === 'perriand_meribel_stool') {
             const seatT = Math.max(42, Math.round(Ti * 1.15));
             const rad = Math.min(W, D) * 0.5;
-            const legH = H - seatT;
+            const seatBotY = H - seatT;
+            const rTop = rad * 0.54;
+            const rBot = rad * 0.84;
+            const dR = rBot - rTop;
+            const legLen = Math.round(Math.hypot(dR, seatBotY));
             add('Round Seat Slab', Math.round(rad * 2), Math.round(rad * 2), seatT, 0, H - seatT / 2, 0, 0, 0, 0, 'primary', 'circle');
             for (let i = 0; i < 3; i++) {
               const ang = (i * Math.PI * 2) / 3 + Math.PI / 6;
-              const rMid = rad * 0.66;
-              add('Turned Leg', 40, 40, legH, Math.cos(ang) * rMid, legH / 2, Math.sin(ang) * rMid, 0, 0, 0, 'accent', 'circle');
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              const rMid = (rTop + rBot) * 0.5;
+              const rx = Math.atan2(sa * dR, seatBotY);
+              const rz = Math.atan2(ca * dR, seatBotY);
+              out.push({
+                name: 'Turned Leg', L: 46, W: 46, T: legLen,
+                cx: ca * rMid, cy: seatBotY / 2, cz: sa * rMid,
+                rx, ry: 0, rz, role: 'accent', shape: 'circle',
+                pTop: [ca * rTop, seatBotY + seatT * 0.08, sa * rTop],
+                pBot: [ca * rBot, 0, sa * rBot],
+                rTopMm: 23, rBotMm: 17,
+                thruTop: [ca * rTop, H, sa * rTop],
+                thruR: 15.5,
+              });
             }
             return out;
           }
@@ -10673,28 +10689,42 @@ Rules:
       function buildBlueprintSvg(parts) {
         const isPaper = (themeEl ? themeEl.value : 'paper') === 'paper';
         const showDims = showDimsEl ? showDimsEl.checked : true;
-        const bg = isPaper ? '#FFFFFF' : '#0A0A0A';
-        const ink = isPaper ? '#111111' : '#F5F5F5';
-        const inkMute = isPaper ? '#555555' : '#9CA3AF';
-        const dimCol = isPaper ? '#374151' : '#E11D2E';
-        const fillPri = isPaper ? '#F8F8F8' : '#1A1A1A';
-        const fillAcc = isPaper ? '#ECECEC' : '#242424';
-        const borderCol = isPaper ? '#111111' : '#404040';
+        const bg = isPaper ? '#FFFFFF' : '#09090B';
+        const ink = isPaper ? '#0E0E10' : '#F4F4F5';
+        const inkMid = isPaper ? '#3F3F46' : '#A1A1AA';
+        const inkMute = isPaper ? '#71717A' : '#71717A';
+        const dimCol = isPaper ? '#27272A' : '#E11D2E';
+        const accent = isPaper ? '#E11D2E' : '#E11D2E';
+        const fillPri = isPaper ? '#F8F8F9' : '#18181B';
+        const fillAcc = isPaper ? '#ECECEE' : '#222226';
+        const zebraBg = isPaper ? '#F4F4F5' : '#141417';
+        const borderCol = isPaper ? '#0E0E10' : '#3F3F46';
+        const gridCol = isPaper ? '#D4D4D8' : '#27272A';
 
-        // Compute true bounding box in mm
+        // Compute true bounding box in mm (accounting for exact tapered endpoints when present)
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
         parts.forEach((p) => {
-          const cRx = Math.abs(Math.cos(p.rx || 0)), sRx = Math.abs(Math.sin(p.rx || 0));
-          const cRz = Math.abs(Math.cos(p.rz || 0)), sRz = Math.abs(Math.sin(p.rz || 0));
-          const halfX = (p.L * cRz + p.T * sRz) / 2;
-          const halfZ = (p.W * cRx + p.T * sRx) / 2;
-          const halfY = (p.T * Math.min(cRx, cRz) + p.W * sRx + p.L * sRz) / 2;
-          minX = Math.min(minX, p.cx - halfX);
-          maxX = Math.max(maxX, p.cx + halfX);
-          minY = Math.min(minY, p.cy - halfY);
-          maxY = Math.max(maxY, p.cy + halfY);
-          minZ = Math.min(minZ, p.cz - halfZ);
-          maxZ = Math.max(maxZ, p.cz + halfZ);
+          if (p.pTop && p.pBot) {
+            const rt = p.rTopMm || p.L / 2, rb = p.rBotMm || p.L / 2;
+            minX = Math.min(minX, p.pTop[0] - rt, p.pBot[0] - rb);
+            maxX = Math.max(maxX, p.pTop[0] + rt, p.pBot[0] + rb);
+            minY = Math.min(minY, p.pTop[1], p.pBot[1]);
+            maxY = Math.max(maxY, p.pTop[1], p.pBot[1]);
+            minZ = Math.min(minZ, p.pTop[2] - rt, p.pBot[2] - rb);
+            maxZ = Math.max(maxZ, p.pTop[2] + rt, p.pBot[2] + rb);
+          } else {
+            const cRx = Math.abs(Math.cos(p.rx || 0)), sRx = Math.abs(Math.sin(p.rx || 0));
+            const cRz = Math.abs(Math.cos(p.rz || 0)), sRz = Math.abs(Math.sin(p.rz || 0));
+            const halfX = (p.L * cRz + p.T * sRz) / 2;
+            const halfZ = (p.W * cRx + p.T * sRx) / 2;
+            const halfY = (p.T * Math.min(cRx, cRz) + p.W * sRx + p.L * sRz) / 2;
+            minX = Math.min(minX, p.cx - halfX);
+            maxX = Math.max(maxX, p.cx + halfX);
+            minY = Math.min(minY, p.cy - halfY);
+            maxY = Math.max(maxY, p.cy + halfY);
+            minZ = Math.min(minZ, p.cz - halfZ);
+            maxZ = Math.max(maxZ, p.cz + halfZ);
+          }
         });
         if (!Number.isFinite(minX)) { minX = -300; maxX = 300; minY = 0; maxY = 800; minZ = -300; maxZ = 300; }
         const Wmm = Math.max(100, maxX - minX);
@@ -10703,97 +10733,173 @@ Rules:
         const cX = (minX + maxX) / 2;
         const cZ = (minZ + maxZ) / 2;
 
-        // Shared orthographic scale fitting ALL 3 views neatly in the left drawing zone (x=20..830)
-        // Right column (x=850..1180, w=330) holds PART DIMENSIONS stacked directly above the Title Block
-        const sPlan = Math.min(540 / Wmm, 210 / Dmm);
-        const sFront = Math.min(380 / Wmm, 300 / Hmm);
-        const sSide = Math.min(240 / Dmm, 300 / Hmm);
-        const sc = Math.min(sPlan, sFront, sSide);
+        // Shared orthographic scale fitting ALL 3 views cleanly in left zone (x=38..838, y=38..796)
+        const sPlan = Math.min(480 / Wmm, 220 / Dmm);
+        const sFront = Math.min(350 / Wmm, 275 / Hmm);
+        const sSide = Math.min(245 / Dmm, 275 / Hmm);
+        const scRaw = Math.min(sPlan, sFront, sSide);
 
-        // True orthographic alignment: Plan centered above, Front & Side share the exact same ground line
-        const planCX = 425, planCY = 190;
-        const frontCX = 285, frontBaseY = 695;
-        const sideCX = 670, sideBaseY = 695;
+        // Snap to real ISO architectural drafting scale on A4 Landscape (297mm wide = 1200 SVG px => ~4.04 px/mm)
+        const PX_PER_MM = 1200 / 297;
+        const rawScaleN = PX_PER_MM / Math.max(0.01, scRaw);
+        const STD_SCALES = [1, 2, 2.5, 5, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50];
+        const scaleN = STD_SCALES.find(s => s >= rawScaleN * 0.96) || Math.ceil(rawScaleN / 5) * 5;
+        const sc = Math.min(scRaw, PX_PER_MM / scaleN);
+        const scaleLabel = `1:${scaleN % 1 === 0 ? scaleN : scaleN.toFixed(1)}`;
 
-        // Project helpers
-        const DIM_FONT_SIZE = 10;
+        // Grouped part index map for balloon item numbering (1, 2, 3...)
+        const schedGrouped = new Map();
+        parts.forEach((p) => {
+          const L = Math.round(p.cutL || p.L);
+          const W = Math.round(p.cutW || p.W);
+          const T = Math.round(p.cutT || p.T);
+          const k = `${p.name}|${L}|${W}|${T}`;
+          if (!schedGrouped.has(k)) {
+            schedGrouped.set(k, { idx: schedGrouped.size + 1, name: p.name, L, W, T, qty: 0, role: p.role || 'primary' });
+          }
+          schedGrouped.get(k).qty += 1;
+        });
+        const schedRows = Array.from(schedGrouped.values()).slice(0, 12);
+
+        // True orthographic alignment: Plan centered directly above Front Elevation
+        const frontCX = 285, frontBaseY = 672;
+        const planCX = frontCX, planCY = 198;
+        const sideCX = 668, sideBaseY = frontBaseY;
+
+        // Clean drafting helpers
+        const DIM_FONT = 9.5;
         const dimText = (x, y, label, vertical = false, anchor = 'middle') => {
           const txt = escXml(label);
-          const padX = 3.5;
-          const estW = Math.max(16, txt.length * 6.2 + padX * 2);
-          const estH = 13;
+          const estW = Math.max(18, txt.length * 5.9 + 7);
+          const estH = 12;
           const rx = anchor === 'start' ? x - 2 : (anchor === 'end' ? x - estW + 2 : x - estW / 2);
-          const ry = y - 10;
+          const ry = y - 9.2;
           const rot = vertical ? ` transform="rotate(-90 ${x} ${y})"` : '';
-          return `<g${rot}><rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${estW.toFixed(1)}" height="${estH.toFixed(1)}" fill="${bg}" /><text x="${x}" y="${y}" fill="${dimCol}" font-family="monospace" font-size="${DIM_FONT_SIZE}" font-weight="400" text-anchor="${anchor}">${txt}</text></g>`;
+          return `<g${rot}><rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${estW.toFixed(1)}" height="${estH.toFixed(1)}" fill="${bg}" /><text x="${x}" y="${y}" fill="${dimCol}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="${DIM_FONT}" font-weight="500" letter-spacing="0.2" text-anchor="${anchor}">${txt}</text></g>`;
         };
         const dimLine = (x1, y1, x2, y2, label, textOffsetX = 0, textOffsetY = -5, vertical = false) => {
           if (!showDims) return '';
           const mx = (x1 + x2) / 2 + textOffsetX;
           const my = (y1 + y2) / 2 + textOffsetY;
-          return `
-            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${dimCol}" stroke-width="0.85" marker-start="url(#tick)" marker-end="url(#tick)" />
-            ${dimText(mx, my, label, vertical)}
-          `;
+          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${dimCol}" stroke-width="0.65" marker-start="url(#archTick)" marker-end="url(#archTick)" />${dimText(mx, my, label, vertical)}`;
         };
+        const viewCallout = (x, y, num, title) => `
+          <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+            <circle cx="-68" cy="0" r="11" fill="${bg}" stroke="${ink}" stroke-width="1.2" />
+            <text x="-68" y="3.5" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" font-weight="700" text-anchor="middle">${num}</text>
+            <line x1="-57" y1="0" x2="72" y2="0" stroke="${ink}" stroke-width="1.0" />
+            <text x="-50" y="-4.5" fill="${ink}" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.2">${escXml(title)}</text>
+            <text x="-50" y="10.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8" letter-spacing="0.6">SCALE ${escXml(scaleLabel)}</text>
+          </g>`;
 
-        // 1. PLAN VIEW (Top-down: X left/right, Z front down)
-        // Standard woodworking drafting: parts underneath the top/seat slab render as dashed hidden lines;
-        // splayed legs project both top shoulder & outward bottom footprint accurately.
-        const topSlabs = parts.filter(p => p.name.includes('Top') || p.name.includes('Seat'));
+        // Subtle alignment projection rays between Plan and Front Elevation
+        const pLeft = planCX - (Wmm / 2) * sc, pRight = planCX + (Wmm / 2) * sc;
+        const pTop = planCY - (Dmm / 2) * sc, pBot = planCY + (Dmm / 2) * sc;
+        const fLeft = frontCX - (Wmm / 2) * sc, fRight = frontCX + (Wmm / 2) * sc;
+        const fTop = frontBaseY - Hmm * sc;
+        const sLeft = sideCX - (Dmm / 2) * sc, sRight = sideCX + (Dmm / 2) * sc;
+        const sTop = sideBaseY - Hmm * sc;
+
+        const projGuides = `
+          <line x1="${pLeft.toFixed(1)}" y1="${(pBot + 2).toFixed(1)}" x2="${fLeft.toFixed(1)}" y2="${(fTop - 4).toFixed(1)}" stroke="${gridCol}" stroke-width="0.45" stroke-dasharray="3 4" />
+          <line x1="${pRight.toFixed(1)}" y1="${(pBot + 2).toFixed(1)}" x2="${fRight.toFixed(1)}" y2="${(fTop - 4).toFixed(1)}" stroke="${gridCol}" stroke-width="0.45" stroke-dasharray="3 4" />
+          <line x1="${(fRight + 4).toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${(sLeft - 4).toFixed(1)}" y2="${sTop.toFixed(1)}" stroke="${gridCol}" stroke-width="0.45" stroke-dasharray="3 4" />
+          <line x1="${(fRight + 4).toFixed(1)}" y1="${frontBaseY.toFixed(1)}" x2="${(sLeft - 4).toFixed(1)}" y2="${sideBaseY.toFixed(1)}" stroke="${gridCol}" stroke-width="0.45" stroke-dasharray="3 4" />
+        `;
+
+        // Architectural dash-dot centerlines
+        const centerLines = `
+          <line x1="${planCX.toFixed(1)}" y1="${(pTop - 10).toFixed(1)}" x2="${planCX.toFixed(1)}" y2="${(pBot + 10).toFixed(1)}" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="10 3 2 3" opacity="0.65" />
+          <line x1="${(pLeft - 10).toFixed(1)}" y1="${planCY.toFixed(1)}" x2="${(pRight + 10).toFixed(1)}" y2="${planCY.toFixed(1)}" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="10 3 2 3" opacity="0.65" />
+          <line x1="${frontCX.toFixed(1)}" y1="${(fTop - 10).toFixed(1)}" x2="${frontCX.toFixed(1)}" y2="${(frontBaseY + 6).toFixed(1)}" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="10 3 2 3" opacity="0.65" />
+          <line x1="${sideCX.toFixed(1)}" y1="${(sTop - 10).toFixed(1)}" x2="${sideCX.toFixed(1)}" y2="${(sideBaseY + 6).toFixed(1)}" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="10 3 2 3" opacity="0.65" />
+        `;
+
+        // 1. PLAN VIEW (Top-down: X right, Z down)
+        const topSlabs = parts.filter(p => /top|seat/i.test(p.name || ''));
         const maxTopBotY = topSlabs.length ? Math.max(...topSlabs.map(p => p.cy - p.T / 2)) : Infinity;
         const planSorted = [...parts].sort((a, b) => (a.cy + a.T / 2) - (b.cy + b.T / 2));
         let planEls = '';
         planSorted.forEach((p) => {
-          const isTopVisible = p.name.includes('Top') || p.name.includes('Seat') || p.name.includes('Armrest') || p.name.includes('Crest Rail') || (p.cy + p.T / 2) >= maxTopBotY + 5;
-          const dashAttr = isTopVisible ? '' : ' stroke-dasharray="4 3" opacity="0.7"';
-          const sw = isTopVisible ? '1.15' : '0.8';
+          const isTopVisible = /top|seat|armrest|crest rail/i.test(p.name || '') || (p.cy + p.T / 2) >= maxTopBotY + 5;
+          const dashAttr = isTopVisible ? '' : ' stroke-dasharray="4 2.5" opacity="0.72"';
+          const sw = isTopVisible ? '1.35' : '0.7';
           const f = isTopVisible ? fillPri : 'none';
-          const hasTilt = p.name.includes('Leg') && (Math.abs(p.rx || 0) > 0.02 || Math.abs(p.rz || 0) > 0.02);
-          if (hasTilt) {
-            const dxHalf = (p.T / 2) * Math.sin(-(p.rz || 0));
-            const dzHalf = (p.T / 2) * Math.sin(p.rx || 0);
-            const xTop = planCX + (p.cx + dxHalf - cX - p.L / 2) * sc;
-            const yTop = planCY + (p.cz + dzHalf - cZ - p.W / 2) * sc;
-            const xBot = planCX + (p.cx - dxHalf - cX - p.L / 2) * sc;
-            const yBot = planCY + (p.cz - dzHalf - cZ - p.W / 2) * sc;
-            const w = Math.max(1.5, p.L * sc);
-            const h = Math.max(1.5, p.W * sc);
-            // Draw top shoulder, outward splayed bottom footprint, and connecting edge rays
-            planEls += `<rect x="${xTop.toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${inkMute}" stroke-width="0.7"${dashAttr} />`;
-            planEls += `<rect x="${xBot.toFixed(1)}" y="${yBot.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
-            [[0,0],[w,0],[w,h],[0,h]].forEach(([ox, oy]) => {
-              planEls += `<line x1="${(xTop+ox).toFixed(1)}" y1="${(yTop+oy).toFixed(1)}" x2="${(xBot+ox).toFixed(1)}" y2="${(yBot+oy).toFixed(1)}" stroke="${inkMute}" stroke-width="0.65"${dashAttr} />`;
-            });
+
+          if (p.pTop && p.pBot) {
+            const xT = planCX + (p.pTop[0] - cX) * sc;
+            const yT = planCY + (p.pTop[2] - cZ) * sc;
+            const xB = planCX + (p.pBot[0] - cX) * sc;
+            const yB = planCY + (p.pBot[2] - cZ) * sc;
+            const rT = Math.max(1.5, (p.rTopMm || 20) * sc);
+            const rB = Math.max(1.5, (p.rBotMm || 16) * sc);
+            // Dashed splayed shaft + bottom foot ellipse + solid through-tenon plug when present
+            const dx = xB - xT, dy = yB - yT, dl = Math.hypot(dx, dy) || 1;
+            const nx = -dy / dl, ny = dx / dl;
+            planEls += `<line x1="${(xT + nx * rT).toFixed(1)}" y1="${(yT + ny * rT).toFixed(1)}" x2="${(xB + nx * rB).toFixed(1)}" y2="${(yB + ny * rB).toFixed(1)}" stroke="${inkMute}" stroke-width="0.65" stroke-dasharray="3 2" />`;
+            planEls += `<line x1="${(xT - nx * rT).toFixed(1)}" y1="${(yT - ny * rT).toFixed(1)}" x2="${(xB - nx * rB).toFixed(1)}" y2="${(yB - ny * rB).toFixed(1)}" stroke="${inkMute}" stroke-width="0.65" stroke-dasharray="3 2" />`;
+            planEls += `<circle cx="${xB.toFixed(1)}" cy="${yB.toFixed(1)}" r="${rB.toFixed(1)}" fill="none" stroke="${inkMute}" stroke-width="0.7" stroke-dasharray="2.5 2" />`;
+            planEls += `<circle cx="${xT.toFixed(1)}" cy="${yT.toFixed(1)}" r="${rT.toFixed(1)}" fill="none" stroke="${inkMute}" stroke-width="0.55" stroke-dasharray="2 2" />`;
+            planEls += `<line x1="${xT.toFixed(1)}" y1="${yT.toFixed(1)}" x2="${xB.toFixed(1)}" y2="${yB.toFixed(1)}" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="6 2 1.5 2" />`;
+            if (p.thruTop) {
+              const rPlug = Math.max(1.4, (p.thruR || 15) * sc);
+              planEls += `<circle cx="${xT.toFixed(1)}" cy="${yT.toFixed(1)}" r="${rPlug.toFixed(1)}" fill="${fillAcc}" stroke="${ink}" stroke-width="0.95" />`;
+              planEls += `<line x1="${(xT - rPlug - 2).toFixed(1)}" y1="${yT.toFixed(1)}" x2="${(xT + rPlug + 2).toFixed(1)}" y2="${yT.toFixed(1)}" stroke="${inkMute}" stroke-width="0.35" />`;
+              planEls += `<line x1="${xT.toFixed(1)}" y1="${(yT - rPlug - 2).toFixed(1)}" x2="${xT.toFixed(1)}" y2="${(yT + rPlug + 2).toFixed(1)}" stroke="${inkMute}" stroke-width="0.35" />`;
+            }
           } else {
-            const cxP = planCX + (p.cx - cX) * sc;
-            const cyP = planCY + (p.cz - cZ) * sc;
-            const w = Math.max(1.5, p.L * sc);
-            const h = Math.max(1.5, p.W * sc);
-            const isRound = p.shape === 'circle' || /round|turned|cylinder|spindle|dowel/i.test(p.name || '');
-            const fillStyle = isTopVisible ? (p.name.includes('Top') || p.name.includes('Seat') ? 'none' : f) : 'none';
-            if (isRound) {
-              planEls += `<ellipse cx="${cxP.toFixed(1)}" cy="${cyP.toFixed(1)}" rx="${(w / 2).toFixed(1)}" ry="${(h / 2).toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+            const hasTilt = /leg/i.test(p.name || '') && (Math.abs(p.rx || 0) > 0.02 || Math.abs(p.rz || 0) > 0.02);
+            if (hasTilt) {
+              const dxHalf = (p.T / 2) * Math.sin(-(p.rz || 0));
+              const dzHalf = (p.T / 2) * Math.sin(-(p.rx || 0));
+              const isRoundTilt = p.shape === 'circle' || /round|turned|cylinder|spindle|dowel/i.test(p.name || '');
+              const w = Math.max(1.5, p.L * sc);
+              const h = Math.max(1.5, p.W * sc);
+              if (isRoundTilt) {
+                const cxTop = planCX + (p.cx + dxHalf - cX) * sc;
+                const cyTop = planCY + (p.cz + dzHalf - cZ) * sc;
+                const cxBot = planCX + (p.cx - dxHalf - cX) * sc;
+                const cyBot = planCY + (p.cz - dzHalf - cZ) * sc;
+                planEls += `<ellipse cx="${cxTop.toFixed(1)}" cy="${cyTop.toFixed(1)}" rx="${(w * 0.42).toFixed(1)}" ry="${(h * 0.42).toFixed(1)}" fill="none" stroke="${ink}" stroke-width="0.85" />`;
+                planEls += `<ellipse cx="${cxBot.toFixed(1)}" cy="${cyBot.toFixed(1)}" rx="${(w * 0.38).toFixed(1)}" ry="${(h * 0.38).toFixed(1)}" fill="none" stroke="${inkMute}" stroke-width="0.7" stroke-dasharray="3 2" />`;
+                planEls += `<line x1="${cxTop.toFixed(1)}" y1="${cyTop.toFixed(1)}" x2="${cxBot.toFixed(1)}" y2="${cyBot.toFixed(1)}" stroke="${inkMute}" stroke-width="0.5" stroke-dasharray="5 2 1.5 2" />`;
+              } else {
+                const xTop = planCX + (p.cx + dxHalf - cX - p.L / 2) * sc;
+                const yTop = planCY + (p.cz + dzHalf - cZ - p.W / 2) * sc;
+                const xBot = planCX + (p.cx - dxHalf - cX - p.L / 2) * sc;
+                const yBot = planCY + (p.cz - dzHalf - cZ - p.W / 2) * sc;
+                planEls += `<rect x="${xTop.toFixed(1)}" y="${yTop.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${inkMute}" stroke-width="0.65"${dashAttr} />`;
+                planEls += `<rect x="${xBot.toFixed(1)}" y="${yBot.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+                [[0,0],[w,0],[w,h],[0,h]].forEach(([ox, oy]) => {
+                  planEls += `<line x1="${(xTop+ox).toFixed(1)}" y1="${(yTop+oy).toFixed(1)}" x2="${(xBot+ox).toFixed(1)}" y2="${(yBot+oy).toFixed(1)}" stroke="${inkMute}" stroke-width="0.55"${dashAttr} />`;
+                });
+              }
             } else {
-              const x = cxP - w / 2;
-              const y = cyP - h / 2;
-              planEls += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+              const cxP = planCX + (p.cx - cX) * sc;
+              const cyP = planCY + (p.cz - cZ) * sc;
+              const w = Math.max(1.5, p.L * sc);
+              const h = Math.max(1.5, p.W * sc);
+              const isRound = p.shape === 'circle' || /round|turned|cylinder|spindle|dowel/i.test(p.name || '');
+              const fillStyle = isTopVisible ? (/top|seat/i.test(p.name || '') ? 'none' : f) : 'none';
+              if (isRound) {
+                planEls += `<ellipse cx="${cxP.toFixed(1)}" cy="${cyP.toFixed(1)}" rx="${(w / 2).toFixed(1)}" ry="${(h / 2).toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+              } else {
+                planEls += `<rect x="${(cxP - w / 2).toFixed(1)}" y="${(cyP - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+              }
             }
           }
         });
-        const pLeft = planCX - (Wmm / 2) * sc, pRight = planCX + (Wmm / 2) * sc;
-        const pTop = planCY - (Dmm / 2) * sc, pBot = planCY + (Dmm / 2) * sc;
-        const planDims = showDims ? `
-          <line x1="${pLeft}" y1="${pTop}" x2="${pLeft}" y2="${pTop - 32}" stroke="${dimCol}" stroke-width="0.6" />
-          <line x1="${pRight}" y1="${pTop}" x2="${pRight}" y2="${pTop - 32}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(pLeft, pTop - 22, pRight, pTop - 22, fmtLen(Wmm), 0, -6)}
-          <line x1="${pLeft}" y1="${pTop}" x2="${pLeft - 34}" y2="${pTop}" stroke="${dimCol}" stroke-width="0.6" />
-          <line x1="${pLeft}" y1="${pBot}" x2="${pLeft - 34}" y2="${pBot}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(pLeft - 24, pTop, pLeft - 24, pBot, fmtLen(Dmm), -6, 0, true)}
 
+        const planDims = showDims ? `
+          <line x1="${pLeft.toFixed(1)}" y1="${(pTop - 2).toFixed(1)}" x2="${pLeft.toFixed(1)}" y2="${(pTop - 32).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          <line x1="${pRight.toFixed(1)}" y1="${(pTop - 2).toFixed(1)}" x2="${pRight.toFixed(1)}" y2="${(pTop - 32).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          ${dimLine(pLeft, pTop - 24, pRight, pTop - 24, fmtLen(Wmm), 0, -6)}
+          <line x1="${(pLeft - 2).toFixed(1)}" y1="${pTop.toFixed(1)}" x2="${(pLeft - 36).toFixed(1)}" y2="${pTop.toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          <line x1="${(pLeft - 2).toFixed(1)}" y1="${pBot.toFixed(1)}" x2="${(pLeft - 36).toFixed(1)}" y2="${pBot.toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          ${dimLine(pLeft - 26, pTop, pLeft - 26, pBot, fmtLen(Dmm), -6, 0, true)}
         ` : '';
 
-        // 2. FRONT ELEVATION (X left/right, Y up) — draw Top/Seat slabs last so legs terminate cleanly underneath
+        // 2. FRONT ELEVATION (X right, Y up) — exact tapered polygons for splayed legs
         const elevSorted = [...parts].sort((a, b) => {
           const aTop = /top|seat/i.test(a.name || '') ? 1 : 0;
           const bTop = /top|seat/i.test(b.name || '') ? 1 : 0;
@@ -10801,21 +10907,32 @@ Rules:
         });
         let frontEls = '';
         elevSorted.forEach((p) => {
-          const cx = frontCX + (p.cx - cX) * sc;
-          const cy = frontBaseY - (p.cy - minY) * sc;
-          const w = Math.max(1.5, p.L * sc);
-          const h = Math.max(1.5, p.T * sc);
           const f = p.role === 'accent' ? fillAcc : fillPri;
-          const deg = ((p.rz || 0) * -180) / Math.PI;
-          const tr = Math.abs(deg) > 0.5 ? ` transform="rotate(${deg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : '';
-          frontEls += `<rect x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="1.05"${tr} />`;
+          if (p.pTop && p.pBot) {
+            const xT = frontCX + (p.pTop[0] - cX) * sc;
+            const yT = frontBaseY - (p.pTop[1] - minY) * sc;
+            const xB = frontCX + (p.pBot[0] - cX) * sc;
+            const yB = frontBaseY - (p.pBot[1] - minY) * sc;
+            const rT = Math.max(1.5, (p.rTopMm || 20) * sc);
+            const rB = Math.max(1.5, (p.rBotMm || 16) * sc);
+            frontEls += `<polygon points="${(xT - rT).toFixed(1)},${yT.toFixed(1)} ${(xT + rT).toFixed(1)},${yT.toFixed(1)} ${(xB + rB).toFixed(1)},${yB.toFixed(1)} ${(xB - rB).toFixed(1)},${yB.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="1.15" />`;
+            frontEls += `<line x1="${xT.toFixed(1)}" y1="${yT.toFixed(1)}" x2="${xB.toFixed(1)}" y2="${yB.toFixed(1)}" stroke="${inkMute}" stroke-width="0.4" stroke-dasharray="6 2.5 1.5 2.5" opacity="0.7" />`;
+          } else {
+            const cx = frontCX + (p.cx - cX) * sc;
+            const cy = frontBaseY - (p.cy - minY) * sc;
+            const w = Math.max(1.5, p.L * sc);
+            const h = Math.max(1.5, p.T * sc);
+            const deg = ((p.rz || 0) * -180) / Math.PI;
+            const tr = Math.abs(deg) > 0.5 ? ` transform="rotate(${deg.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : '';
+            const isPrimarySlab = /top|seat/i.test(p.name || '');
+            const sw = isPrimarySlab ? '1.45' : '0.95';
+            frontEls += `<rect x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="${sw}"${tr} />`;
+          }
         });
-        const fLeft = frontCX - (Wmm / 2) * sc, fRight = frontCX + (Wmm / 2) * sc;
-        const fTop = frontBaseY - Hmm * sc;
-        // Compute precise interior bay heights, foot/lip heights, overhangs & drawer dimensions
+
         let frontInnerDims = '';
         if (showDims) {
-          // A) Vertical shelf / clear-bay dimension chain on RIGHT side of Front Elevation
+          // Vertical clear bays on RIGHT of Front Elevation
           const horizBoards = parts
             .filter(p => /shelf|top|bottom|seat/i.test(p.name) && p.L > p.T * 2.5)
             .map(p => ({ bot: p.cy - p.T / 2, top: p.cy + p.T / 2, cy: p.cy }))
@@ -10827,89 +10944,34 @@ Rules:
           if (uniqH.length >= 2) {
             const dx = fRight + 22;
             const segs = [];
-            // Foot clearance below lowest shelf
             if (uniqH[0].bot - minY > 18) segs.push([minY, uniqH[0].bot]);
-            // Clear opening between consecutive shelves
             for (let i = 0; i < uniqH.length - 1; i++) {
               if (uniqH[i + 1].bot - uniqH[i].top > 18) segs.push([uniqH[i].top, uniqH[i + 1].bot]);
             }
-            // Top lip above top shelf
             if ((minY + Hmm) - uniqH[uniqH.length - 1].top > 18) segs.push([uniqH[uniqH.length - 1].top, minY + Hmm]);
             segs.forEach(([y0, y1]) => {
               const sy0 = frontBaseY - (y0 - minY) * sc;
               const sy1 = frontBaseY - (y1 - minY) * sc;
-              const spanMm = Math.round(y1 - y0);
-              frontInnerDims += `<line x1="${fRight}" y1="${sy0.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy0.toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-              frontInnerDims += `<line x1="${fRight}" y1="${sy1.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy1.toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-              frontInnerDims += dimLine(dx, sy1, dx, sy0, String(spanMm), 10, 0, true);
+              frontInnerDims += `<line x1="${fRight.toFixed(1)}" y1="${sy0.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy0.toFixed(1)}" stroke="${dimCol}" stroke-width="0.4" stroke-dasharray="2 2" />`;
+              frontInnerDims += `<line x1="${fRight.toFixed(1)}" y1="${sy1.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy1.toFixed(1)}" stroke="${dimCol}" stroke-width="0.4" stroke-dasharray="2 2" />`;
+              frontInnerDims += dimLine(dx, sy1, dx, sy0, String(Math.round(y1 - y0)), 10, 0, true);
             });
           }
-
-          // B) Horizontal upright / leg overhang & inner clear span above Front Elevation
-          const uprights = parts
-            .filter(p => /side panel|divider|leg/i.test(p.name) && p.T > p.L * 1.8)
-            .sort((a, b) => a.cx - b.cx);
-          if (uprights.length >= 2) {
-            const leftUp = uprights[0], rightUp = uprights[uprights.length - 1];
-            const innerL = leftUp.cx + leftUp.L / 2;
-            const innerR = rightUp.cx - rightUp.L / 2;
-            const outerL = cX - Wmm / 2, outerR = cX + Wmm / 2;
-            const ovL = Math.round(leftUp.cx - leftUp.L / 2 - outerL);
-            const ovR = Math.round(outerR - (rightUp.cx + rightUp.L / 2));
-            const clearW = Math.round(innerR - innerL);
-            const topDimY = fTop - 18;
-            if (clearW > 40) {
-              const xIL = frontCX + (innerL - cX) * sc;
-              const xIR = frontCX + (innerR - cX) * sc;
-              frontInnerDims += `<line x1="${xIL.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xIL.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-              frontInnerDims += `<line x1="${xIR.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xIR.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-              frontInnerDims += dimLine(xIL, topDimY, xIR, topDimY, String(clearW), 0, -5);
-              if (ovL > 15) {
-                const xOL = frontCX + (outerL - cX) * sc;
-                const xUL = frontCX + (leftUp.cx - leftUp.L / 2 - cX) * sc;
-                frontInnerDims += `<line x1="${xOL.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xOL.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-                frontInnerDims += dimLine(xOL, topDimY, xUL, topDimY, String(ovL), 0, -5);
-              }
-              if (ovR > 15) {
-                const xOR = frontCX + (outerR - cX) * sc;
-                const xUR = frontCX + (rightUp.cx + rightUp.L / 2 - cX) * sc;
-                frontInnerDims += `<line x1="${xOR.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${xOR.toFixed(1)}" y2="${(topDimY - 6).toFixed(1)}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-                frontInnerDims += dimLine(xUR, topDimY, xOR, topDimY, String(ovR), 0, -5);
-              }
-            }
-          }
-
-          // C) Drawer Front & Door Panel W × H callouts
+          // Drawer/Door W × H callouts
           parts.filter(p => /drawer front|door/i.test(p.name)).forEach(dr => {
             const dx = frontCX + (dr.cx - cX) * sc;
             const dy = frontBaseY - (dr.cy - minY) * sc;
             frontInnerDims += dimText(dx, dy + 3, `${Math.round(dr.L)}×${Math.round(dr.T)}`, false, 'middle');
           });
-
-          // D) Bay widths between vertical dividers/sides (bottom interior row)
-          const vBays = parts.filter(p => /side panel|divider/i.test(p.name) && p.T > p.L * 1.5).sort((a, b) => a.cx - b.cx);
-          const uniqV = [];
-          vBays.forEach(vb => {
-            if (!uniqV.length || Math.abs(vb.cx - uniqV[uniqV.length - 1].cx) > 25) uniqV.push(vb);
-          });
-          if (uniqV.length >= 2) {
-            for (let i = 0; i < uniqV.length - 1; i++) {
-              const bL = uniqV[i].cx + uniqV[i].L / 2;
-              const bR = uniqV[i + 1].cx - uniqV[i + 1].L / 2;
-              const bMm = Math.round(bR - bL);
-              const xL = frontCX + (bL - cX) * sc;
-              const xR = frontCX + (bR - cX) * sc;
-              if (bMm > 40 && Math.abs(xR - xL) > 28) {
-                frontInnerDims += dimLine(xL, fTop + 14, xR, fTop + 14, String(bMm), 0, -4);
-              }
-            }
-          }
-
-
         }
+
+        // Front splayed-leg footprint chain (uses exact bottom feet when available!)
         let frontLegChain = '';
         if (showDims) {
-          const fLegs = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cx - b.cx);
+          const fLegs = parts.filter(p => /leg/i.test(p.name)).map(lg => ({
+            cx: lg.pBot ? lg.pBot[0] : lg.cx,
+            hw: lg.pBot ? (lg.rBotMm || 16) : lg.L / 2,
+          })).sort((a, b) => a.cx - b.cx);
           const uniqLX = [];
           fLegs.forEach(lg => {
             if (!uniqLX.length || Math.abs(lg.cx - uniqLX[uniqLX.length - 1].cx) > 25) uniqLX.push(lg);
@@ -10917,66 +10979,76 @@ Rules:
           if (uniqLX.length >= 2) {
             const l1 = uniqLX[0], l2 = uniqLX[uniqLX.length - 1];
             const outerL = cX - Wmm / 2, outerR = cX + Wmm / 2;
-            const yLeg = frontBaseY + 16;
-            const segsX = [
-              [outerL, l1.cx - l1.L / 2],
-              [l1.cx + l1.L / 2, l2.cx - l2.L / 2],
-              [l2.cx + l2.L / 2, outerR],
-            ];
-            segsX.forEach(([x0, x1]) => {
+            const yLeg = frontBaseY + 18;
+            [[outerL, l1.cx - l1.hw], [l1.cx + l1.hw, l2.cx - l2.hw], [l2.cx + l2.hw, outerR]].forEach(([x0, x1]) => {
               const mmVal = Math.round(x1 - x0);
               if (mmVal > 8) {
                 const sx0 = frontCX + (x0 - cX) * sc;
                 const sx1 = frontCX + (x1 - cX) * sc;
-                frontLegChain += `<line x1="${sx0.toFixed(1)}" y1="${frontBaseY}" x2="${sx0.toFixed(1)}" y2="${yLeg + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-                frontLegChain += `<line x1="${sx1.toFixed(1)}" y1="${frontBaseY}" x2="${sx1.toFixed(1)}" y2="${yLeg + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                frontLegChain += `<line x1="${sx0.toFixed(1)}" y1="${frontBaseY}" x2="${sx0.toFixed(1)}" y2="${(yLeg + 4).toFixed(1)}" stroke="${dimCol}" stroke-width="0.4" stroke-dasharray="2 2" />`;
+                frontLegChain += `<line x1="${sx1.toFixed(1)}" y1="${frontBaseY}" x2="${sx1.toFixed(1)}" y2="${(yLeg + 4).toFixed(1)}" stroke="${dimCol}" stroke-width="0.4" stroke-dasharray="2 2" />`;
                 frontLegChain += dimLine(sx0, yLeg, sx1, yLeg, String(mmVal), 0, -4);
               }
             });
           }
         }
-        const fWLineY = frontLegChain ? frontBaseY + 34 : frontBaseY + 18;
+        const fWLineY = frontLegChain ? frontBaseY + 38 : frontBaseY + 22;
         const frontDims = showDims ? `
-          <line x1="${fLeft - 36}" y1="${frontBaseY}" x2="${fRight + 36}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.2" />
-          <line x1="${fLeft}" y1="${fTop}" x2="${fLeft - 36}" y2="${fTop}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(fLeft - 24, fTop, fLeft - 24, frontBaseY, fmtLen(Hmm), -6, 0, true)}
+          <line x1="${(fLeft - 38).toFixed(1)}" y1="${frontBaseY}" x2="${(fRight + 38).toFixed(1)}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.6" />
+          <line x1="${fLeft.toFixed(1)}" y1="${fTop.toFixed(1)}" x2="${(fLeft - 38).toFixed(1)}" y2="${fTop.toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          ${dimLine(fLeft - 26, fTop, fLeft - 26, frontBaseY, fmtLen(Hmm), -6, 0, true)}
           ${frontLegChain}
-          <line x1="${fLeft}" y1="${frontBaseY}" x2="${fLeft}" y2="${fWLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
-          <line x1="${fRight}" y1="${frontBaseY}" x2="${fRight}" y2="${fWLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(fLeft, fWLineY, fRight, fWLineY, fmtLen(Wmm), 0, 14)}
+          <line x1="${fLeft.toFixed(1)}" y1="${frontBaseY}" x2="${fLeft.toFixed(1)}" y2="${(fWLineY + 10).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          <line x1="${fRight.toFixed(1)}" y1="${frontBaseY}" x2="${fRight.toFixed(1)}" y2="${(fWLineY + 10).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          ${dimLine(fLeft, fWLineY, fRight, fWLineY, fmtLen(Wmm), 0, 13)}
           ${frontInnerDims}
-        ` : '';
+        ` : `<line x1="${(fLeft - 32).toFixed(1)}" y1="${frontBaseY}" x2="${(fRight + 32).toFixed(1)}" y2="${frontBaseY}" stroke="${ink}" stroke-width="1.6" />`;
 
-        // 3. SIDE / END VIEW (Z right=+front, Y up) with tilted backrest & curved rocking runners!
+        // 3. SIDE / END ELEVATION (Z right, Y up) — fixed rx sign + exact tapered polygons
         let sideEls = '';
         let maxTiltDeg = 0;
         let tiltRef = null;
         elevSorted.forEach((p) => {
-          const cz = sideCX + (p.cz - cZ) * sc;
-          const cy = sideBaseY - (p.cy - minY) * sc;
-          const w = Math.max(1.5, p.W * sc);
-          const h = Math.max(1.5, p.T * sc);
           const f = p.role === 'accent' ? fillAcc : fillPri;
-          if (p.name === 'Rocking Runner') {
-            const xL = cz - w / 2, xR = cz + w / 2;
-            const yTopEnd = cy - h * 0.45, yBotMid = sideBaseY;
-            sideEls += `<path d="M ${xL.toFixed(1)} ${yTopEnd.toFixed(1)} Q ${cz.toFixed(1)} ${(yBotMid + h * 0.25).toFixed(1)} ${xR.toFixed(1)} ${yTopEnd.toFixed(1)} L ${xR.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Q ${cz.toFixed(1)} ${(yBotMid - h * 0.55).toFixed(1)} ${xL.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Z" fill="${f}" stroke="${ink}" stroke-width="1.15" />`;
+          if (p.pTop && p.pBot) {
+            const zT = sideCX + (p.pTop[2] - cZ) * sc;
+            const yT = sideBaseY - (p.pTop[1] - minY) * sc;
+            const zB = sideCX + (p.pBot[2] - cZ) * sc;
+            const yB = sideBaseY - (p.pBot[1] - minY) * sc;
+            const rT = Math.max(1.5, (p.rTopMm || 20) * sc);
+            const rB = Math.max(1.5, (p.rBotMm || 16) * sc);
+            sideEls += `<polygon points="${(zT - rT).toFixed(1)},${yT.toFixed(1)} ${(zT + rT).toFixed(1)},${yT.toFixed(1)} ${(zB + rB).toFixed(1)},${yB.toFixed(1)} ${(zB - rB).toFixed(1)},${yB.toFixed(1)}" fill="${f}" stroke="${ink}" stroke-width="1.15" />`;
+            sideEls += `<line x1="${zT.toFixed(1)}" y1="${yT.toFixed(1)}" x2="${zB.toFixed(1)}" y2="${yB.toFixed(1)}" stroke="${inkMute}" stroke-width="0.4" stroke-dasharray="6 2.5 1.5 2.5" opacity="0.7" />`;
+          } else if (p.name === 'Rocking Runner') {
+            const cz = sideCX + (p.cz - cZ) * sc, cy = sideBaseY - (p.cy - minY) * sc;
+            const w = Math.max(1.5, p.W * sc), h = Math.max(1.5, p.T * sc);
+            const xL = cz - w / 2, xR = cz + w / 2, yTopEnd = cy - h * 0.45;
+            sideEls += `<path d="M ${xL.toFixed(1)} ${yTopEnd.toFixed(1)} Q ${cz.toFixed(1)} ${(sideBaseY + h * 0.25).toFixed(1)} ${xR.toFixed(1)} ${yTopEnd.toFixed(1)} L ${xR.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Q ${cz.toFixed(1)} ${(sideBaseY - h * 0.55).toFixed(1)} ${xL.toFixed(1)} ${(yTopEnd - h * 0.65).toFixed(1)} Z" fill="${f}" stroke="${ink}" stroke-width="1.25" />`;
           } else {
-            const deg = ((p.rx || 0) * 180) / Math.PI;
-            if (Math.abs(deg) > Math.abs(maxTiltDeg) && p.name.includes('Backrest')) {
+            const cz = sideCX + (p.cz - cZ) * sc;
+            const cy = sideBaseY - (p.cy - minY) * sc;
+            const w = Math.max(1.5, p.W * sc);
+            const h = Math.max(1.5, p.T * sc);
+            // Fixed sign: positive rx tilts +Z foot outward (counter-clockwise in SVG y-down)
+            const deg = ((p.rx || 0) * -180) / Math.PI;
+            if (Math.abs(deg) > Math.abs(maxTiltDeg) && /backrest/i.test(p.name || '')) {
               maxTiltDeg = Math.abs(deg);
               tiltRef = { x: cz, y: cy, deg };
             }
             const tr = Math.abs(deg) > 0.5 ? ` transform="rotate(${deg.toFixed(1)} ${cz.toFixed(1)} ${cy.toFixed(1)})"` : '';
-            const hatch = (p.name.includes('Seat') || p.name.includes('Top')) ? ' fill="url(#woodHatch)"' : ` fill="${f}"`;
-            sideEls += `<rect x="${(cz - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${hatch} stroke="${ink}" stroke-width="1.05"${tr} />`;
+            const isPrimarySlab = /top|seat/i.test(p.name || '');
+            const hatch = isPrimarySlab ? ' fill="url(#woodHatch)"' : ` fill="${f}"`;
+            const sw = isPrimarySlab ? '1.45' : '0.95';
+            sideEls += `<rect x="${(cz - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"${hatch} stroke="${ink}" stroke-width="${sw}"${tr} />`;
           }
         });
-        const sLeft = sideCX - (Dmm / 2) * sc, sRight = sideCX + (Dmm / 2) * sc;
-        const sTop = sideBaseY - Hmm * sc;
+
         let sideLegChain = '';
         if (showDims) {
-          const sLegs = parts.filter(p => /leg/i.test(p.name)).sort((a, b) => a.cz - b.cz);
+          const sLegs = parts.filter(p => /leg/i.test(p.name)).map(lg => ({
+            cz: lg.pBot ? lg.pBot[2] : lg.cz,
+            hw: lg.pBot ? (lg.rBotMm || 16) : lg.W / 2,
+          })).sort((a, b) => a.cz - b.cz);
           const uniqLZ = [];
           sLegs.forEach(lg => {
             if (!uniqLZ.length || Math.abs(lg.cz - uniqLZ[uniqLZ.length - 1].cz) > 25) uniqLZ.push(lg);
@@ -10984,37 +11056,84 @@ Rules:
           if (uniqLZ.length >= 2) {
             const l1 = uniqLZ[0], l2 = uniqLZ[uniqLZ.length - 1];
             const outerB = cZ - Dmm / 2, outerF = cZ + Dmm / 2;
-            const yLegS = sideBaseY + 16;
-            const segsZ = [
-              [outerB, l1.cz - l1.W / 2],
-              [l1.cz + l1.W / 2, l2.cz - l2.W / 2],
-              [l2.cz + l2.W / 2, outerF],
-            ];
-            segsZ.forEach(([z0, z1]) => {
+            const yLegS = sideBaseY + 18;
+            [[outerB, l1.cz - l1.hw], [l1.cz + l1.hw, l2.cz - l2.hw], [l2.cz + l2.hw, outerF]].forEach(([z0, z1]) => {
               const mmVal = Math.round(z1 - z0);
               if (mmVal > 8) {
                 const sz0 = sideCX + (z0 - cZ) * sc;
                 const sz1 = sideCX + (z1 - cZ) * sc;
-                sideLegChain += `<line x1="${sz0.toFixed(1)}" y1="${sideBaseY}" x2="${sz0.toFixed(1)}" y2="${yLegS + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
-                sideLegChain += `<line x1="${sz1.toFixed(1)}" y1="${sideBaseY}" x2="${sz1.toFixed(1)}" y2="${yLegS + 4}" stroke="${dimCol}" stroke-width="0.5" stroke-dasharray="2 2" />`;
+                sideLegChain += `<line x1="${sz0.toFixed(1)}" y1="${sideBaseY}" x2="${sz0.toFixed(1)}" y2="${(yLegS + 4).toFixed(1)}" stroke="${dimCol}" stroke-width="0.4" stroke-dasharray="2 2" />`;
+                sideLegChain += `<line x1="${sz1.toFixed(1)}" y1="${sideBaseY}" x2="${sz1.toFixed(1)}" y2="${(yLegS + 4).toFixed(1)}" stroke="${dimCol}" stroke-width="0.4" stroke-dasharray="2 2" />`;
                 sideLegChain += dimLine(sz0, yLegS, sz1, yLegS, String(mmVal), 0, -4);
               }
             });
           }
         }
-        const sDLineY = sideLegChain ? sideBaseY + 34 : sideBaseY + 18;
+        const sDLineY = sideLegChain ? sideBaseY + 38 : sideBaseY + 22;
         const sideDims = showDims ? `
-          <line x1="${sLeft - 24}" y1="${sideBaseY}" x2="${sRight + 32}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.2" />
-          <line x1="${sRight}" y1="${sTop}" x2="${sRight + 32}" y2="${sTop}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(sRight + 22, sTop, sRight + 22, sideBaseY, fmtLen(Hmm), 10, 0, true)}
+          <line x1="${(sLeft - 24).toFixed(1)}" y1="${sideBaseY}" x2="${(sRight + 36).toFixed(1)}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.6" />
+          <line x1="${sRight.toFixed(1)}" y1="${sTop.toFixed(1)}" x2="${(sRight + 36).toFixed(1)}" y2="${sTop.toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          ${dimLine(sRight + 24, sTop, sRight + 24, sideBaseY, fmtLen(Hmm), 10, 0, true)}
           ${sideLegChain}
-          <line x1="${sLeft}" y1="${sideBaseY}" x2="${sLeft}" y2="${sDLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
-          <line x1="${sRight}" y1="${sideBaseY}" x2="${sRight}" y2="${sDLineY + 10}" stroke="${dimCol}" stroke-width="0.6" />
-          ${dimLine(sLeft, sDLineY, sRight, sDLineY, fmtLen(Dmm), 0, 14)}
+          <line x1="${sLeft.toFixed(1)}" y1="${sideBaseY}" x2="${sLeft.toFixed(1)}" y2="${(sDLineY + 10).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          <line x1="${sRight.toFixed(1)}" y1="${sideBaseY}" x2="${sRight.toFixed(1)}" y2="${(sDLineY + 10).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" />
+          ${dimLine(sLeft, sDLineY, sRight, sDLineY, fmtLen(Dmm), 0, 13)}
           ${tiltRef ? dimText(tiltRef.x - 42, tiltRef.y - 12, `${(90 + maxTiltDeg).toFixed(1)}°`, false, 'end') : ''}
-        ` : '';
+        ` : `<line x1="${(sLeft - 24).toFixed(1)}" y1="${sideBaseY}" x2="${(sRight + 24).toFixed(1)}" y2="${sideBaseY}" stroke="${ink}" stroke-width="1.6" />`;
 
-        // Project metadata
+        // Splayed leg angle annotation on Front Elevation when tapered legs exist
+        let splayNote = '';
+        const splayedLeg = parts.find(p => p.pTop && p.pBot);
+        if (showDims && splayedLeg) {
+          const dX = Math.abs(splayedLeg.pBot[0] - splayedLeg.pTop[0]);
+          const dZ = Math.abs(splayedLeg.pBot[2] - splayedLeg.pTop[2]);
+          const dY = Math.abs(splayedLeg.pTop[1] - splayedLeg.pBot[1]) || 1;
+          const splayDeg = (Math.atan2(Math.hypot(dX, dZ), dY) * 180) / Math.PI;
+          splayNote = `<g transform="translate(${(frontCX).toFixed(1)}, ${(fTop - 16).toFixed(1)})"><text x="0" y="0" fill="${accent}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.5" font-weight="600" letter-spacing="0.4" text-anchor="middle">SPLAY ${splayDeg.toFixed(1)}° · Ø${Math.round((splayedLeg.rTopMm||23)*2)}→Ø${Math.round((splayedLeg.rBotMm||17)*2)} MM</text></g>`;
+        }
+
+        // Graphic scale bar (e.g. 0 - 100 - 200 mm or 0 - 250 - 500 mm)
+        const barStepMm = Wmm > 1200 ? 250 : Wmm > 600 ? 100 : 50;
+        const barPx = barStepMm * sc;
+        const barX = 48, barY = 780;
+        const scaleBarSvg = `
+          <g transform="translate(${barX}, ${barY})">
+            <text x="0" y="-6" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7" letter-spacing="0.8">GRAPHIC SCALE · ${escXml(scaleLabel)} (ISO METRIC)</text>
+            <rect x="0" y="0" width="${(barPx * 3).toFixed(1)}" height="5.5" fill="${bg}" stroke="${ink}" stroke-width="0.7" />
+            <rect x="0" y="0" width="${barPx.toFixed(1)}" height="5.5" fill="${ink}" />
+            <rect x="${(barPx * 2).toFixed(1)}" y="0" width="${barPx.toFixed(1)}" height="5.5" fill="${ink}" />
+            <text x="0" y="14" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7" text-anchor="middle">0</text>
+            <text x="${barPx.toFixed(1)}" y="14" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7" text-anchor="middle">${barStepMm}</text>
+            <text x="${(barPx * 2).toFixed(1)}" y="14" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7" text-anchor="middle">${barStepMm * 2}</text>
+            <text x="${(barPx * 3).toFixed(1)}" y="14" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7" text-anchor="middle">${barStepMm * 3} mm</text>
+          </g>`;
+
+        // Architectural perimeter zone grid (1–6 horizontal, A–D vertical)
+        let sheetGrid = '';
+        const colLabels = ['1', '2', '3', '4', '5', '6'];
+        const rowLabels = ['A', 'B', 'C', 'D'];
+        colLabels.forEach((lbl, i) => {
+          const x0 = 30 + (i * 1140) / 6;
+          const xm = x0 + 1140 / 12;
+          sheetGrid += `<text x="${xm.toFixed(1)}" y="24.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="middle">${lbl}</text>`;
+          sheetGrid += `<text x="${xm.toFixed(1)}" y="821.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="middle">${lbl}</text>`;
+          if (i > 0) {
+            sheetGrid += `<line x1="${x0.toFixed(1)}" y1="14" x2="${x0.toFixed(1)}" y2="30" stroke="${borderCol}" stroke-width="0.6" />`;
+            sheetGrid += `<line x1="${x0.toFixed(1)}" y1="810" x2="${x0.toFixed(1)}" y2="826" stroke="${borderCol}" stroke-width="0.6" />`;
+          }
+        });
+        rowLabels.forEach((lbl, i) => {
+          const y0 = 30 + (i * 780) / 4;
+          const ym = y0 + 780 / 8 + 2.5;
+          sheetGrid += `<text x="22" y="${ym.toFixed(1)}" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="middle">${lbl}</text>`;
+          sheetGrid += `<text x="1178" y="${ym.toFixed(1)}" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="middle">${lbl}</text>`;
+          if (i > 0) {
+            sheetGrid += `<line x1="14" y1="${y0.toFixed(1)}" x2="30" y2="${y0.toFixed(1)}" stroke="${borderCol}" stroke-width="0.6" />`;
+            sheetGrid += `<line x1="1170" y1="${y0.toFixed(1)}" x2="1186" y2="${y0.toFixed(1)}" stroke="${borderCol}" stroke-width="0.6" />`;
+          }
+        });
+
+        // Metadata
         const rawWoodKey = state.primaryWood || 'Solid Wood';
         const prettyWood = String(rawWoodKey).replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()).trim();
         const woodObj = (typeof WOOD_DB !== 'undefined' && WOOD_DB[rawWoodKey]) || (typeof SPECIES !== 'undefined' && SPECIES[rawWoodKey]) || { name: prettyWood };
@@ -11033,98 +11152,152 @@ Rules:
           return 'Mortise & Tenon / Dowels';
         })();
 
+        // Right column: Part Dimensions Schedule (x=850..1170, w=320) stacked cleanly above Title Block
+        const rowH = 17.5;
+        const schedBoxH = 38 + schedRows.length * rowH;
+        const schedY = Math.max(40, 494 - schedBoxH);
+        let schedSvg = `<g transform="translate(850, ${schedY})">`;
+        schedSvg += `<rect x="0" y="0" width="320" height="${schedBoxH}" fill="${bg}" stroke="${borderCol}" stroke-width="1.1" />`;
+        schedSvg += `<rect x="0" y="0" width="320" height="20" fill="${ink}" />`;
+        schedSvg += `<text x="10" y="13.5" fill="${bg}" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="8.5" font-weight="700" letter-spacing="1.2">PART SCHEDULE</text>`;
+        schedSvg += `<text x="310" y="13.5" fill="${bg}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8" text-anchor="end">${parts.length} PCS</text>`;
+        schedSvg += `<text x="14" y="31" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="middle">#</text>`;
+        schedSvg += `<text x="28" y="31" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5">COMPONENT</text>`;
+        schedSvg += `<text x="218" y="31" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="middle">QTY</text>`;
+        schedSvg += `<text x="310" y="31" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" text-anchor="end">L × W × T (MM)</text>`;
+        schedSvg += `<line x1="0" y1="35" x2="320" y2="35" stroke="${borderCol}" stroke-width="0.7" />`;
+        schedRows.forEach((r, idx) => {
+          const ry = 35 + idx * rowH;
+          if (idx % 2 === 1) schedSvg += `<rect x="0.6" y="${ry}" width="318.8" height="${rowH}" fill="${zebraBg}" />`;
+          const nm = r.name.length > 21 ? r.name.slice(0, 20) + '…' : r.name;
+          schedSvg += `<circle cx="14" cy="${(ry + rowH / 2).toFixed(1)}" r="5.5" fill="none" stroke="${inkMid}" stroke-width="0.65" />`;
+          schedSvg += `<text x="14" y="${(ry + rowH / 2 + 2.6).toFixed(1)}" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" font-weight="600" text-anchor="middle">${r.idx}</text>`;
+          schedSvg += `<text x="28" y="${(ry + rowH / 2 + 3).toFixed(1)}" fill="${ink}" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="9" font-weight="500">${escXml(nm)}</text>`;
+          schedSvg += `<text x="218" y="${(ry + rowH / 2 + 3).toFixed(1)}" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.5" text-anchor="middle">${r.qty}</text>`;
+          schedSvg += `<text x="310" y="${(ry + rowH / 2 + 3).toFixed(1)}" fill="${dimCol}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.5" text-anchor="end">${r.L}×${r.W}×${r.T}</text>`;
+        });
+        schedSvg += `</g>`;
+
         return `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="100%" style="display:block;background:${bg};">
           <defs>
-            <marker id="tick" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-              <line x1="1" y1="7" x2="7" y2="1" stroke="${dimCol}" stroke-width="1.4" />
+            <marker id="archTick" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <line x1="1" y1="7" x2="7" y2="1" stroke="${dimCol}" stroke-width="1.35" />
             </marker>
             <pattern id="woodHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-              <line x1="0" y1="0" x2="0" y2="6" stroke="${inkMute}" stroke-width="0.6" />
+              <line x1="0" y1="0" x2="0" y2="6" stroke="${inkMute}" stroke-width="0.55" />
             </pattern>
           </defs>
 
-          <!-- Outer Double Drafting Border -->
-          <rect x="14" y="14" width="1172" height="812" fill="none" stroke="${borderCol}" stroke-width="2" />
-          <rect x="20" y="20" width="1160" height="800" fill="none" stroke="${borderCol}" stroke-width="0.7" />
+          <!-- Outer & Inner Architectural Sheet Frame with Zone Grid -->
+          <rect x="14" y="14" width="1172" height="812" fill="none" stroke="${borderCol}" stroke-width="1.8" />
+          <rect x="30" y="30" width="1140" height="780" fill="none" stroke="${borderCol}" stroke-width="0.9" />
+          ${sheetGrid}
+          <!-- Center Fold Ticks -->
+          <line x1="600" y1="14" x2="600" y2="24" stroke="${accent}" stroke-width="1.2" />
+          <line x1="600" y1="816" x2="600" y2="826" stroke="${accent}" stroke-width="1.2" />
 
-          <!-- PLAN VIEW -->
+          <!-- Subtle Sheet Column Divider separating Drawing Field from Title Block -->
+          <line x1="840" y1="30" x2="840" y2="810" stroke="${gridCol}" stroke-width="0.6" />
+
+          <!-- Orthographic Alignment Guides & Centerlines -->
+          ${projGuides}
+          ${centerLines}
+
+          <!-- 1. PLAN VIEW -->
           ${planEls}
           ${planDims}
-          <text x="${planCX}" y="${pBot + 28}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">PLAN VIEW</text>
+          ${viewCallout(planCX, pBot + 32, '1', 'PLAN VIEW')}
 
-          <!-- FRONT ELEVATION -->
+          <!-- 2. FRONT ELEVATION -->
           ${frontEls}
           ${frontDims}
-          <text x="${frontCX}" y="${frontBaseY + 64}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">FRONT ELEVATION</text>
+          ${splayNote}
+          ${viewCallout(frontCX, frontBaseY + 78, '2', 'FRONT ELEVATION')}
 
-          <!-- SIDE / END VIEW -->
+          <!-- 3. SIDE / END ELEVATION -->
           ${sideEls}
           ${sideDims}
-          <text x="${sideCX}" y="${sideBaseY + 64}" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
+          ${viewCallout(sideCX, sideBaseY + 78, '3', 'SIDE ELEVATION')}
 
-          <!-- ALL-PARTS DIMENSION SCHEDULE (unified clean monospace, zero overlaps) -->
-          ${(() => {
-            const grouped = new Map();
-            parts.forEach(p => {
-              const k = `${p.name}|${Math.round(p.cutL || p.L)}|${Math.round(p.cutW || p.W)}|${Math.round(p.cutT || p.T)}`;
-              if (!grouped.has(k)) grouped.set(k, { name: p.name, L: Math.round(p.cutL || p.L), W: Math.round(p.cutW || p.W), T: Math.round(p.cutT || p.T), qty: 0 });
-              grouped.get(k).qty += 1;
-            });
-            const rows = Array.from(grouped.values()).slice(0, 12);
-            const rowH = 16;
-            const boxH = 28 + rows.length * rowH;
-            const boxX = 860;
-            const boxW = 320;
-            const boxY = Math.max(26, 540 - boxH);
-            let body = `<g transform="translate(${boxX}, ${boxY})">`;
-            body += `<rect x="0" y="0" width="${boxW}" height="${boxH}" fill="${bg}" stroke="${borderCol}" stroke-width="1" />`;
-            body += `<text x="8" y="15" fill="${ink}" font-family="monospace" font-size="9.5" font-weight="600">PART DIMENSIONS (MM)</text>`;
-            body += `<line x1="0" y1="22" x2="${boxW}" y2="22" stroke="${borderCol}" stroke-width="0.7" />`;
-            rows.forEach((r, idx) => {
-              const ry = 35 + idx * rowH;
-              const nm = r.name.length > 20 ? r.name.slice(0, 19) + '…' : r.name;
-              body += `<text x="8" y="${ry}" fill="${dimCol}" font-family="monospace" font-size="9.5" font-weight="400">${r.qty}× ${escXml(nm)}</text>`;
-              body += `<text x="${boxW - 8}" y="${ry}" fill="${dimCol}" font-family="monospace" font-size="9.5" font-weight="400" text-anchor="end">${r.L}×${r.W}×${r.T}</text>`;
-            });
-            body += `</g>`;
-            return body;
-          })()}
+          <!-- Graphic Scale Bar -->
+          ${scaleBarSvg}
 
-          <!-- ARCHITECTURAL TITLE BLOCK (bottom right) -->
-          <g transform="translate(860, 550)">
-            <rect x="0" y="0" width="320" height="270" fill="${bg}" stroke="${borderCol}" stroke-width="1.2" />
-            <line x1="0" y1="115" x2="320" y2="115" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="0" y1="158" x2="320" y2="158" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="0" y1="194" x2="320" y2="194" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="0" y1="228" x2="320" y2="228" stroke="${borderCol}" stroke-width="0.8" />
-            <line x1="220" y1="194" x2="220" y2="270" stroke="${borderCol}" stroke-width="0.8" />
+          <!-- Right Column: Part Dimensions Schedule -->
+          ${schedSvg}
 
-            <text x="10" y="18" fill="${inkMute}" font-family="monospace" font-size="9">NOTES:</text>
-            <text x="12" y="36" fill="${ink}" font-family="monospace" font-size="10">• Wood: ${escXml(woodObj.name)}</text>
-            <text x="12" y="53" fill="${ink}" font-family="monospace" font-size="10">• Parts: ${parts.length} components</text>
-            <text x="12" y="70" fill="${ink}" font-family="monospace" font-size="10">• Joinery: ${escXml(jointText)}</text>
-            <text x="12" y="87" fill="${ink}" font-family="monospace" font-size="10">• Overall: ${fmtLen(Wmm)} × ${fmtLen(Dmm)} × ${fmtLen(Hmm)}</text>
-            <text x="12" y="104" fill="${inkMute}" font-family="monospace" font-size="9">Check dry-fit before glue-up.</text>
+          <!-- Right Column: ISO Architectural Title Block -->
+          <g transform="translate(850, 504)">
+            <rect x="0" y="0" width="320" height="306" fill="${bg}" stroke="${borderCol}" stroke-width="1.35" />
 
-            <text x="10" y="130" fill="${inkMute}" font-family="monospace" font-size="8">PROJECT:</text>
-            <text x="12" y="149" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="700">${escXml(projName.slice(0, 30).toUpperCase())}</text>
+            <!-- Wordmark Header -->
+            <rect x="0" y="0" width="320" height="34" fill="${ink}" />
+            <rect x="0" y="31" width="320" height="3" fill="${accent}" />
+            <text x="12" y="21" fill="${bg}" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="13" font-weight="800" letter-spacing="2">WOODFLOW</text>
+            <text x="308" y="20" fill="${bg}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5" letter-spacing="0.9" text-anchor="end" opacity="0.82">SHOP DRAWING · A4-L</text>
 
-            <text x="10" y="172" fill="${inkMute}" font-family="monospace" font-size="8">DRAWN BY:</text>
-            <text x="12" y="187" fill="${ink}" font-family="monospace" font-size="11">LUCA CARBONE</text>
+            <!-- Horizontal Grid Dividers -->
+            <line x1="0" y1="118" x2="320" y2="118" stroke="${borderCol}" stroke-width="0.75" />
+            <line x1="0" y1="146" x2="320" y2="146" stroke="${borderCol}" stroke-width="0.75" />
+            <line x1="0" y1="190" x2="320" y2="190" stroke="${borderCol}" stroke-width="0.75" />
+            <line x1="0" y1="226" x2="320" y2="226" stroke="${borderCol}" stroke-width="0.75" />
+            <line x1="0" y1="264" x2="320" y2="264" stroke="${borderCol}" stroke-width="0.75" />
+            <!-- Vertical Divider strictly at x=220 -->
+            <line x1="220" y1="226" x2="220" y2="306" stroke="${borderCol}" stroke-width="0.75" />
+            <line x1="168" y1="190" x2="168" y2="226" stroke="${borderCol}" stroke-width="0.75" />
 
-            <text x="10" y="208" fill="${inkMute}" font-family="monospace" font-size="8">DATE ISSUED:</text>
-            <text x="12" y="222" fill="${ink}" font-family="monospace" font-size="11">${escXml(todayStr)}</text>
-            <text x="230" y="208" fill="${inkMute}" font-family="monospace" font-size="8">SHEET NO.</text>
-            <text x="270" y="223" fill="${ink}" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">001</text>
+            <!-- General Notes & Specifications -->
+            <text x="10" y="49" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">SPECIFICATIONS &amp; GENERAL NOTES:</text>
+            <text x="12" y="64" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.6">• Material: ${escXml(woodObj.name)}</text>
+            <text x="12" y="78" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.6">• Joinery: ${escXml(jointText)}</text>
+            <text x="12" y="92" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="8.6">• Overall: ${fmtLen(Wmm)} × ${fmtLen(Dmm)} × ${fmtLen(Hmm)}</text>
+            <text x="12" y="106" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.5">Tol. ±0.5 mm · Dry-fit before glue-up.</text>
 
-            <text x="10" y="244" fill="${inkMute}" font-family="monospace" font-size="8">UNITS / SCALE:</text>
-            <text x="12" y="256" fill="${ink}" font-family="monospace" font-size="10">${state.unit === 'imperial' ? 'INCHES' : 'MILLIMETERS'} · AUTO</text>
-            <text x="230" y="252" fill="${inkMute}" font-family="monospace" font-size="9">REV. A</text>
+            <!-- Revision Log Strip -->
+            <rect x="0" y="118" width="320" height="12" fill="${zebraBg}" />
+            <text x="10" y="126.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="6.8">REV</text>
+            <text x="42" y="126.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="6.8">DATE</text>
+            <text x="112" y="126.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="6.8">DESCRIPTION</text>
+            <text x="308" y="126.5" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="6.8" text-anchor="end">BY</text>
+            <text x="10" y="139.5" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.6" font-weight="600">A</text>
+            <text x="42" y="139.5" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.6">${escXml(todayStr)}</text>
+            <text x="112" y="139.5" fill="${inkMid}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.6">Issued for Fabrication</text>
+            <text x="308" y="139.5" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.6" font-weight="600" text-anchor="end">LC</text>
+
+            <!-- Project Title -->
+            <text x="10" y="159" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">PROJECT:</text>
+            <text x="12" y="179" fill="${ink}" font-family="ui-sans-serif,system-ui,-apple-system,sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.3">${escXml(projName.slice(0, 29).toUpperCase())}</text>
+
+            <!-- Drawn By + ISO Third-Angle Projection Symbol -->
+            <text x="10" y="203" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">DRAWN BY:</text>
+            <text x="12" y="219" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" font-weight="600">LUCA CARBONE</text>
+
+            <text x="178" y="202" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="6.8" letter-spacing="0.4">3RD ANGLE PROJ.</text>
+            <g transform="translate(242, 213)">
+              <!-- Concentric circle -->
+              <circle cx="0" cy="0" r="6.5" fill="none" stroke="${ink}" stroke-width="0.9" />
+              <circle cx="0" cy="0" r="3.2" fill="none" stroke="${ink}" stroke-width="0.9" />
+              <!-- Truncated cone -->
+              <polygon points="15,-3.2 31,-6.5 31,6.5 15,3.2" fill="none" stroke="${ink}" stroke-width="0.9" />
+              <!-- Centerline -->
+              <line x1="-10" y1="0" x2="36" y2="0" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="5 1.8 1.2 1.8" />
+              <line x1="0" y1="-9" x2="0" y2="9" stroke="${inkMute}" stroke-width="0.45" stroke-dasharray="5 1.8 1.2 1.8" />
+            </g>
+
+            <!-- Date Issued & Sheet No -->
+            <text x="10" y="240" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">DATE ISSUED:</text>
+            <text x="12" y="256" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5">${escXml(todayStr)}</text>
+            <text x="230" y="240" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">SHEET NO.</text>
+            <text x="270" y="258" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15" font-weight="800" text-anchor="middle">001</text>
+
+            <!-- Units / Scale & Revision -->
+            <text x="10" y="278" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">UNITS / SCALE:</text>
+            <text x="12" y="294" fill="${ink}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" font-weight="600">${state.unit === 'imperial' ? 'INCHES' : 'MILLIMETERS'} · ${escXml(scaleLabel)}</text>
+            <text x="230" y="278" fill="${inkMute}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.7">STATUS:</text>
+            <text x="230" y="294" fill="${accent}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" font-weight="700">REV. A</text>
           </g>
         </svg>`;
       }
-
       window.renderPlansTab = function renderPlansTab() {
         if (!mount) return;
         const parts = getDrawingParts();
@@ -11145,9 +11318,9 @@ Rules:
             if (!map.has(key)) map.set(key, { name: p.name, dims, role: p.role, qty: 0 });
             map.get(key).qty++;
           });
-          schedBody.innerHTML = Array.from(map.values()).map((row) => `
-            <tr>
-              <td class="py-2 pr-3 font-sans font-semibold text-white">${escXml(row.name)}</td>
+          schedBody.innerHTML = Array.from(map.values()).map((row, idx) => `
+            <tr class="hover:bg-white/[0.02] transition">
+              <td class="py-2.5 pr-3 font-sans font-semibold text-white"><span class="inline-flex h-5 w-5 mr-2 items-center justify-center rounded-full border border-white/25 font-mono text-[10px] text-neutral-300">${idx + 1}</span>${escXml(row.name)}</td>
               <td class="py-2 px-2 text-center">${row.qty}</td>
               <td class="py-2 px-2">${row.dims.map(d => state.unit === 'imperial' ? (d / 25.4).toFixed(1) + '"' : d).join(' × ')}${state.unit === 'imperial' ? '' : ' mm'}</td>
               <td class="py-2 px-2 uppercase text-[10px] text-neutral-400">${escXml(row.role)}</td>
