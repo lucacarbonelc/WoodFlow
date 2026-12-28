@@ -310,6 +310,9 @@
     #tab-studio.studio-design-mode #viewportDimOverlay {
       bottom: calc(var(--design-bottom-offset, 60px) + 6px) !important;
     }
+    #tab-studio.studio-design-mode #viewportWoodPill {
+      display: none !important;
+    }
     #tab-studio.studio-design-mode #viewportWrap {
       flex: 1 1 0% !important;
       height: auto !important;
@@ -658,7 +661,7 @@
                 <span class="mx-1 text-neutral-600">·</span>
                 <span class="text-neutral-400">H</span> <span id="ovH" class="text-white font-semibold">762 mm</span>
               </div>
-              <div class="min-w-0 truncate rounded-lg border border-crimson/30 bg-obsidian/85 backdrop-blur px-2 py-1 sm:px-2.5 sm:py-1.5 text-[10px] sm:text-[11px] flex items-center gap-1.5">
+              <div id="viewportWoodPill" class="min-w-0 truncate rounded-lg border border-crimson/30 bg-obsidian/85 backdrop-blur px-2 py-1 sm:px-2.5 sm:py-1.5 text-[10px] sm:text-[11px] flex items-center gap-1.5">
                 <span id="ovSwatch" class="shrink-0 h-2.5 w-2.5 rounded-sm border border-white/30"></span>
                 <span id="ovWood" class="text-neutral-200">American Walnut</span>
               </div>
@@ -10376,9 +10379,34 @@ Rules:
         const H = Math.round(state.H || 760);
         const T = 20;
         const out = [];
-        const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary') => {
-          out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role });
+        const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => {
+          out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
         };
+
+        // Helper to append user-added pieces from Design tab
+        const appendAddedPieces = () => {
+          if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0) {
+            state.addedPieces.forEach((ap, i) => {
+              const wMm = Math.round((ap.W || 0.4) * 1000);
+              const dMm = Math.round((ap.D || 0.2) * 1000);
+              const hMm = Math.round((ap.H || 0.019) * 1000);
+              const cxMm = Math.round((ap.x || 0) * 1000);
+              const cyMm = Math.round((ap.y || (ap.H || 0.019) / 2) * 1000);
+              const czMm = Math.round((ap.z || 0) * 1000);
+              const rx = ((ap.rx || 0) * Math.PI) / 180;
+              const ry = ((ap.ry || 0) * Math.PI) / 180;
+              const rz = ((ap.rz || 0) * Math.PI) / 180;
+              const sh = (ap.shape === 'cylinder') ? 'circle' : 'rect';
+              add(ap.label || `Custom Piece #${i + 1}`, wMm, dMm, hMm, cxMm, cyMm, czMm, rx, ry, rz, ap.role || 'primary', sh);
+            });
+          }
+        };
+
+        // Blank design built from scratch in Design tab -> show ONLY custom added pieces
+        if (state.presetId === 'blank' && !state.influenceModelId) {
+          appendAddedPieces();
+          return out;
+        }
 
         // Authentic orthographic Plans geometry for every built-in Design Influences model
         const infId = state.influenceModelId;
@@ -10433,11 +10461,12 @@ Rules:
           if (infId === 'perriand_meribel_stool') {
             const seatT = Math.max(42, Math.round(Ti * 1.15));
             const rad = Math.min(W, D) * 0.5;
-            add('Round Seat Slab', Math.round(rad * 2), Math.round(rad * 2), seatT, 0, H - seatT / 2, 0, 0, 0, 0, 'primary');
+            const legH = H - seatT;
+            add('Round Seat Slab', Math.round(rad * 2), Math.round(rad * 2), seatT, 0, H - seatT / 2, 0, 0, 0, 0, 'primary', 'circle');
             for (let i = 0; i < 3; i++) {
               const ang = (i * Math.PI * 2) / 3 + Math.PI / 6;
-              const rMid = rad * 0.69;
-              add('Turned Leg', 40, 40, H - seatT * 0.1, Math.cos(ang) * rMid, (H - seatT * 0.1) / 2, Math.sin(ang) * rMid, 0, 0, 0, 'accent');
+              const rMid = rad * 0.66;
+              add('Turned Leg', 40, 40, legH, Math.cos(ang) * rMid, legH / 2, Math.sin(ang) * rMid, 0, 0, 0, 'accent', 'circle');
             }
             return out;
           }
@@ -10466,7 +10495,7 @@ Rules:
             add('Backrest Crest Rail', Math.round(W * 0.78), 44, 36, Math.round(W * 0.05), seatH + seatT / 2 + backH, -D * 0.34, 0, 0, 0, 'primary');
             for (let i = 0; i < 7; i++) {
               const sx = -W * 0.28 + (W * 0.66) * (i / 6);
-              add('Backrest Spindle', 19, 19, backH, Math.round(sx), seatH + seatT / 2 + backH / 2, -D * 0.30, 0, 0, 0, 'accent');
+              add('Backrest Spindle', 19, 19, backH, Math.round(sx), seatH + seatT / 2 + backH / 2, -D * 0.30, 0, 0, 0, 'accent', 'circle');
             }
             return out;
           }
@@ -10508,7 +10537,7 @@ Rules:
             const seatT = 38, legH = H - seatT * 0.7;
             add('Saddle Seat', W, D, seatT, 0, H - seatT / 2, 0, 0, 0, 0, 'primary');
             const lx = Math.round(W * 0.34), lz = Math.round(D * 0.32);
-            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Turned Leg', 32, 32, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
+            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Turned Leg', 32, 32, legH, x, legH / 2, z, 0, 0, 0, 'accent', 'circle'));
             add('Front Stretcher', Math.round(lx * 2.15), 20, 24, 0, Math.round(H * 0.32), lz, 0, 0, 0, 'accent');
             add('Rear Stretcher', Math.round(lx * 2.15), 20, 24, 0, Math.round(H * 0.32), -lz, 0, 0, 0, 'accent');
             add('Side Stretcher', 20, Math.round(lz * 2.18), 24, -lx, Math.round(H * 0.44), 0, 0, 0, 0, 'accent');
@@ -10637,6 +10666,7 @@ Rules:
             [[-fx, -fz], [fx, -fz], [-fx, fz], [fx, fz]].forEach(([x, z]) => add('Leg', 38, 38, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
           }
         }
+        appendAddedPieces();
         return out;
       }
 
@@ -10736,12 +10766,19 @@ Rules:
               planEls += `<line x1="${(xTop+ox).toFixed(1)}" y1="${(yTop+oy).toFixed(1)}" x2="${(xBot+ox).toFixed(1)}" y2="${(yBot+oy).toFixed(1)}" stroke="${inkMute}" stroke-width="0.65"${dashAttr} />`;
             });
           } else {
-            const x = planCX + (p.cx - cX - p.L / 2) * sc;
-            const y = planCY + (p.cz - cZ - p.W / 2) * sc;
+            const cxP = planCX + (p.cx - cX) * sc;
+            const cyP = planCY + (p.cz - cZ) * sc;
             const w = Math.max(1.5, p.L * sc);
             const h = Math.max(1.5, p.W * sc);
+            const isRound = p.shape === 'circle' || /round|turned|cylinder|spindle|dowel/i.test(p.name || '');
             const fillStyle = isTopVisible ? (p.name.includes('Top') || p.name.includes('Seat') ? 'none' : f) : 'none';
-            planEls += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+            if (isRound) {
+              planEls += `<ellipse cx="${cxP.toFixed(1)}" cy="${cyP.toFixed(1)}" rx="${(w / 2).toFixed(1)}" ry="${(h / 2).toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+            } else {
+              const x = cxP - w / 2;
+              const y = cyP - h / 2;
+              planEls += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fillStyle}" stroke="${ink}" stroke-width="${sw}"${dashAttr} />`;
+            }
           }
         });
         const pLeft = planCX - (Wmm / 2) * sc, pRight = planCX + (Wmm / 2) * sc;
@@ -10756,9 +10793,14 @@ Rules:
 
         ` : '';
 
-        // 2. FRONT ELEVATION (X left/right, Y up)
+        // 2. FRONT ELEVATION (X left/right, Y up) — draw Top/Seat slabs last so legs terminate cleanly underneath
+        const elevSorted = [...parts].sort((a, b) => {
+          const aTop = /top|seat/i.test(a.name || '') ? 1 : 0;
+          const bTop = /top|seat/i.test(b.name || '') ? 1 : 0;
+          return aTop - bTop;
+        });
         let frontEls = '';
-        parts.forEach((p) => {
+        elevSorted.forEach((p) => {
           const cx = frontCX + (p.cx - cX) * sc;
           const cy = frontBaseY - (p.cy - minY) * sc;
           const w = Math.max(1.5, p.L * sc);
@@ -10909,7 +10951,7 @@ Rules:
         let sideEls = '';
         let maxTiltDeg = 0;
         let tiltRef = null;
-        parts.forEach((p) => {
+        elevSorted.forEach((p) => {
           const cz = sideCX + (p.cz - cZ) * sc;
           const cy = sideBaseY - (p.cy - minY) * sc;
           const w = Math.max(1.5, p.W * sc);
