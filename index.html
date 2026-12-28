@@ -476,41 +476,45 @@
           </div>
 
           <!-- Move Pieces Modality Bar (docked OUTSIDE canvas so mobile taps always work) -->
-          <div id="movePartsBar" class="hidden flex flex-col gap-2 border-b border-crimson/40 bg-[#140A0B] px-4 py-2.5">
+          <div id="movePartsBar" class="hidden flex flex-col gap-2 border-b border-crimson/40 bg-[#140A0B] px-3 py-2.5 sm:px-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
+                <span class="mr-0.5 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1 whitespace-nowrap">
                   <i data-lucide="move" class="h-3 w-3"></i> Move
                 </span>
-                <button type="button" data-move-axis="free" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian">Free</button>
-                <button type="button" data-move-axis="x" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
-                <button type="button" data-move-axis="y" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Y</button>
-                <button type="button" data-move-axis="z" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Z</button>
+                <button type="button" data-move-axis="free" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-semibold bg-white text-obsidian">Free</button>
+                <button type="button" data-move-axis="x" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
+                <button type="button" data-move-axis="y" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Y</button>
+                <button type="button" data-move-axis="z" class="move-axis-btn whitespace-nowrap rounded px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Z</button>
                 <span class="mx-0.5 h-3 w-px bg-borderline"></span>
-                <button type="button" id="moveSnapToggleBtn" class="rounded border border-crimson bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
+                <button type="button" id="moveSnapToggleBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/20 px-2 py-1 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="moveUndoBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo last move (Ctrl/Cmd+Z)">
-                  <i data-lucide="undo-2" class="h-3 w-3"></i> Undo
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="moveUndoBtn" class="flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
+                  <i data-lucide="undo-2" class="h-3.5 w-3.5"></i>
                 </button>
-                <button type="button" id="moveRedoBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo move (Ctrl/Cmd+Shift+Z)">
-                  <i data-lucide="redo-2" class="h-3 w-3"></i> Redo
+                <button type="button" id="moveRedoBtn" class="flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">
+                  <i data-lucide="redo-2" class="h-3.5 w-3.5"></i>
                 </button>
-                <button type="button" id="moveSnapNowBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-40" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
-                <button type="button" id="moveAddToggleBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition" title="Add a new wooden piece to this model">
+                <button type="button" id="moveSnapNowBtn" class="whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-40" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
+                <button type="button" id="moveEditBtn" class="flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Edit selected custom piece in Piece Modeler" aria-label="Edit selected piece">
+                  <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                </button>
+                <button type="button" id="moveAddToggleBtn" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition" title="Open Piece Modeler to add a new piece">
                   <i data-lucide="plus" class="h-3 w-3"></i> Add
                 </button>
-                <button type="button" id="moveDeleteBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece (undoable)">
-                  <i data-lucide="trash-2" class="h-3 w-3"></i> Delete
+                <button type="button" id="moveDeleteBtn" class="flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece" aria-label="Delete selected piece">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
                 </button>
-                <button type="button" id="moveResetOneBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-40" disabled>Reset Piece</button>
-                <button type="button" id="moveResetAllBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition">Reset All</button>
-                <button type="button" id="moveDoneBtn" class="rounded bg-crimson px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
+                <button type="button" id="moveResetOneBtn" class="flex h-7 w-7 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Reset selected piece position" aria-label="Reset selected piece">
+                  <i data-lucide="rotate-ccw" class="h-3.5 w-3.5"></i>
+                </button>
+                <button type="button" id="moveResetAllBtn" class="whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition" title="Reset all moved, added, and deleted pieces">Reset All</button>
+                <button type="button" id="moveDoneBtn" class="whitespace-nowrap rounded bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
               </div>
             </div>
-            
-            <div class="flex items-center justify-between gap-2 text-[10px]">
-              <span id="moveStatusText" class="text-neutral-300">Tap any piece in the viewport and drag to move it. Drag empty space to orbit.</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+              <span id="moveStatusText" class="text-neutral-300">Tap any piece to move/delete, or use + Add to create a new piece.</span>
               <span id="moveDeltaText" class="font-mono text-neutral-400 shrink-0"></span>
             </div>
           </div>
@@ -1033,7 +1037,138 @@
       <div id="influencesGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
 
       <!-- Influence Work Image Preview Modal -->
-      <div id="infImgPreviewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <!-- PIECE MODELER MODAL (Add Custom 3D Piece with Live Preview) -->
+  <div id="pieceModelerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-borderline bg-surface shadow-2xl">
+      <div class="flex items-center justify-between border-b border-borderline px-4 py-3">
+        <div class="flex items-center gap-2">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-crimson/20 text-crimson">
+            <i data-lucide="box" class="h-4 w-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white leading-tight">Piece Modeler</h3>
+            <p class="text-[10px] text-neutral-400">Shape, size, wood &amp; orientation before placing in Studio</p>
+          </div>
+        </div>
+        <button type="button" id="pmCloseBtn" class="rounded-lg border border-borderline px-2 py-1 text-xs text-neutral-400 hover:border-white hover:text-white transition">✕</button>
+      </div>
+
+      <div class="overflow-y-auto p-4 space-y-4">
+        <!-- Live 3D Preview -->
+        <div class="relative overflow-hidden rounded-xl border border-borderline bg-[#0d0d0f]">
+          <canvas id="pmPreviewCanvas" class="block h-[210px] w-full touch-none cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute right-2 top-2 flex items-center gap-1">
+            <button type="button" id="pmZoomOutBtn" class="flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-black/70 text-xs font-bold text-white hover:border-crimson transition" title="Zoom out" aria-label="Zoom out">−</button>
+            <button type="button" id="pmZoomInBtn" class="flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-black/70 text-xs font-bold text-white hover:border-crimson transition" title="Zoom in" aria-label="Zoom in">+</button>
+          </div>
+          <div id="pmDimsBadge" class="pointer-events-none absolute bottom-2 left-2 rounded-md border border-white/10 bg-black/70 px-2 py-0.5 font-mono text-[10px] text-neutral-200">400 × 200 × 19 mm</div>
+          <div id="pmWoodBadge" class="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md border border-white/10 bg-black/70 px-2 py-0.5 text-[10px] text-neutral-200">
+            <span id="pmWoodSwatch" class="inline-block h-2.5 w-2.5 rounded-sm border border-white/20"></span>
+            <span id="pmWoodName">White Oak</span>
+          </div>
+        </div>
+
+        <!-- Manual Quick-Resize Sliders -->
+        <div class="grid grid-cols-3 gap-2 rounded-lg border border-borderline bg-obsidian/60 px-2.5 py-2 text-[10px]">
+          <div>
+            <div class="mb-0.5 flex items-center justify-between text-neutral-400"><span>W</span><span id="pmWSliderVal" class="font-mono text-white">400 mm</span></div>
+            <input id="pmWSlider" type="range" min="20" max="1800" step="5" value="400" class="w-full accent-crimson" />
+          </div>
+          <div>
+            <div class="mb-0.5 flex items-center justify-between text-neutral-400"><span>D</span><span id="pmDSliderVal" class="font-mono text-white">200 mm</span></div>
+            <input id="pmDSlider" type="range" min="20" max="1200" step="5" value="200" class="w-full accent-crimson" />
+          </div>
+          <div>
+            <div class="mb-0.5 flex items-center justify-between text-neutral-400"><span>H</span><span id="pmHSliderVal" class="font-mono text-white">19 mm</span></div>
+            <input id="pmHSlider" type="range" min="5" max="900" step="1" value="19" class="w-full accent-crimson" />
+          </div>
+        </div>
+
+        <!-- Name & Shape -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="pmLabelInput" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Piece Name</label>
+            <input id="pmLabelInput" type="text" value="Custom Piece" placeholder="e.g. Shelf, Apron, Leg" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+          </div>
+          <div>
+            <label for="pmFinishSelect" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Finish</label>
+            <select id="pmFinishSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white outline-none focus:border-crimson">
+              <option value="matte">Matte Oil</option>
+              <option value="satin" selected>Satin Varnish</option>
+              <option value="gloss">Gloss Lacquer</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <span class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Shape</span>
+          <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6 text-[10px]">
+            <button type="button" data-pm-shape="box" class="pm-shape-btn rounded-lg border border-crimson bg-crimson/20 px-2 py-1.5 font-semibold text-white transition">Box</button>
+            <button type="button" data-pm-shape="rounded" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Rounded</button>
+            <button type="button" data-pm-shape="cylinder" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Cylinder</button>
+            <button type="button" data-pm-shape="tapered" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Tapered</button>
+            <button type="button" data-pm-shape="wedge" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Wedge</button>
+            <button type="button" data-pm-shape="arch" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Arch</button>
+          </div>
+        </div>
+
+        <!-- Dimensions -->
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-5 text-xs">
+          <div>
+            <label for="pmWInput" class="mb-1 block text-[10px] text-neutral-400">Width (mm)</label>
+            <input id="pmWInput" type="number" min="5" max="4000" value="400" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmDInput" class="mb-1 block text-[10px] text-neutral-400">Depth (mm)</label>
+            <input id="pmDInput" type="number" min="5" max="4000" value="200" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmHInput" class="mb-1 block text-[10px] text-neutral-400">Height (mm)</label>
+            <input id="pmHInput" type="number" min="3" max="4000" value="19" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div id="pmRadiusWrap">
+            <label for="pmRadiusInput" class="mb-1 block text-[10px] text-neutral-400">Radius (mm)</label>
+            <input id="pmRadiusInput" type="number" min="0" max="200" value="18" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div id="pmTaperWrap">
+            <label for="pmTaperInput" class="mb-1 block text-[10px] text-neutral-400">Taper (%)</label>
+            <input id="pmTaperInput" type="number" min="10" max="100" value="65" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+        </div>
+
+        <!-- Rotation -->
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <label for="pmRxInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot X (°)</span><button type="button" data-pm-rot="rx" class="text-crimson hover:underline">+90°</button></label>
+            <input id="pmRxInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmRyInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot Y (°)</span><button type="button" data-pm-rot="ry" class="text-crimson hover:underline">+90°</button></label>
+            <input id="pmRyInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmRzInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot Z (°)</span><button type="button" data-pm-rot="rz" class="text-crimson hover:underline">+90°</button></label>
+            <input id="pmRzInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+        </div>
+
+        <!-- Wood Species Selector -->
+        <div>
+          <span class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Wood Species</span>
+          <div id="pmWoodGrid" class="grid grid-cols-2 gap-1.5 sm:grid-cols-4 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-borderline px-4 py-3">
+        <button type="button" id="pmCancelBtn" class="rounded-lg border border-borderline px-3 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">Cancel</button>
+        <button type="button" id="pmAddConfirmBtn" class="flex items-center gap-1.5 rounded-lg bg-crimson px-4 py-1.5 text-xs font-semibold text-white hover:bg-crimson-hover transition">
+          <i data-lucide="check" class="h-3.5 w-3.5"></i> <span id="pmConfirmLabel">Add to Studio</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="infImgPreviewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
         <div class="w-full max-w-sm rounded-2xl border border-borderline bg-surface p-4 shadow-2xl space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
@@ -2951,6 +3086,8 @@
             if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
             if (resetOne) resetOne.disabled = false;
             if (deleteBtn) deleteBtn.disabled = false;
+            const editBtn = document.getElementById('moveEditBtn');
+            if (editBtn) editBtn.disabled = !(selObj.userData && selObj.userData.__wfAddedId);
             if (snapNowBtn) snapNowBtn.disabled = false;
           } else {
             const partsSummary = [];
@@ -2963,6 +3100,8 @@
             if (deltaEl) deltaEl.textContent = '';
             if (resetOne) resetOne.disabled = true;
             if (deleteBtn) deleteBtn.disabled = true;
+            const editBtn = document.getElementById('moveEditBtn');
+            if (editBtn) editBtn.disabled = true;
             if (snapNowBtn) snapNowBtn.disabled = true;
           }
         }
@@ -3347,7 +3486,7 @@
         };
 
         let pmRenderer = null, pmScene = null, pmCamera = null, pmMesh = null, pmAnimId = null;
-        let pmOrbitTheta = 0.65, pmOrbitPhi = 1.05, pmDragging = false, pmLastX = 0, pmLastY = 0;
+        let pmOrbitTheta = 0.65, pmOrbitPhi = 1.05, pmZoomFactor = 1.0, pmDragging = false, pmLastX = 0, pmLastY = 0, pmPinchDist = null, pmEditingPieceId = null;
 
         function initPmPreview() {
           const cv = document.getElementById('pmPreviewCanvas');
@@ -3357,13 +3496,17 @@
           pmScene = new THREE.Scene();
           pmScene.background = new THREE.Color(0x0d0d0f);
           pmCamera = new THREE.PerspectiveCamera(36, 2, 0.02, 20);
-          pmScene.add(new THREE.HemisphereLight(0xffffff, 0x222228, 0.9));
-          const key = new THREE.DirectionalLight(0xfff5e8, 0.95);
+          pmScene.add(new THREE.AmbientLight(0xffffff, 0.65));
+          pmScene.add(new THREE.HemisphereLight(0xffffff, 0xe8e8ec, 0.85));
+          const key = new THREE.DirectionalLight(0xffffff, 0.65);
           key.position.set(2, 3, 2.5);
           pmScene.add(key);
-          const rim = new THREE.DirectionalLight(0xe11d2e, 0.25);
-          rim.position.set(-2, 1, -2);
-          pmScene.add(rim);
+          const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+          fill.position.set(-2, 0.5, -2);
+          pmScene.add(fill);
+          const bottomFill = new THREE.DirectionalLight(0xffffff, 0.70);
+          bottomFill.position.set(0, -3.5, 0.5);
+          pmScene.add(bottomFill);
           const grid = new THREE.GridHelper(1.2, 12, 0x333338, 0x1b1b1f);
           grid.position.y = -0.22;
           pmScene.add(grid);
@@ -3376,6 +3519,31 @@
             pmLastX = e.clientX; pmLastY = e.clientY;
           });
           window.addEventListener('pointerup', () => { pmDragging = false; });
+          cv.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            pmZoomFactor = Math.max(0.4, Math.min(3.5, pmZoomFactor * (e.deltaY > 0 ? 1.12 : 0.89)));
+          }, { passive: false });
+          cv.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+              pmDragging = false;
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              pmPinchDist = Math.hypot(dx, dy);
+            }
+          }, { passive: true });
+          cv.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && pmPinchDist) {
+              e.preventDefault();
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              const dist = Math.hypot(dx, dy);
+              if (dist > 0) {
+                pmZoomFactor = Math.max(0.4, Math.min(3.5, pmZoomFactor * (pmPinchDist / dist)));
+                pmPinchDist = dist;
+              }
+            }
+          }, { passive: false });
+          cv.addEventListener('touchend', () => { pmPinchDist = null; }, { passive: true });
         }
 
         function updatePmPreviewMesh() {
@@ -3424,7 +3592,7 @@
               pmCamera.updateProjectionMatrix();
             }
             if (!pmDragging) pmOrbitTheta += 0.004;
-            const d = pmCamera.userData.dist || 1.0;
+            const d = (pmCamera.userData.dist || 1.0) * pmZoomFactor;
             pmCamera.position.set(
               d * Math.sin(pmOrbitPhi) * Math.sin(pmOrbitTheta),
               d * Math.cos(pmOrbitPhi),
@@ -3455,11 +3623,59 @@
           });
         }
 
-        function openPieceModeler() {
+        function syncPmFormInputs() {
+          const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+          setV('pmLabelInput', pmDraft.label);
+          setV('pmFinishSelect', pmDraft.finish);
+          setV('pmWInput', pmDraft.wMm);
+          setV('pmDInput', pmDraft.dMm);
+          setV('pmHInput', pmDraft.hMm);
+          setV('pmWSlider', Math.min(1800, Math.max(20, pmDraft.wMm)));
+          setV('pmDSlider', Math.min(1200, Math.max(20, pmDraft.dMm)));
+          setV('pmHSlider', Math.min(900, Math.max(5, pmDraft.hMm)));
+          const sv = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = `${v} mm`; };
+          sv('pmWSliderVal', pmDraft.wMm);
+          sv('pmDSliderVal', pmDraft.dMm);
+          sv('pmHSliderVal', pmDraft.hMm);
+          setV('pmRadiusInput', pmDraft.radiusMm);
+          setV('pmTaperInput', pmDraft.taperPct);
+          setV('pmRxInput', pmDraft.rx);
+          setV('pmRyInput', pmDraft.ry);
+          setV('pmRzInput', pmDraft.rz);
+          document.querySelectorAll('.pm-shape-btn').forEach(x => {
+            const on = x.dataset.pmShape === pmDraft.shape;
+            x.className = on
+              ? 'pm-shape-btn rounded-lg border border-crimson bg-crimson/20 px-2 py-1.5 font-semibold text-white transition'
+              : 'pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition';
+          });
+          const lbl = document.getElementById('pmConfirmLabel');
+          if (lbl) lbl.textContent = pmEditingPieceId ? 'Save Changes' : 'Add to Studio';
+        }
+
+        function openPieceModeler(existingPiece) {
           const modal = document.getElementById('pieceModelerModal');
           if (!modal) return;
-          pmDraft.woodId = state.primaryWood || 'whiteOak';
+          pmZoomFactor = 1.0;
+          if (existingPiece) {
+            pmEditingPieceId = existingPiece.id;
+            pmDraft.label = existingPiece.label || 'Custom Piece';
+            pmDraft.shape = existingPiece.shape || 'box';
+            pmDraft.wMm = Math.round((existingPiece.W || 0.4) * 1000);
+            pmDraft.dMm = Math.round((existingPiece.D || 0.2) * 1000);
+            pmDraft.hMm = Math.round((existingPiece.H || 0.019) * 1000);
+            pmDraft.radiusMm = Math.round((existingPiece.radius || 0.018) * 1000);
+            pmDraft.taperPct = existingPiece.taperPct || 65;
+            pmDraft.rx = existingPiece.rx || 0;
+            pmDraft.ry = existingPiece.ry || 0;
+            pmDraft.rz = existingPiece.rz || 0;
+            pmDraft.woodId = existingPiece.woodId || state.primaryWood || 'whiteOak';
+            pmDraft.finish = existingPiece.finish || 'satin';
+          } else {
+            pmEditingPieceId = null;
+            pmDraft.woodId = state.primaryWood || 'whiteOak';
+          }
           modal.classList.remove('hidden');
+          syncPmFormInputs();
           populatePmWoodGrid();
           initPmPreview();
           updatePmPreviewMesh();
@@ -3471,6 +3687,43 @@
           const modal = document.getElementById('pieceModelerModal');
           if (modal) modal.classList.add('hidden');
         }
+
+        const _pmZoomIn = document.getElementById('pmZoomInBtn');
+        if (_pmZoomIn) _pmZoomIn.addEventListener('click', () => { pmZoomFactor = Math.max(0.4, pmZoomFactor * 0.8); });
+        const _pmZoomOut = document.getElementById('pmZoomOutBtn');
+        if (_pmZoomOut) _pmZoomOut.addEventListener('click', () => { pmZoomFactor = Math.min(3.5, pmZoomFactor * 1.25); });
+
+        [['pmWSlider', 'pmWInput', 'pmWSliderVal', 'wMm'],
+         ['pmDSlider', 'pmDInput', 'pmDSliderVal', 'dMm'],
+         ['pmHSlider', 'pmHInput', 'pmHSliderVal', 'hMm']
+        ].forEach(([sId, iId, vId, key]) => {
+          const sl = document.getElementById(sId);
+          const inp = document.getElementById(iId);
+          if (sl) sl.addEventListener('input', () => {
+            const val = Number(sl.value) || 10;
+            pmDraft[key] = val;
+            if (inp) inp.value = String(val);
+            const vl = document.getElementById(vId);
+            if (vl) vl.textContent = `${val} mm`;
+            updatePmPreviewMesh();
+          });
+          if (inp) inp.addEventListener('input', () => {
+            const val = Number(inp.value) || 10;
+            if (sl) sl.value = String(Math.max(Number(sl.min), Math.min(Number(sl.max), val)));
+            const vl = document.getElementById(vId);
+            if (vl) vl.textContent = `${val} mm`;
+          });
+        });
+
+        const _moveEditBtn = document.getElementById('moveEditBtn');
+        if (_moveEditBtn) _moveEditBtn.addEventListener('click', () => {
+          if (state.selectedPartIdx === null) return;
+          const sel = getMoveableChildren()[state.selectedPartIdx];
+          const aid = sel && sel.userData ? sel.userData.__wfAddedId : null;
+          if (!aid) return;
+          const found = (state.addedPieces || []).find(p => p.id === aid);
+          if (found) openPieceModeler(found);
+        });
 
         const _moveAddToggle = document.getElementById('moveAddToggleBtn');
         if (_moveAddToggle) _moveAddToggle.addEventListener('click', () => openPieceModeler());
@@ -3523,34 +3776,66 @@
           pushMoveHistory();
           if (!state.addedPieces) state.addedPieces = [];
           const spawnY = Math.max(0.25, (state.H / 1000) + hMm / 2000 + 0.14);
-          state.addedPieces.push({
-            id: 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-            label,
-            shape: pmDraft.shape,
-            W: wMm / 1000,
-            D: dMm / 1000,
-            H: hMm / 1000,
-            radius: Math.max(0, Number(pmDraft.radiusMm) || 0) / 1000,
-            taperPct: Math.max(10, Math.min(100, Number(pmDraft.taperPct) || 65)),
-            rx: pmDraft.rx || 0,
-            ry: pmDraft.ry || 0,
-            rz: pmDraft.rz || 0,
-            woodId: pmDraft.woodId || 'whiteOak',
-            finish: pmDraft.finish || 'satin',
-            role: 'primary',
-            x: 0,
-            y: spawnY,
-            z: 0
-          });
-          closePieceModeler();
-          rebuild3DModel();
-          const items = getMoveableChildren();
-          if (items.length > 0) {
-            state.selectedPartIdx = items.length - 1;
-            attachMoveHelper(items[state.selectedPartIdx]);
+          if (pmEditingPieceId) {
+            const idxE = state.addedPieces.findIndex(p => p.id === pmEditingPieceId);
+            if (idxE >= 0) {
+              Object.assign(state.addedPieces[idxE], {
+                label,
+                shape: pmDraft.shape,
+                W: wMm / 1000,
+                D: dMm / 1000,
+                H: hMm / 1000,
+                radius: Math.max(0, Number(pmDraft.radiusMm) || 0) / 1000,
+                taperPct: Math.max(10, Math.min(100, Number(pmDraft.taperPct) || 65)),
+                rx: pmDraft.rx || 0,
+                ry: pmDraft.ry || 0,
+                rz: pmDraft.rz || 0,
+                woodId: pmDraft.woodId || 'whiteOak',
+                finish: pmDraft.finish || 'satin'
+              });
+            }
+            const savedId = pmEditingPieceId;
+            pmEditingPieceId = null;
+            closePieceModeler();
+            rebuild3DModel();
+            const items = getMoveableChildren();
+            const foundIdx = items.findIndex(o => o.userData && o.userData.__wfAddedId === savedId);
+            if (foundIdx >= 0) {
+              state.selectedPartIdx = foundIdx;
+              attachMoveHelper(items[foundIdx]);
+            }
+            updateMoveBarUi();
+            showToast(`Updated "${label}" (${wMm}×${dMm}×${hMm} mm)`);
+          } else {
+            state.addedPieces.push({
+              id: 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+              label,
+              shape: pmDraft.shape,
+              W: wMm / 1000,
+              D: dMm / 1000,
+              H: hMm / 1000,
+              radius: Math.max(0, Number(pmDraft.radiusMm) || 0) / 1000,
+              taperPct: Math.max(10, Math.min(100, Number(pmDraft.taperPct) || 65)),
+              rx: pmDraft.rx || 0,
+              ry: pmDraft.ry || 0,
+              rz: pmDraft.rz || 0,
+              woodId: pmDraft.woodId || 'whiteOak',
+              finish: pmDraft.finish || 'satin',
+              role: 'primary',
+              x: 0,
+              y: spawnY,
+              z: 0
+            });
+            closePieceModeler();
+            rebuild3DModel();
+            const items = getMoveableChildren();
+            if (items.length > 0) {
+              state.selectedPartIdx = items.length - 1;
+              attachMoveHelper(items[state.selectedPartIdx]);
+            }
+            updateMoveBarUi();
+            showToast(`Added "${label}" (${wMm}×${dMm}×${hMm} mm)`);
           }
-          updateMoveBarUi();
-          showToast(`Added "${label}" (${wMm}×${dMm}×${hMm} mm)`);
         });
         window.addEventListener('keydown', (e) => {
           if (!state.moveMode) return;
@@ -4877,6 +5162,7 @@
               ((ap.rz || 0) * Math.PI) / 180
             );
             apMesh.userData.__wfLabel = ap.label || 'Custom Piece';
+            apMesh.userData.__wfAddedId = ap.id;
             modelGroup.add(apMesh);
           }
         });
@@ -10879,47 +11165,53 @@ Rules:
           <rect x="53" y="50" width="2" height="4.5" fill="#18181b"/>`;
       } else if (preset === 'stool') {
         shapes = `
-          <line x1="25" y1="36" x2="18" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="55" y1="36" x2="62" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="21" y1="53" x2="59" y2="53" stroke="${aDk}" stroke-width="2.5"/>
-          <polygon points="16,32 40,22 64,32 40,42" fill="${pHi}" stroke="${pDk}" stroke-width="1.5"/>`;
+          <line x1="25" y1="34" x2="18" y2="66" stroke="${a1}" stroke-width="4.2" stroke-linecap="round"/>
+          <line x1="55" y1="34" x2="62" y2="66" stroke="${a1}" stroke-width="4.2" stroke-linecap="round"/>
+          <line x1="22" y1="52" x2="58" y2="52" stroke="${a1}" stroke-width="3"/>
+          <rect x="18" y="27" width="44" height="7" rx="2" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>`;
       } else if (preset === 'diningTable') {
         shapes = `
-          <rect x="16" y="37" width="5" height="27" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
-          <rect x="59" y="37" width="5" height="27" fill="${aDk}"/>
-          <rect x="19" y="36" width="42" height="5" fill="${aDk}" opacity="0.85"/>
-          <polygon points="8,31 28,20 72,20 52,31" fill="${pHi}" stroke="${pDk}" stroke-width="1.4"/>`;
+          <rect x="14" y="34" width="5" height="30" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="61" y="34" width="5" height="30" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="14" y="34" width="52" height="5" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="8" y="27" width="64" height="7" rx="1" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>`;
       } else if (preset === 'credenza') {
         shapes = `
-          <rect x="15" y="54" width="4" height="12" fill="${a1}"/>
-          <rect x="61" y="54" width="4" height="12" fill="${aDk}"/>
-          <rect x="10" y="30" width="46" height="25" fill="${p1}" stroke="${pDk}" stroke-width="1.4"/>
-          <line x1="25" y1="30" x2="25" y2="55" stroke="${pDk}" stroke-width="1.2"/>
-          <line x1="41" y1="30" x2="41" y2="55" stroke="${pDk}" stroke-width="1.2"/>`;
+          <rect x="16" y="53" width="4" height="12" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="60" y="53" width="4" height="12" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="10" y="28" width="60" height="25" rx="1" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="30" y1="28" x2="30" y2="53" stroke="${pDk}" stroke-width="1.1"/>
+          <line x1="50" y1="28" x2="50" y2="53" stroke="${pDk}" stroke-width="1.1"/>`;
       } else if (preset === 'cabinet') {
         shapes = `
-          <line x1="25" y1="49" x2="23" y2="69" stroke="${a1}" stroke-width="3.5"/>
-          <line x1="51" y1="49" x2="53" y2="69" stroke="${aDk}" stroke-width="3.5"/>
-          <rect x="21" y="17" width="28" height="33" fill="${p1}" stroke="${pDk}" stroke-width="1.4"/>
-          <line x1="35" y1="17" x2="35" y2="50" stroke="${pDk}" stroke-width="1.2"/>`;
+          <line x1="25" y1="50" x2="23" y2="66" stroke="${a1}" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="55" y1="50" x2="57" y2="66" stroke="${a1}" stroke-width="3.6" stroke-linecap="round"/>
+          <rect x="20" y="16" width="40" height="34" rx="1" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="40" y1="16" x2="40" y2="50" stroke="${pDk}" stroke-width="1.1"/>`;
       } else if (preset === 'wallShelf') {
         shapes = `
-          <rect x="19" y="14" width="4" height="52" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
-          <rect x="57" y="14" width="4" height="52" fill="${aDk}"/>
-          <rect x="11" y="18" width="58" height="4.5" fill="${pHi}" stroke="${pDk}" stroke-width="1"/>
-          <rect x="11" y="34" width="58" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
-          <rect x="11" y="50" width="58" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>`;
+          <rect x="18" y="14" width="4" height="52" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="58" y="14" width="4" height="52" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="10" y="19" width="60" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="10" y="36" width="60" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="10" y="53" width="60" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>`;
+      } else if (preset === 'workbench') {
+        shapes = `
+          <rect x="13" y="31" width="5.5" height="33" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="61.5" y="31" width="5.5" height="33" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="15" y="52" width="50" height="4" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="8" y="24" width="64" height="7" rx="1" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>
+          <rect x="14" y="29" width="14" height="6" rx="1" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>`;
       } else {
         shapes = `
-          <line x1="17" y1="44" x2="14" y2="62" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="63" y1="44" x2="66" y2="62" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <polygon points="9,39 30,27 71,27 50,39" fill="${pHi}" stroke="${pDk}" stroke-width="1.4"/>
-          <rect x="9" y="39" width="41" height="6" fill="${p1}" stroke="${pDk}" stroke-width="1"/>`;
+          <rect x="16" y="42" width="4.5" height="20" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="59.5" y="42" width="4.5" height="20" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="18" y="52" width="44" height="3.2" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="9" y="35" width="62" height="7" rx="1" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>`;
       }
 
       return `<svg viewBox="0 0 80 80" width="${sz}" height="${sz}" class="block shrink-0" aria-hidden="true">
         <rect x="1" y="1" width="78" height="78" rx="10" fill="#121212" stroke="rgba(255,255,255,0.08)" stroke-width="1.2"/>
-        <ellipse cx="40" cy="69" rx="26" ry="3.2" fill="rgba(0,0,0,0.55)"/>
         ${shapes}
       </svg>`;
     }
@@ -11750,115 +12042,6 @@ Rules:
 
   </script>
 
-  <!-- PIECE MODELER MODAL (Add Custom 3D Piece with Live Preview) -->
-  <div id="pieceModelerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
-    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-borderline bg-surface shadow-2xl">
-      <div class="flex items-center justify-between border-b border-borderline px-4 py-3">
-        <div class="flex items-center gap-2">
-          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-crimson/20 text-crimson">
-            <i data-lucide="box" class="h-4 w-4"></i>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-white leading-tight">Piece Modeler</h3>
-            <p class="text-[10px] text-neutral-400">Shape, size, wood &amp; orientation before placing in Studio</p>
-          </div>
-        </div>
-        <button type="button" id="pmCloseBtn" class="rounded-lg border border-borderline px-2 py-1 text-xs text-neutral-400 hover:border-white hover:text-white transition">✕</button>
-      </div>
-
-      <div class="overflow-y-auto p-4 space-y-4">
-        <!-- Live 3D Preview -->
-        <div class="relative overflow-hidden rounded-xl border border-borderline bg-[#0d0d0f]">
-          <canvas id="pmPreviewCanvas" class="block h-[210px] w-full touch-none cursor-grab active:cursor-grabbing"></canvas>
-          <div id="pmDimsBadge" class="pointer-events-none absolute bottom-2 left-2 rounded-md border border-white/10 bg-black/70 px-2 py-0.5 font-mono text-[10px] text-neutral-200">400 × 200 × 19 mm</div>
-          <div id="pmWoodBadge" class="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md border border-white/10 bg-black/70 px-2 py-0.5 text-[10px] text-neutral-200">
-            <span id="pmWoodSwatch" class="inline-block h-2.5 w-2.5 rounded-sm border border-white/20"></span>
-            <span id="pmWoodName">White Oak</span>
-          </div>
-        </div>
-
-        <!-- Name & Shape -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label for="pmLabelInput" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Piece Name</label>
-            <input id="pmLabelInput" type="text" value="Custom Piece" placeholder="e.g. Shelf, Apron, Leg" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-          </div>
-          <div>
-            <label for="pmFinishSelect" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Finish</label>
-            <select id="pmFinishSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white outline-none focus:border-crimson">
-              <option value="matte">Matte Oil</option>
-              <option value="satin" selected>Satin Varnish</option>
-              <option value="gloss">Gloss Lacquer</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <span class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Shape</span>
-          <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6 text-[10px]">
-            <button type="button" data-pm-shape="box" class="pm-shape-btn rounded-lg border border-crimson bg-crimson/20 px-2 py-1.5 font-semibold text-white transition">Box</button>
-            <button type="button" data-pm-shape="rounded" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Rounded</button>
-            <button type="button" data-pm-shape="cylinder" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Cylinder</button>
-            <button type="button" data-pm-shape="tapered" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Tapered</button>
-            <button type="button" data-pm-shape="wedge" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Wedge</button>
-            <button type="button" data-pm-shape="arch" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Arch</button>
-          </div>
-        </div>
-
-        <!-- Dimensions -->
-        <div class="grid grid-cols-3 gap-2 sm:grid-cols-5 text-xs">
-          <div>
-            <label for="pmWInput" class="mb-1 block text-[10px] text-neutral-400">Width (mm)</label>
-            <input id="pmWInput" type="number" min="5" max="4000" value="400" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-          <div>
-            <label for="pmDInput" class="mb-1 block text-[10px] text-neutral-400">Depth (mm)</label>
-            <input id="pmDInput" type="number" min="5" max="4000" value="200" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-          <div>
-            <label for="pmHInput" class="mb-1 block text-[10px] text-neutral-400">Height (mm)</label>
-            <input id="pmHInput" type="number" min="3" max="4000" value="19" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-          <div id="pmRadiusWrap">
-            <label for="pmRadiusInput" class="mb-1 block text-[10px] text-neutral-400">Radius (mm)</label>
-            <input id="pmRadiusInput" type="number" min="0" max="200" value="18" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-          <div id="pmTaperWrap">
-            <label for="pmTaperInput" class="mb-1 block text-[10px] text-neutral-400">Taper (%)</label>
-            <input id="pmTaperInput" type="number" min="10" max="100" value="65" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-        </div>
-
-        <!-- Rotation -->
-        <div class="grid grid-cols-3 gap-2 text-xs">
-          <div>
-            <label for="pmRxInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot X (°)</span><button type="button" data-pm-rot="rx" class="text-crimson hover:underline">+90°</button></label>
-            <input id="pmRxInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-          <div>
-            <label for="pmRyInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot Y (°)</span><button type="button" data-pm-rot="ry" class="text-crimson hover:underline">+90°</button></label>
-            <input id="pmRyInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-          <div>
-            <label for="pmRzInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot Z (°)</span><button type="button" data-pm-rot="rz" class="text-crimson hover:underline">+90°</button></label>
-            <input id="pmRzInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
-          </div>
-        </div>
-
-        <!-- Wood Species Selector -->
-        <div>
-          <span class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Wood Species</span>
-          <div id="pmWoodGrid" class="grid grid-cols-2 gap-1.5 sm:grid-cols-4 text-[11px]"></div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between border-t border-borderline px-4 py-3">
-        <button type="button" id="pmCancelBtn" class="rounded-lg border border-borderline px-3 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">Cancel</button>
-        <button type="button" id="pmAddConfirmBtn" class="flex items-center gap-1.5 rounded-lg bg-crimson px-4 py-1.5 text-xs font-semibold text-white hover:bg-crimson-hover transition">
-          <i data-lucide="plus" class="h-3.5 w-3.5"></i> Add to Studio
-        </button>
-      </div>
-    </div>
-  </div>
+  
 </body>
 </html>
