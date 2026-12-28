@@ -486,8 +486,11 @@
                 <button type="button" data-move-axis="x" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
                 <button type="button" data-move-axis="y" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Y</button>
                 <button type="button" data-move-axis="z" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Z</button>
+                <span class="mx-0.5 h-3 w-px bg-borderline"></span>
+                <button type="button" id="moveSnapToggleBtn" class="rounded border border-crimson bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
               </div>
               <div class="flex items-center gap-1.5">
+                <button type="button" id="moveSnapNowBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-40" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
                 <button type="button" id="moveResetOneBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-40" disabled>Reset Piece</button>
                 <button type="button" id="moveResetAllBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition">Reset All</button>
                 <button type="button" id="moveDoneBtn" class="rounded bg-crimson px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
@@ -2163,6 +2166,7 @@
       exploded: false,
       moveMode: false,
       moveAxis: 'free',       // 'free' | 'x' | 'y' | 'z'
+      moveSnap: true,         // magnetic face/center + 10mm grid snap
       partOffsets: {},        // { [childIndex]: [dx, dy, dz] } in meters
       partOffsetsKey: '',
       selectedPartIdx: null,
@@ -2772,6 +2776,10 @@
         let moveHelper = null;
         let moveDraggingPart = false;
         let moveActiveObj = null;
+        let moveRawOffset = [0, 0, 0];
+        let moveAppliedOffset = [0, 0, 0];
+        let moveBasePos = new THREE.Vector3();
+        let moveSnappedLabel = '';
 
         function getCurrentOffsetsKey() {
           return `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
@@ -2828,18 +2836,28 @@
           const statusEl = document.getElementById('moveStatusText');
           const deltaEl = document.getElementById('moveDeltaText');
           const resetOne = document.getElementById('moveResetOneBtn');
+          const snapNowBtn = document.getElementById('moveSnapNowBtn');
+          const snapToggle = document.getElementById('moveSnapToggleBtn');
+          if (snapToggle) {
+            snapToggle.textContent = state.moveSnap ? 'Snap: ON' : 'Snap: OFF';
+            snapToggle.className = state.moveSnap
+              ? 'rounded border border-crimson bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-white transition'
+              : 'rounded border border-borderline px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white transition';
+          }
           const totalMoved = Object.keys(state.partOffsets || {}).length;
           if (state.selectedPartIdx !== null && getMoveableChildren()[state.selectedPartIdx]) {
-            if (statusEl) statusEl.textContent = `Selected Piece #${state.selectedPartIdx + 1} · Drag to move (${state.moveAxis.toUpperCase()}).`;
+            if (statusEl) statusEl.textContent = `Selected Piece #${state.selectedPartIdx + 1} · Drag to move (${state.moveAxis.toUpperCase()})${moveSnappedLabel ? ' · ' + moveSnappedLabel : ''}.`;
             const off = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
             if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
             if (resetOne) resetOne.disabled = false;
+            if (snapNowBtn) snapNowBtn.disabled = false;
           } else {
             if (statusEl) statusEl.textContent = totalMoved > 0
               ? `${totalMoved} piece${totalMoved === 1 ? '' : 's'} repositioned · Tap a piece to select & drag.`
               : 'Tap any piece in the viewport and drag to move it. Drag empty space to orbit.';
             if (deltaEl) deltaEl.textContent = '';
             if (resetOne) resetOne.disabled = true;
+            if (snapNowBtn) snapNowBtn.disabled = true;
           }
         }
 
@@ -2898,6 +2916,82 @@
           return { obj, point: hits[0].point.clone() };
         }
 
+        function computeMagneticSnap(targetObj, faceTol = 0.028, centerTol = 0.016, gridStep = 0.01) {
+          const items = getMoveableChildren().filter(o => o !== targetObj);
+          const tBox = new THREE.Box3().setFromObject(targetObj);
+          const tCenter = new THREE.Vector3();
+          tBox.getCenter(tCenter);
+          const axes = state.moveAxis === 'free' ? ['x', 'y', 'z'] : [state.moveAxis];
+          const snapDelta = new THREE.Vector3(0, 0, 0);
+          let snappedFace = false;
+          const oBox = new THREE.Box3();
+          const oCenter = new THREE.Vector3();
+
+          axes.forEach(ax => {
+            let bestAbs = Infinity;
+            let bestD = 0;
+            let found = false;
+            for (let i = 0; i < items.length; i++) {
+              oBox.setFromObject(items[i]);
+              oBox.getCenter(oCenter);
+              const candidates = [
+                { d: oBox.max[ax] - tBox.min[ax], tol: faceTol }, // flush min-to-max
+                { d: oBox.min[ax] - tBox.max[ax], tol: faceTol }, // flush max-to-min
+                { d: oBox.min[ax] - tBox.min[ax], tol: centerTol }, // aligned min edge
+                { d: oBox.max[ax] - tBox.max[ax], tol: centerTol }, // aligned max edge
+                { d: oCenter[ax] - tCenter[ax], tol: centerTol }    // aligned center
+              ];
+              for (const c of candidates) {
+                const ad = Math.abs(c.d);
+                if (ad <= c.tol && ad < bestAbs) {
+                  bestAbs = ad;
+                  bestD = c.d;
+                  found = true;
+                }
+              }
+            }
+            if (found) {
+              snapDelta[ax] = bestD;
+              snappedFace = true;
+            }
+          });
+          return { snapDelta, snappedFace, gridStep };
+        }
+
+        function snapSelectedPieceNow() {
+          if (state.selectedPartIdx === null) return;
+          const items = getMoveableChildren();
+          const obj = items[state.selectedPartIdx];
+          if (!obj) return;
+          // Use a generous search radius for explicit one-tap Snap Now
+          const { snapDelta, snappedFace } = computeMagneticSnap(obj, 0.12, 0.06, 0.01);
+          const idx = state.selectedPartIdx;
+          if (!state.partOffsets[idx]) state.partOffsets[idx] = [0, 0, 0];
+          if (snappedFace) {
+            obj.position.add(snapDelta);
+            state.partOffsets[idx][0] += snapDelta.x;
+            state.partOffsets[idx][1] += snapDelta.y;
+            state.partOffsets[idx][2] += snapDelta.z;
+            moveSnappedLabel = 'Snapped to neighbor';
+            showToast('Piece snapped flush to nearest neighbor');
+          } else {
+            // Fallback: snap offset to nearest 10 mm grid step
+            const axes = state.moveAxis === 'free' ? [0, 1, 2] : [state.moveAxis === 'x' ? 0 : state.moveAxis === 'y' ? 1 : 2];
+            const g = 0.01;
+            const d = [0, 0, 0];
+            axes.forEach(ai => {
+              const target = Math.round(state.partOffsets[idx][ai] / g) * g;
+              d[ai] = target - state.partOffsets[idx][ai];
+              state.partOffsets[idx][ai] = target;
+            });
+            obj.position.x += d[0]; obj.position.y += d[1]; obj.position.z += d[2];
+            moveSnappedLabel = 'Snapped to 10 mm grid';
+            showToast('Piece snapped to 10 mm grid');
+          }
+          if (moveHelper) moveHelper.update();
+          updateMoveBarUi();
+        }
+
         function startPartDrag(clientX, clientY) {
           const hit = pickMoveablePart(clientX, clientY);
           if (!hit) {
@@ -2925,6 +3019,11 @@
             moveDragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hit.point);
           }
           movePrevPoint.copy(hit.point);
+          const curOff = state.partOffsets[idx] || [0, 0, 0];
+          moveRawOffset = [curOff[0], curOff[1], curOff[2]];
+          moveAppliedOffset = [curOff[0], curOff[1], curOff[2]];
+          moveBasePos.copy(hit.obj.position).sub(new THREE.Vector3(curOff[0], curOff[1], curOff[2]));
+          moveSnappedLabel = '';
           if (canvas) canvas.style.cursor = 'grabbing';
           updateMoveBarUi();
           return true;
@@ -2942,12 +3041,40 @@
           if (state.moveAxis === 'x') { delta.y = 0; delta.z = 0; }
           else if (state.moveAxis === 'y') { delta.x = 0; delta.z = 0; }
           else if (state.moveAxis === 'z') { delta.x = 0; delta.y = 0; }
-          moveActiveObj.position.add(delta);
+          moveRawOffset[0] += delta.x;
+          moveRawOffset[1] += delta.y;
+          moveRawOffset[2] += delta.z;
           const idx = state.selectedPartIdx;
-          if (!state.partOffsets[idx]) state.partOffsets[idx] = [0, 0, 0];
-          state.partOffsets[idx][0] += delta.x;
-          state.partOffsets[idx][1] += delta.y;
-          state.partOffsets[idx][2] += delta.z;
+          let targetOff = [moveRawOffset[0], moveRawOffset[1], moveRawOffset[2]];
+          moveSnappedLabel = '';
+          // First move object to its raw unsnapped position for clean snap testing
+          moveActiveObj.position.set(
+            moveBasePos.x + targetOff[0],
+            moveBasePos.y + targetOff[1],
+            moveBasePos.z + targetOff[2]
+          );
+          if (state.moveSnap) {
+            const { snapDelta, snappedFace, gridStep } = computeMagneticSnap(moveActiveObj, 0.026, 0.014, 0.01);
+            if (snappedFace) {
+              targetOff[0] += snapDelta.x;
+              targetOff[1] += snapDelta.y;
+              targetOff[2] += snapDelta.z;
+              moveSnappedLabel = 'Snapped';
+            } else {
+              const axIdx = state.moveAxis === 'free' ? [0, 1, 2] : [state.moveAxis === 'x' ? 0 : state.moveAxis === 'y' ? 1 : 2];
+              axIdx.forEach(ai => {
+                targetOff[ai] = Math.round(targetOff[ai] / gridStep) * gridStep;
+              });
+              moveSnappedLabel = 'Grid 10mm';
+            }
+            moveActiveObj.position.set(
+              moveBasePos.x + targetOff[0],
+              moveBasePos.y + targetOff[1],
+              moveBasePos.z + targetOff[2]
+            );
+          }
+          moveAppliedOffset = [targetOff[0], targetOff[1], targetOff[2]];
+          state.partOffsets[idx] = [targetOff[0], targetOff[1], targetOff[2]];
           if (moveHelper) moveHelper.update();
           updateMoveBarUi();
         }
@@ -2965,6 +3092,15 @@
         if (_moveToggleBtn) _moveToggleBtn.addEventListener('click', () => setMoveMode(!state.moveMode));
         const _moveDoneBtn = document.getElementById('moveDoneBtn');
         if (_moveDoneBtn) _moveDoneBtn.addEventListener('click', () => setMoveMode(false));
+        const _moveSnapToggle = document.getElementById('moveSnapToggleBtn');
+        if (_moveSnapToggle) _moveSnapToggle.addEventListener('click', () => {
+          state.moveSnap = !state.moveSnap;
+          moveSnappedLabel = '';
+          updateMoveBarUi();
+          showToast(state.moveSnap ? 'Snap ON (neighbor faces + 10 mm grid)' : 'Snap OFF (free drag)');
+        });
+        const _moveSnapNow = document.getElementById('moveSnapNowBtn');
+        if (_moveSnapNow) _moveSnapNow.addEventListener('click', () => snapSelectedPieceNow());
         document.querySelectorAll('.move-axis-btn').forEach(b => {
           b.addEventListener('click', () => {
             state.moveAxis = b.dataset.moveAxis || 'free';
