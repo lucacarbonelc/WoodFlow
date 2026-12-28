@@ -490,12 +490,25 @@
                 <button type="button" id="moveSnapToggleBtn" class="rounded border border-crimson bg-crimson/20 px-2 py-0.5 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
               </div>
               <div class="flex items-center gap-1.5">
+                <button type="button" id="moveUndoBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo last move (Ctrl/Cmd+Z)">
+                  <i data-lucide="undo-2" class="h-3 w-3"></i> Undo
+                </button>
+                <button type="button" id="moveRedoBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo move (Ctrl/Cmd+Shift+Z)">
+                  <i data-lucide="redo-2" class="h-3 w-3"></i> Redo
+                </button>
                 <button type="button" id="moveSnapNowBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-40" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
+                <button type="button" id="moveAddToggleBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition" title="Add a new wooden piece to this model">
+                  <i data-lucide="plus" class="h-3 w-3"></i> Add
+                </button>
+                <button type="button" id="moveDeleteBtn" class="flex items-center gap-1 rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece (undoable)">
+                  <i data-lucide="trash-2" class="h-3 w-3"></i> Delete
+                </button>
                 <button type="button" id="moveResetOneBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-40" disabled>Reset Piece</button>
                 <button type="button" id="moveResetAllBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition">Reset All</button>
                 <button type="button" id="moveDoneBtn" class="rounded bg-crimson px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
               </div>
             </div>
+            
             <div class="flex items-center justify-between gap-2 text-[10px]">
               <span id="moveStatusText" class="text-neutral-300">Tap any piece in the viewport and drag to move it. Drag empty space to orbit.</span>
               <span id="moveDeltaText" class="font-mono text-neutral-400 shrink-0"></span>
@@ -2169,6 +2182,8 @@
       moveSnap: true,         // magnetic face/center + 10mm grid snap
       partOffsets: {},        // { [childIndex]: [dx, dy, dz] } in meters
       partOffsetsKey: '',
+      deletedPartIdxs: {},    // { [childIndex]: true }
+      addedPieces: [],        // [{ id, label, W, D, H, role, x, y, z }] (meters)
       selectedPartIdx: null,
       jointType: 'mortise',   // active brush / legacy fallback
       jointZone: 'all',       // 'all' | 'top' | 'bottom' | 'shelf'
@@ -2780,6 +2795,78 @@
         let moveAppliedOffset = [0, 0, 0];
         let moveBasePos = new THREE.Vector3();
         let moveSnappedLabel = '';
+        let moveUndoStack = [];
+        let moveRedoStack = [];
+        let moveDragSnapshot = null;
+        let moveDragDidChange = false;
+
+        function cloneOffsets(obj) {
+          const out = {};
+          if (obj) {
+            Object.keys(obj).forEach(k => {
+              const v = obj[k];
+              if (Array.isArray(v) && v.length === 3) out[k] = [v[0], v[1], v[2]];
+            });
+          }
+          return out;
+        }
+
+        function cloneDeleted(obj) {
+          return Object.assign({}, obj || {});
+        }
+
+        function cloneAdded(arr) {
+          return (arr || []).map(p => Object.assign({}, p));
+        }
+
+        function snapshotMoveState(offsetsOverride) {
+          return {
+            offsets: cloneOffsets(offsetsOverride || state.partOffsets),
+            deleted: cloneDeleted(state.deletedPartIdxs),
+            added: cloneAdded(state.addedPieces),
+            selected: state.selectedPartIdx
+          };
+        }
+
+        function pushMoveHistory(snapshotObj) {
+          const entry = snapshotObj && snapshotObj.offsets
+            ? snapshotObj
+            : snapshotMoveState(snapshotObj);
+          moveUndoStack.push(entry);
+          if (moveUndoStack.length > 50) moveUndoStack.shift();
+          moveRedoStack = [];
+        }
+
+        function applyHistoryEntry(entry) {
+          state.partOffsets = cloneOffsets(entry.offsets);
+          state.deletedPartIdxs = cloneDeleted(entry.deleted);
+          state.addedPieces = cloneAdded(entry.added);
+          state.selectedPartIdx = entry.selected !== undefined ? entry.selected : null;
+          moveSnappedLabel = '';
+          rebuild3DModel();
+          const items = getMoveableChildren();
+          if (state.moveMode && state.selectedPartIdx !== null && items[state.selectedPartIdx] && items[state.selectedPartIdx].visible) {
+            attachMoveHelper(items[state.selectedPartIdx]);
+          } else {
+            state.selectedPartIdx = null;
+            clearMoveHelper();
+          }
+          updateMoveBarUi();
+        }
+
+        function undoMoveAction() {
+          if (!moveUndoStack.length) return;
+          moveRedoStack.push(snapshotMoveState());
+          const prev = moveUndoStack.pop();
+          applyHistoryEntry(prev);
+        }
+
+        function redoMoveAction() {
+          if (!moveRedoStack.length) return;
+          moveUndoStack.push(snapshotMoveState());
+          const next = moveRedoStack.pop();
+          applyHistoryEntry(next);
+        }
 
         function getCurrentOffsetsKey() {
           return `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
@@ -2790,7 +2877,11 @@
           if (state.partOffsetsKey !== k) {
             state.partOffsetsKey = k;
             state.partOffsets = {};
+            state.deletedPartIdxs = {};
+            state.addedPieces = [];
             state.selectedPartIdx = null;
+            moveUndoStack = [];
+            moveRedoStack = [];
             clearMoveHelper();
           }
         }
@@ -2836,8 +2927,13 @@
           const statusEl = document.getElementById('moveStatusText');
           const deltaEl = document.getElementById('moveDeltaText');
           const resetOne = document.getElementById('moveResetOneBtn');
+          const deleteBtn = document.getElementById('moveDeleteBtn');
           const snapNowBtn = document.getElementById('moveSnapNowBtn');
           const snapToggle = document.getElementById('moveSnapToggleBtn');
+          const undoBtn = document.getElementById('moveUndoBtn');
+          const redoBtn = document.getElementById('moveRedoBtn');
+          if (undoBtn) undoBtn.disabled = moveUndoStack.length === 0;
+          if (redoBtn) redoBtn.disabled = moveRedoStack.length === 0;
           if (snapToggle) {
             snapToggle.textContent = state.moveSnap ? 'Snap: ON' : 'Snap: OFF';
             snapToggle.className = state.moveSnap
@@ -2845,18 +2941,28 @@
               : 'rounded border border-borderline px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white transition';
           }
           const totalMoved = Object.keys(state.partOffsets || {}).length;
-          if (state.selectedPartIdx !== null && getMoveableChildren()[state.selectedPartIdx]) {
-            if (statusEl) statusEl.textContent = `Selected Piece #${state.selectedPartIdx + 1} · Drag to move (${state.moveAxis.toUpperCase()})${moveSnappedLabel ? ' · ' + moveSnappedLabel : ''}.`;
+          const totalDeleted = Object.keys(state.deletedPartIdxs || {}).length;
+          const totalAdded = (state.addedPieces || []).length;
+          const selObj = state.selectedPartIdx !== null ? getMoveableChildren()[state.selectedPartIdx] : null;
+          if (selObj && selObj.visible !== false) {
+            const pLabel = selObj.userData && selObj.userData.__wfLabel ? selObj.userData.__wfLabel : `Piece #${state.selectedPartIdx + 1}`;
+            if (statusEl) statusEl.textContent = `Selected ${pLabel} · Drag (${state.moveAxis.toUpperCase()})${moveSnappedLabel ? ' · ' + moveSnappedLabel : ''}.`;
             const off = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
             if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
             if (resetOne) resetOne.disabled = false;
+            if (deleteBtn) deleteBtn.disabled = false;
             if (snapNowBtn) snapNowBtn.disabled = false;
           } else {
-            if (statusEl) statusEl.textContent = totalMoved > 0
-              ? `${totalMoved} piece${totalMoved === 1 ? '' : 's'} repositioned · Tap a piece to select & drag.`
-              : 'Tap any piece in the viewport and drag to move it. Drag empty space to orbit.';
+            const partsSummary = [];
+            if (totalMoved > 0) partsSummary.push(`${totalMoved} moved`);
+            if (totalAdded > 0) partsSummary.push(`${totalAdded} added`);
+            if (totalDeleted > 0) partsSummary.push(`${totalDeleted} deleted`);
+            if (statusEl) statusEl.textContent = partsSummary.length
+              ? `${partsSummary.join(' · ')} · Tap a piece to select & edit.`
+              : 'Tap any piece to move/delete, or use + Add to create a new piece.';
             if (deltaEl) deltaEl.textContent = '';
             if (resetOne) resetOne.disabled = true;
+            if (deleteBtn) deleteBtn.disabled = true;
             if (snapNowBtn) snapNowBtn.disabled = true;
           }
         }
@@ -2866,6 +2972,9 @@
           const items = getMoveableChildren();
           items.forEach((obj, idx) => {
             obj.userData.__wfPartIdx = idx;
+            if (state.deletedPartIdxs && state.deletedPartIdxs[idx]) {
+              obj.visible = false;
+            }
             const off = state.partOffsets[idx];
             if (off && Array.isArray(off) && off.length === 3) {
               obj.position.x += off[0];
@@ -2873,9 +2982,12 @@
               obj.position.z += off[2];
             }
           });
-          if (state.moveMode && state.selectedPartIdx !== null && items[state.selectedPartIdx]) {
+          if (state.moveMode && state.selectedPartIdx !== null && items[state.selectedPartIdx] && items[state.selectedPartIdx].visible) {
             attachMoveHelper(items[state.selectedPartIdx]);
           } else if (!state.moveMode) {
+            clearMoveHelper();
+          } else if (state.selectedPartIdx !== null && (!items[state.selectedPartIdx] || !items[state.selectedPartIdx].visible)) {
+            state.selectedPartIdx = null;
             clearMoveHelper();
           }
           updateMoveBarUi();
@@ -2904,7 +3016,7 @@
           moveNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
           moveNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
           moveRaycaster.setFromCamera(moveNdc, camera);
-          const targets = getMoveableChildren();
+          const targets = getMoveableChildren().filter(o => o.visible !== false);
           const hits = moveRaycaster.intersectObjects(targets, true)
             .filter(h => h.object && h.object.isMesh);
           if (!hits.length) return null;
@@ -2917,7 +3029,7 @@
         }
 
         function computeMagneticSnap(targetObj, faceTol = 0.028, centerTol = 0.016, gridStep = 0.01) {
-          const items = getMoveableChildren().filter(o => o !== targetObj);
+          const items = getMoveableChildren().filter(o => o !== targetObj && o.visible !== false);
           const tBox = new THREE.Box3().setFromObject(targetObj);
           const tCenter = new THREE.Vector3();
           tBox.getCenter(tCenter);
@@ -2965,6 +3077,7 @@
           if (!obj) return;
           // Use a generous search radius for explicit one-tap Snap Now
           const { snapDelta, snappedFace } = computeMagneticSnap(obj, 0.12, 0.06, 0.01);
+          pushMoveHistory(state.partOffsets);
           const idx = state.selectedPartIdx;
           if (!state.partOffsets[idx]) state.partOffsets[idx] = [0, 0, 0];
           if (snappedFace) {
@@ -3024,6 +3137,8 @@
           moveAppliedOffset = [curOff[0], curOff[1], curOff[2]];
           moveBasePos.copy(hit.obj.position).sub(new THREE.Vector3(curOff[0], curOff[1], curOff[2]));
           moveSnappedLabel = '';
+          moveDragSnapshot = cloneOffsets(state.partOffsets);
+          moveDragDidChange = false;
           if (canvas) canvas.style.cursor = 'grabbing';
           updateMoveBarUi();
           return true;
@@ -3075,6 +3190,7 @@
           }
           moveAppliedOffset = [targetOff[0], targetOff[1], targetOff[2]];
           state.partOffsets[idx] = [targetOff[0], targetOff[1], targetOff[2]];
+          moveDragDidChange = true;
           if (moveHelper) moveHelper.update();
           updateMoveBarUi();
         }
@@ -3082,7 +3198,13 @@
         function endPartDrag() {
           if (moveDraggingPart) {
             moveDraggingPart = false;
+            if (moveDragDidChange && moveDragSnapshot !== null) {
+              pushMoveHistory(moveDragSnapshot);
+            }
+            moveDragSnapshot = null;
+            moveDragDidChange = false;
             if (canvas) canvas.style.cursor = state.moveMode ? 'grab' : '';
+            updateMoveBarUi();
           }
         }
 
@@ -3101,6 +3223,348 @@
         });
         const _moveSnapNow = document.getElementById('moveSnapNowBtn');
         if (_moveSnapNow) _moveSnapNow.addEventListener('click', () => snapSelectedPieceNow());
+        const _moveUndoBtn = document.getElementById('moveUndoBtn');
+        if (_moveUndoBtn) _moveUndoBtn.addEventListener('click', () => undoMoveAction());
+        const _moveRedoBtn = document.getElementById('moveRedoBtn');
+        if (_moveRedoBtn) _moveRedoBtn.addEventListener('click', () => redoMoveAction());
+        const _moveDeleteBtn = document.getElementById('moveDeleteBtn');
+        if (_moveDeleteBtn) _moveDeleteBtn.addEventListener('click', () => {
+          if (state.selectedPartIdx === null) return;
+          pushMoveHistory();
+          const idx = state.selectedPartIdx;
+          if (!state.deletedPartIdxs) state.deletedPartIdxs = {};
+          state.deletedPartIdxs[idx] = true;
+          state.selectedPartIdx = null;
+          clearMoveHelper();
+          rebuild3DModel();
+          updateMoveBarUi();
+          showToast('Piece deleted (tap Undo to restore)');
+        });
+        // --- Piece Modeler Modal & Shared Parametric Geometry Builder ---
+        function buildCustomPieceGeometry(ap) {
+          const W = Math.max(0.005, Number(ap.W) || 0.4);
+          const D = Math.max(0.005, Number(ap.D) || 0.2);
+          const H = Math.max(0.003, Number(ap.H) || 0.019);
+          const shape = ap.shape || 'box';
+          const rad = Math.min(Math.min(W, D) * 0.45, Math.max(0, Number(ap.radius) || 0.018));
+          const taper = Math.max(0.1, Math.min(1.0, (Number(ap.taperPct) || 65) / 100));
+
+          if (shape === 'cylinder') {
+            const r = Math.min(W, D) / 2;
+            return new THREE.CylinderGeometry(r, r, H, 28);
+          }
+          if (shape === 'tapered') {
+            const rBot = Math.min(W, D) / 2;
+            const rTop = rBot * taper;
+            return new THREE.CylinderGeometry(rTop, rBot, H, 24);
+          }
+          if (shape === 'rounded' && rad > 0.001) {
+            const hw = W / 2, hd = D / 2, r = rad;
+            const s = new THREE.Shape();
+            s.moveTo(-hw + r, -hd);
+            s.lineTo(hw - r, -hd);
+            s.quadraticCurveTo(hw, -hd, hw, -hd + r);
+            s.lineTo(hw, hd - r);
+            s.quadraticCurveTo(hw, hd, hw - r, hd);
+            s.lineTo(-hw + r, hd);
+            s.quadraticCurveTo(-hw, hd, -hw, hd - r);
+            s.lineTo(-hw, -hd + r);
+            s.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+            const g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: true, bevelThickness: Math.min(0.002, H * 0.12), bevelSize: Math.min(0.002, r * 0.2), bevelSegments: 2 });
+            g.rotateX(Math.PI / 2);
+            g.center();
+            return g;
+          }
+          if (shape === 'wedge') {
+            const s = new THREE.Shape();
+            s.moveTo(-W / 2, -H / 2);
+            s.lineTo(W / 2, -H / 2);
+            s.lineTo(-W / 2, H / 2);
+            s.closePath();
+            const g = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false });
+            g.translate(0, 0, -D / 2);
+            g.center();
+            return g;
+          }
+          if (shape === 'arch') {
+            const archH = Math.min(H * 0.55, W * 0.25);
+            const s = new THREE.Shape();
+            s.moveTo(-W / 2, -H / 2);
+            s.lineTo(W / 2, -H / 2);
+            s.lineTo(W / 2, H / 2);
+            s.lineTo(W * 0.34, H / 2);
+            s.quadraticCurveTo(0, -H / 2 + archH, -W * 0.34, H / 2);
+            s.lineTo(-W / 2, H / 2);
+            s.closePath();
+            const g = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false });
+            g.translate(0, 0, -D / 2);
+            g.center();
+            return g;
+          }
+          return new THREE.BoxGeometry(W, H, D);
+        }
+
+        function buildCustomPieceMaterial(ap, matPrimary, matAccent) {
+          const woodId = ap.woodId;
+          const rough = ap.finish === 'matte' ? 0.78 : ap.finish === 'gloss' ? 0.24 : 0.48;
+          if (woodId && WOODS[woodId]) {
+            const mat = new THREE.MeshStandardMaterial({
+              map: typeof getWoodTexture === 'function' ? getWoodTexture(woodId) : null,
+              bumpMap: typeof getWoodBumpTexture === 'function' ? getWoodBumpTexture(woodId) : null,
+              bumpScale: 0.008,
+              color: 0xffffff,
+              roughness: rough,
+              metalness: 0.04
+            });
+            return mat;
+          }
+          return ap.role === 'accent' ? matAccent : matPrimary;
+        }
+
+        window.__wfBuildCustomPieceMesh = function(ap, matPrimary, matAccent, eMat) {
+          const geo = buildCustomPieceGeometry(ap);
+          const mat = buildCustomPieceMaterial(ap, matPrimary, matAccent);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), eMat || new THREE.LineBasicMaterial({ color: 0x050505, transparent: true, opacity: 0.35 })));
+          return mesh;
+        };
+
+        const pmDraft = {
+          label: 'Custom Piece',
+          shape: 'box',
+          wMm: 400,
+          dMm: 200,
+          hMm: 19,
+          radiusMm: 18,
+          taperPct: 65,
+          rx: 0,
+          ry: 0,
+          rz: 0,
+          woodId: 'whiteOak',
+          finish: 'satin'
+        };
+
+        let pmRenderer = null, pmScene = null, pmCamera = null, pmMesh = null, pmAnimId = null;
+        let pmOrbitTheta = 0.65, pmOrbitPhi = 1.05, pmDragging = false, pmLastX = 0, pmLastY = 0;
+
+        function initPmPreview() {
+          const cv = document.getElementById('pmPreviewCanvas');
+          if (!cv || pmRenderer) return;
+          pmRenderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: false });
+          pmRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          pmScene = new THREE.Scene();
+          pmScene.background = new THREE.Color(0x0d0d0f);
+          pmCamera = new THREE.PerspectiveCamera(36, 2, 0.02, 20);
+          pmScene.add(new THREE.HemisphereLight(0xffffff, 0x222228, 0.9));
+          const key = new THREE.DirectionalLight(0xfff5e8, 0.95);
+          key.position.set(2, 3, 2.5);
+          pmScene.add(key);
+          const rim = new THREE.DirectionalLight(0xe11d2e, 0.25);
+          rim.position.set(-2, 1, -2);
+          pmScene.add(rim);
+          const grid = new THREE.GridHelper(1.2, 12, 0x333338, 0x1b1b1f);
+          grid.position.y = -0.22;
+          pmScene.add(grid);
+
+          cv.addEventListener('pointerdown', (e) => { pmDragging = true; pmLastX = e.clientX; pmLastY = e.clientY; });
+          window.addEventListener('pointermove', (e) => {
+            if (!pmDragging) return;
+            pmOrbitTheta -= (e.clientX - pmLastX) * 0.012;
+            pmOrbitPhi = Math.max(0.2, Math.min(Math.PI - 0.2, pmOrbitPhi - (e.clientY - pmLastY) * 0.012));
+            pmLastX = e.clientX; pmLastY = e.clientY;
+          });
+          window.addEventListener('pointerup', () => { pmDragging = false; });
+        }
+
+        function updatePmPreviewMesh() {
+          if (!pmScene) return;
+          if (pmMesh) { pmScene.remove(pmMesh); pmMesh = null; }
+          const ap = {
+            shape: pmDraft.shape,
+            W: pmDraft.wMm / 1000,
+            D: pmDraft.dMm / 1000,
+            H: pmDraft.hMm / 1000,
+            radius: pmDraft.radiusMm / 1000,
+            taperPct: pmDraft.taperPct,
+            woodId: pmDraft.woodId,
+            finish: pmDraft.finish
+          };
+          pmMesh = window.__wfBuildCustomPieceMesh(ap, null, null, new THREE.LineBasicMaterial({ color: 0x050505, transparent: true, opacity: 0.45 }));
+          pmMesh.rotation.set(pmDraft.rx * Math.PI / 180, pmDraft.ry * Math.PI / 180, pmDraft.rz * Math.PI / 180);
+          pmScene.add(pmMesh);
+
+          const maxDim = Math.max(ap.W, ap.D, ap.H, 0.12);
+          pmCamera.userData.dist = maxDim * 2.5;
+          const badge = document.getElementById('pmDimsBadge');
+          if (badge) badge.textContent = `${pmDraft.wMm} × ${pmDraft.dMm} × ${pmDraft.hMm} mm · ${pmDraft.shape}`;
+          const wd = WOODS[pmDraft.woodId];
+          const wName = document.getElementById('pmWoodName');
+          const wSw = document.getElementById('pmWoodSwatch');
+          if (wd) {
+            if (wName) wName.textContent = wd.name;
+            if (wSw) wSw.style.backgroundColor = wd.baseHex;
+          }
+          const rw = document.getElementById('pmRadiusWrap');
+          const tw = document.getElementById('pmTaperWrap');
+          if (rw) rw.classList.toggle('opacity-35', pmDraft.shape !== 'rounded');
+          if (tw) tw.classList.toggle('opacity-35', pmDraft.shape !== 'tapered');
+        }
+
+        function renderPmLoop() {
+          const modal = document.getElementById('pieceModelerModal');
+          if (!modal || modal.classList.contains('hidden')) { pmAnimId = null; return; }
+          if (pmRenderer && pmCamera && pmScene) {
+            const cv = pmRenderer.domElement;
+            const w = cv.clientWidth || 500, h = cv.clientHeight || 210;
+            if (cv.width !== w * 2 || cv.height !== h * 2) {
+              pmRenderer.setSize(w, h, false);
+              pmCamera.aspect = w / h;
+              pmCamera.updateProjectionMatrix();
+            }
+            if (!pmDragging) pmOrbitTheta += 0.004;
+            const d = pmCamera.userData.dist || 1.0;
+            pmCamera.position.set(
+              d * Math.sin(pmOrbitPhi) * Math.sin(pmOrbitTheta),
+              d * Math.cos(pmOrbitPhi),
+              d * Math.sin(pmOrbitPhi) * Math.cos(pmOrbitTheta)
+            );
+            pmCamera.lookAt(0, 0, 0);
+            pmRenderer.render(pmScene, pmCamera);
+          }
+          pmAnimId = requestAnimationFrame(renderPmLoop);
+        }
+
+        function populatePmWoodGrid() {
+          const grid = document.getElementById('pmWoodGrid');
+          if (!grid || typeof WOODS !== 'object') return;
+          grid.innerHTML = Object.values(WOODS).map(w => {
+            const active = w.id === pmDraft.woodId;
+            return `<button type="button" data-pm-wood="${w.id}" class="pm-wood-btn flex items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition ${active ? 'border-crimson bg-crimson/15 text-white' : 'border-borderline bg-obsidian text-neutral-300 hover:border-white'}">
+              <span class="inline-block h-3.5 w-3.5 shrink-0 rounded-sm border border-white/20" style="background:${w.baseHex}"></span>
+              <span class="truncate text-[10.5px] font-medium">${w.short || w.name}</span>
+            </button>`;
+          }).join('');
+          grid.querySelectorAll('.pm-wood-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              pmDraft.woodId = btn.dataset.pmWood;
+              populatePmWoodGrid();
+              updatePmPreviewMesh();
+            });
+          });
+        }
+
+        function openPieceModeler() {
+          const modal = document.getElementById('pieceModelerModal');
+          if (!modal) return;
+          pmDraft.woodId = state.primaryWood || 'whiteOak';
+          modal.classList.remove('hidden');
+          populatePmWoodGrid();
+          initPmPreview();
+          updatePmPreviewMesh();
+          if (window.lucide) lucide.createIcons();
+          if (!pmAnimId) renderPmLoop();
+        }
+
+        function closePieceModeler() {
+          const modal = document.getElementById('pieceModelerModal');
+          if (modal) modal.classList.add('hidden');
+        }
+
+        const _moveAddToggle = document.getElementById('moveAddToggleBtn');
+        if (_moveAddToggle) _moveAddToggle.addEventListener('click', () => openPieceModeler());
+        const _pmClose = document.getElementById('pmCloseBtn');
+        if (_pmClose) _pmClose.addEventListener('click', () => closePieceModeler());
+        const _pmCancel = document.getElementById('pmCancelBtn');
+        if (_pmCancel) _pmCancel.addEventListener('click', () => closePieceModeler());
+
+        document.querySelectorAll('.pm-shape-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            pmDraft.shape = b.dataset.pmShape || 'box';
+            document.querySelectorAll('.pm-shape-btn').forEach(x => {
+              const on = x.dataset.pmShape === pmDraft.shape;
+              x.className = on
+                ? 'pm-shape-btn rounded-lg border border-crimson bg-crimson/20 px-2 py-1.5 font-semibold text-white transition'
+                : 'pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition';
+            });
+            updatePmPreviewMesh();
+          });
+        });
+
+        [['pmLabelInput', 'label', 'str'], ['pmFinishSelect', 'finish', 'str'],
+         ['pmWInput', 'wMm', 'num'], ['pmDInput', 'dMm', 'num'], ['pmHInput', 'hMm', 'num'],
+         ['pmRadiusInput', 'radiusMm', 'num'], ['pmTaperInput', 'taperPct', 'num'],
+         ['pmRxInput', 'rx', 'num'], ['pmRyInput', 'ry', 'num'], ['pmRzInput', 'rz', 'num']
+        ].forEach(([id, key, type]) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('input', () => {
+            pmDraft[key] = type === 'num' ? (Number(el.value) || 0) : el.value;
+            updatePmPreviewMesh();
+          });
+        });
+
+        document.querySelectorAll('[data-pm-rot]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.pmRot;
+            pmDraft[k] = (pmDraft[k] + 90) % 360;
+            const inp = document.getElementById(k === 'rx' ? 'pmRxInput' : k === 'ry' ? 'pmRyInput' : 'pmRzInput');
+            if (inp) inp.value = String(pmDraft[k]);
+            updatePmPreviewMesh();
+          });
+        });
+
+        const _pmConfirm = document.getElementById('pmAddConfirmBtn');
+        if (_pmConfirm) _pmConfirm.addEventListener('click', () => {
+          const wMm = Math.max(5, Math.min(4000, Number(pmDraft.wMm) || 400));
+          const dMm = Math.max(5, Math.min(4000, Number(pmDraft.dMm) || 200));
+          const hMm = Math.max(3, Math.min(4000, Number(pmDraft.hMm) || 19));
+          const label = (pmDraft.label || '').trim() || 'Custom Piece';
+          pushMoveHistory();
+          if (!state.addedPieces) state.addedPieces = [];
+          const spawnY = Math.max(0.25, (state.H / 1000) + hMm / 2000 + 0.14);
+          state.addedPieces.push({
+            id: 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+            label,
+            shape: pmDraft.shape,
+            W: wMm / 1000,
+            D: dMm / 1000,
+            H: hMm / 1000,
+            radius: Math.max(0, Number(pmDraft.radiusMm) || 0) / 1000,
+            taperPct: Math.max(10, Math.min(100, Number(pmDraft.taperPct) || 65)),
+            rx: pmDraft.rx || 0,
+            ry: pmDraft.ry || 0,
+            rz: pmDraft.rz || 0,
+            woodId: pmDraft.woodId || 'whiteOak',
+            finish: pmDraft.finish || 'satin',
+            role: 'primary',
+            x: 0,
+            y: spawnY,
+            z: 0
+          });
+          closePieceModeler();
+          rebuild3DModel();
+          const items = getMoveableChildren();
+          if (items.length > 0) {
+            state.selectedPartIdx = items.length - 1;
+            attachMoveHelper(items[state.selectedPartIdx]);
+          }
+          updateMoveBarUi();
+          showToast(`Added "${label}" (${wMm}×${dMm}×${hMm} mm)`);
+        });
+        window.addEventListener('keydown', (e) => {
+          if (!state.moveMode) return;
+          const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) redoMoveAction();
+            else undoMoveAction();
+          } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+            e.preventDefault();
+            redoMoveAction();
+          }
+        });
         document.querySelectorAll('.move-axis-btn').forEach(b => {
           b.addEventListener('click', () => {
             state.moveAxis = b.dataset.moveAxis || 'free';
@@ -3110,6 +3574,7 @@
         const _moveResetOne = document.getElementById('moveResetOneBtn');
         if (_moveResetOne) _moveResetOne.addEventListener('click', () => {
           if (state.selectedPartIdx !== null) {
+            pushMoveHistory(state.partOffsets);
             delete state.partOffsets[state.selectedPartIdx];
             rebuild3DModel();
             const items = getMoveableChildren();
@@ -3119,7 +3584,12 @@
         });
         const _moveResetAll = document.getElementById('moveResetAllBtn');
         if (_moveResetAll) _moveResetAll.addEventListener('click', () => {
+          if (Object.keys(state.partOffsets || {}).length > 0 || Object.keys(state.deletedPartIdxs || {}).length > 0 || (state.addedPieces || []).length > 0) {
+            pushMoveHistory();
+          }
           state.partOffsets = {};
+          state.deletedPartIdxs = {};
+          state.addedPieces = [];
           state.selectedPartIdx = null;
           clearMoveHelper();
           rebuild3DModel();
@@ -4394,6 +4864,22 @@
             }
           });
         }
+      }
+
+      if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0 && typeof window.__wfBuildCustomPieceMesh === 'function') {
+        state.addedPieces.forEach(ap => {
+          const apMesh = window.__wfBuildCustomPieceMesh(ap, matPrimary, matAccent, edgeMat);
+          if (apMesh) {
+            apMesh.position.set(ap.x || 0, ap.y || 0.4, ap.z || 0);
+            apMesh.rotation.set(
+              ((ap.rx || 0) * Math.PI) / 180,
+              ((ap.ry || 0) * Math.PI) / 180,
+              ((ap.rz || 0) * Math.PI) / 180
+            );
+            apMesh.userData.__wfLabel = ap.label || 'Custom Piece';
+            modelGroup.add(apMesh);
+          }
+        });
       }
 
       if (typeof window.__wfApplySavedPartOffsets === 'function') window.__wfApplySavedPartOffsets();
@@ -11263,5 +11749,116 @@ Rules:
     renderInfluences();
 
   </script>
+
+  <!-- PIECE MODELER MODAL (Add Custom 3D Piece with Live Preview) -->
+  <div id="pieceModelerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-borderline bg-surface shadow-2xl">
+      <div class="flex items-center justify-between border-b border-borderline px-4 py-3">
+        <div class="flex items-center gap-2">
+          <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-crimson/20 text-crimson">
+            <i data-lucide="box" class="h-4 w-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-white leading-tight">Piece Modeler</h3>
+            <p class="text-[10px] text-neutral-400">Shape, size, wood &amp; orientation before placing in Studio</p>
+          </div>
+        </div>
+        <button type="button" id="pmCloseBtn" class="rounded-lg border border-borderline px-2 py-1 text-xs text-neutral-400 hover:border-white hover:text-white transition">✕</button>
+      </div>
+
+      <div class="overflow-y-auto p-4 space-y-4">
+        <!-- Live 3D Preview -->
+        <div class="relative overflow-hidden rounded-xl border border-borderline bg-[#0d0d0f]">
+          <canvas id="pmPreviewCanvas" class="block h-[210px] w-full touch-none cursor-grab active:cursor-grabbing"></canvas>
+          <div id="pmDimsBadge" class="pointer-events-none absolute bottom-2 left-2 rounded-md border border-white/10 bg-black/70 px-2 py-0.5 font-mono text-[10px] text-neutral-200">400 × 200 × 19 mm</div>
+          <div id="pmWoodBadge" class="pointer-events-none absolute bottom-2 right-2 flex items-center gap-1.5 rounded-md border border-white/10 bg-black/70 px-2 py-0.5 text-[10px] text-neutral-200">
+            <span id="pmWoodSwatch" class="inline-block h-2.5 w-2.5 rounded-sm border border-white/20"></span>
+            <span id="pmWoodName">White Oak</span>
+          </div>
+        </div>
+
+        <!-- Name & Shape -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="pmLabelInput" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Piece Name</label>
+            <input id="pmLabelInput" type="text" value="Custom Piece" placeholder="e.g. Shelf, Apron, Leg" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-1.5 text-xs text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+          </div>
+          <div>
+            <label for="pmFinishSelect" class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Finish</label>
+            <select id="pmFinishSelect" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-xs text-white outline-none focus:border-crimson">
+              <option value="matte">Matte Oil</option>
+              <option value="satin" selected>Satin Varnish</option>
+              <option value="gloss">Gloss Lacquer</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <span class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Shape</span>
+          <div class="grid grid-cols-3 gap-1.5 sm:grid-cols-6 text-[10px]">
+            <button type="button" data-pm-shape="box" class="pm-shape-btn rounded-lg border border-crimson bg-crimson/20 px-2 py-1.5 font-semibold text-white transition">Box</button>
+            <button type="button" data-pm-shape="rounded" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Rounded</button>
+            <button type="button" data-pm-shape="cylinder" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Cylinder</button>
+            <button type="button" data-pm-shape="tapered" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Tapered</button>
+            <button type="button" data-pm-shape="wedge" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Wedge</button>
+            <button type="button" data-pm-shape="arch" class="pm-shape-btn rounded-lg border border-borderline bg-obsidian px-2 py-1.5 font-medium text-neutral-300 hover:border-white transition">Arch</button>
+          </div>
+        </div>
+
+        <!-- Dimensions -->
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-5 text-xs">
+          <div>
+            <label for="pmWInput" class="mb-1 block text-[10px] text-neutral-400">Width (mm)</label>
+            <input id="pmWInput" type="number" min="5" max="4000" value="400" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmDInput" class="mb-1 block text-[10px] text-neutral-400">Depth (mm)</label>
+            <input id="pmDInput" type="number" min="5" max="4000" value="200" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmHInput" class="mb-1 block text-[10px] text-neutral-400">Height (mm)</label>
+            <input id="pmHInput" type="number" min="3" max="4000" value="19" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div id="pmRadiusWrap">
+            <label for="pmRadiusInput" class="mb-1 block text-[10px] text-neutral-400">Radius (mm)</label>
+            <input id="pmRadiusInput" type="number" min="0" max="200" value="18" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div id="pmTaperWrap">
+            <label for="pmTaperInput" class="mb-1 block text-[10px] text-neutral-400">Taper (%)</label>
+            <input id="pmTaperInput" type="number" min="10" max="100" value="65" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+        </div>
+
+        <!-- Rotation -->
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div>
+            <label for="pmRxInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot X (°)</span><button type="button" data-pm-rot="rx" class="text-crimson hover:underline">+90°</button></label>
+            <input id="pmRxInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmRyInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot Y (°)</span><button type="button" data-pm-rot="ry" class="text-crimson hover:underline">+90°</button></label>
+            <input id="pmRyInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+          <div>
+            <label for="pmRzInput" class="mb-1 flex items-center justify-between text-[10px] text-neutral-400"><span>Rot Z (°)</span><button type="button" data-pm-rot="rz" class="text-crimson hover:underline">+90°</button></label>
+            <input id="pmRzInput" type="number" step="5" min="-360" max="360" value="0" class="w-full rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 font-mono text-white outline-none focus:border-crimson" />
+          </div>
+        </div>
+
+        <!-- Wood Species Selector -->
+        <div>
+          <span class="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Wood Species</span>
+          <div id="pmWoodGrid" class="grid grid-cols-2 gap-1.5 sm:grid-cols-4 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-borderline px-4 py-3">
+        <button type="button" id="pmCancelBtn" class="rounded-lg border border-borderline px-3 py-1.5 text-xs text-neutral-300 hover:border-white hover:text-white transition">Cancel</button>
+        <button type="button" id="pmAddConfirmBtn" class="flex items-center gap-1.5 rounded-lg bg-crimson px-4 py-1.5 text-xs font-semibold text-white hover:bg-crimson-hover transition">
+          <i data-lucide="plus" class="h-3.5 w-3.5"></i> Add to Studio
+        </button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
