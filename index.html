@@ -8424,6 +8424,215 @@ Rules:
           out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role });
         };
 
+        // Authentic orthographic Plans geometry for every built-in Design Influences model
+        const infId = state.influenceModelId;
+        if (infId) {
+          const Ti = Math.round(state.T || 20);
+          if (infId === 'krenov_cabinet_on_stand') {
+            const standH = Math.round(H * 0.46);
+            const caseH = H - standH;
+            const cW = Math.round(W * 0.96), cD = Math.round(D * 0.94);
+            const baseY = standH;
+            add('Top Panel', cW + 24, cD + 16, Ti, 0, baseY + caseH - Ti / 2, 0, 0, 0, 0, 'primary');
+            add('Bottom Panel', cW + 14, cD + 8, Ti, 0, baseY + Ti / 2, 0, 0, 0, 0, 'primary');
+            add('Left Side Panel', Ti, cD, caseH - 2 * Ti, -cW / 2 + Ti / 2, baseY + caseH / 2, 0, 0, 0, 0, 'primary');
+            add('Right Side Panel', Ti, cD, caseH - 2 * Ti, cW / 2 - Ti / 2, baseY + caseH / 2, 0, 0, 0, 0, 'primary');
+            add('Shelf Panel', cW - 2 * Ti, cD - 40, 14, 0, baseY + caseH * 0.48, -10, 0, 0, 0, 'accent');
+            add('Back Panel', cW - 12, 8, caseH - 12, 0, baseY + caseH / 2, -cD / 2 + 8, 0, 0, 0, 'accent');
+            const dW = Math.round((cW - 2 * Ti - 8) / 2);
+            add('Left Door', dW, 18, caseH - 2 * Ti - 8, -(dW / 2 + 2), baseY + caseH / 2, cD / 2 - 4, 0, 0, 0, 'primary');
+            add('Right Door', dW, 18, caseH - 2 * Ti - 8, (dW / 2 + 2), baseY + caseH / 2, cD / 2 - 4, 0, 0, 0, 'primary');
+            const lx = cW / 2 - 42, lz = cD / 2 - 40;
+            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', 28, 28, standH, x, standH / 2, z, 0, 0, 0, 'accent'));
+            add('Apron Rail', lx * 2, 20, 44, 0, standH - 22, lz, 0, 0, 0, 'accent');
+            add('Apron Rail', lx * 2, 20, 44, 0, standH - 22, -lz, 0, 0, 0, 'accent');
+            add('Side Apron', 20, lz * 2, 44, -lx, standH - 22, 0, 0, 0, 0, 'accent');
+            add('Side Apron', 20, lz * 2, 44, lx, standH - 22, 0, 0, 0, 0, 'accent');
+            add('Lower Stretcher', lx * 2, 22, 26, 0, Math.round(standH * 0.34), 0, 0, 0, 0, 'accent');
+            add('Side Stretcher', 22, lz * 2, 26, -lx, Math.round(standH * 0.34), 0, 0, 0, 0, 'accent');
+            add('Side Stretcher', 22, lz * 2, 26, lx, Math.round(standH * 0.34), 0, 0, 0, 0, 'accent');
+            return out;
+          }
+          if (infId === 'finnjuhl_credenza') {
+            const legH = Math.round(H * 0.30);
+            const gap = 22;
+            const bodyH = H - legH - gap;
+            const bodyY = legH + gap;
+            add('Top Panel', W, D, Ti, 0, bodyY + bodyH - Ti / 2, 0, 0, 0, 0, 'primary');
+            add('Bottom Panel', W, D, Ti, 0, bodyY + Ti / 2, 0, 0, 0, 0, 'primary');
+            add('Left Side Panel', Ti, D, bodyH - 2 * Ti, -W / 2 + Ti / 2, bodyY + bodyH / 2, 0, 0, 0, 0, 'primary');
+            add('Right Side Panel', Ti, D, bodyH - 2 * Ti, W / 2 - Ti / 2, bodyY + bodyH / 2, 0, 0, 0, 0, 'primary');
+            add('Back Panel', W - 12, 8, bodyH - 12, 0, bodyY + bodyH / 2, -D / 2 + 8, 0, 0, 0, 'accent');
+            const bayW = Math.round((W - 4 * Ti) / 3);
+            add('Left Sliding Door', bayW, 18, bodyH - 2 * Ti - 6, -(bayW + Ti), bodyY + bodyH / 2, D / 2 - 16, 0, 0, 0, 'primary');
+            add('Right Sliding Door', bayW, 18, bodyH - 2 * Ti - 6, (bayW + Ti), bodyY + bodyH / 2, D / 2 - 16, 0, 0, 0, 'primary');
+            const dH = Math.round((bodyH - 2 * Ti - 12) / 3);
+            [0, 1, 2].forEach(i => add('Drawer Front', bayW, 18, dH - 2, 0, bodyY + Ti + 3 + dH * (i + 0.5) + i * 3, D / 2 - 10, 0, 0, 0, 'accent'));
+            const lx = W / 2 - 130, lz = D / 2 - 70;
+            add('Cradle Rail', Math.round(W * 0.84), 32, 36, 0, legH - 18, -lz * 0.85, 0, 0, 0, 'accent');
+            add('Cradle Rail', Math.round(W * 0.84), 32, 36, 0, legH - 18, lz * 0.85, 0, 0, 0, 'accent');
+            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Tapered Leg', 36, 36, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
+            return out;
+          }
+          if (infId === 'perriand_meribel_stool') {
+            const seatT = Math.max(42, Math.round(Ti * 1.15));
+            const rad = Math.min(W, D) * 0.5;
+            add('Round Seat Slab', Math.round(rad * 2), Math.round(rad * 2), seatT, 0, H - seatT / 2, 0, 0, 0, 0, 'primary');
+            for (let i = 0; i < 3; i++) {
+              const ang = (i * Math.PI * 2) / 3 + Math.PI / 6;
+              const rMid = rad * 0.69;
+              add('Turned Leg', 40, 40, H - seatT * 0.1, Math.cos(ang) * rMid, (H - seatT * 0.1) / 2, Math.sin(ang) * rMid, 0, 0, 0, 'accent');
+            }
+            return out;
+          }
+          if (infId === 'perriand_les_arcs_bench') {
+            const seatT = Math.max(45, Ti);
+            const legH = H - seatT;
+            const pW = Math.round(D * 0.48);
+            add('Seat Plank Front', W, pW, seatT, 0, H - seatT / 2, pW / 2 + 3, 0, 0, 0, 'primary');
+            add('Seat Plank Rear', W, pW, seatT, 0, H - seatT / 2, -pW / 2 - 3, 0, 0, 0, 'primary');
+            const legX = Math.round(W * 0.35);
+            const splay = 0.09;
+            [-1, 1].forEach(dir => add('Splayed Trestle Leg', 42, Math.round(D * 0.78), legH, dir * legX, legH / 2, 0, 0, 0, dir * splay, 'accent'));
+            add('Center Stretcher', Math.round(W * 0.80), 32, 68, 0, Math.round(legH * 0.36), 0, 0, 0, 0, 'accent');
+            return out;
+          }
+          if (infId === 'nakashima_conoid_bench') {
+            const seatH = 430, seatT = Math.max(45, Ti);
+            add('Live-Edge Slab Seat', W, D, seatT, 0, seatH + seatT / 2, 0, 0, 0, 0, 'primary');
+            const lx = Math.round(W * 0.36);
+            [-1, 1].forEach(dir => {
+              add('Trestle Leg', 42, Math.round(D * 0.72), seatH, dir * lx, seatH / 2, 0, 0, 0, -dir * 0.06, 'accent');
+              add('Sled Foot', 68, Math.round(D * 0.86), 26, dir * lx, 13, 0, 0, 0, 0, 'accent');
+            });
+            add('Lower Stretcher', Math.round(W * 0.76), 26, 56, 0, Math.round(seatH * 0.32), -D * 0.08, 0, 0, 0, 'accent');
+            const backH = Math.max(280, H - seatH);
+            add('Backrest Crest Rail', Math.round(W * 0.78), 44, 36, Math.round(W * 0.05), seatH + seatT / 2 + backH, -D * 0.34, 0, 0, 0, 'primary');
+            for (let i = 0; i < 7; i++) {
+              const sx = -W * 0.28 + (W * 0.66) * (i / 6);
+              add('Backrest Spindle', 19, 19, backH, Math.round(sx), seatH + seatT / 2 + backH / 2, -D * 0.30, 0, 0, 0, 'accent');
+            }
+            return out;
+          }
+          if (infId === 'nakashima_minguren_table') {
+            const topT = Math.max(44, Ti), legH = H - topT;
+            add('Slab Top', W, D, topT, 0, H - topT / 2, 0, 0, 0, 0, 'primary');
+            const tx = Math.round(W * 0.31);
+            [-1, 1].forEach(dir => {
+              add('Trestle Post', 56, 160, legH - 36, dir * tx, 36 + (legH - 36) / 2, -D * 0.18, 0, 0, 0, 'accent');
+              add('Trestle Post', 56, 160, legH - 36, dir * tx, 36 + (legH - 36) / 2, D * 0.18, 0, 0, 0, 'accent');
+              add('Sled Foot', 72, Math.round(D * 0.78), 36, dir * tx, 18, 0, 0, 0, 0, 'accent');
+              add('Top Cleat', 72, Math.round(D * 0.68), 38, dir * tx, legH - 19, 0, 0, 0, 0, 'accent');
+            });
+            add('Center Stretcher', Math.round(W * 0.74), 34, 88, 0, Math.round(legH * 0.28), 0, 0, 0, 0, 'accent');
+            return out;
+          }
+          if (infId === 'krenov_wall_shelf') {
+            const sx = W / 2 - 95;
+            [-1, 1].forEach(dir => add('Side Stile', Ti, Math.round(D * 0.85), H, dir * sx, H / 2, 0, 0, 0, 0, 'accent'));
+            [0.18, 0.52, 0.84].forEach((pct, i) => {
+              const sd = Math.round(D * (i === 2 ? 0.68 : i === 1 ? 0.88 : 1.0));
+              add('Shelf Panel', W, sd, Ti, 0, Math.round(H * pct), -D / 2 + sd / 2, 0, 0, 0, 'primary');
+            });
+            add('Hanging Rail', W - 200, 16, 56, 0, Math.round(H * 0.06), -D / 2 + 16, 0, 0, 0, 'accent');
+            return out;
+          }
+          if (infId === 'wegner_dining_table') {
+            const topT = Math.max(28, Ti), legH = H - topT;
+            add('Table Top', W, D, topT, 0, H - topT / 2, 0, 0, 0, 0, 'primary');
+            const lx = W / 2 - 140, lz = D / 2 - 110;
+            add('Apron Rail', lx * 2, 26, 72, 0, legH - 48, lz, 0, 0, 0, 'accent');
+            add('Apron Rail', lx * 2, 26, 72, 0, legH - 48, -lz, 0, 0, 0, 'accent');
+            add('Side Apron', 26, lz * 2, 72, -lx, legH - 48, 0, 0, 0, 0, 'accent');
+            add('Side Apron', 26, lz * 2, 72, lx, legH - 48, 0, 0, 0, 0, 'accent');
+            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Tapered Leg', 46, 46, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
+            return out;
+          }
+          if (infId === 'wegner_workshop_stool') {
+            const seatT = 38, legH = H - seatT * 0.7;
+            add('Saddle Seat', W, D, seatT, 0, H - seatT / 2, 0, 0, 0, 0, 'primary');
+            const lx = Math.round(W * 0.34), lz = Math.round(D * 0.32);
+            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Turned Leg', 32, 32, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
+            add('Front Stretcher', Math.round(lx * 2.15), 20, 24, 0, Math.round(H * 0.32), lz, 0, 0, 0, 'accent');
+            add('Rear Stretcher', Math.round(lx * 2.15), 20, 24, 0, Math.round(H * 0.32), -lz, 0, 0, 0, 'accent');
+            add('Side Stretcher', 20, Math.round(lz * 2.18), 24, -lx, Math.round(H * 0.44), 0, 0, 0, 0, 'accent');
+            add('Side Stretcher', 20, Math.round(lz * 2.18), 24, lx, Math.round(H * 0.44), 0, 0, 0, 0, 'accent');
+            return out;
+          }
+          if (infId === 'shaker_trestle_table') {
+            const topT = Math.max(28, Ti), legH = H - topT;
+            add('Table Top', W - 160, D, topT, 0, H - topT / 2, 0, 0, 0, 0, 'primary');
+            add('Breadboard End', 78, D, topT, -W / 2 + 39, H - topT / 2, 0, 0, 0, 0, 'accent');
+            add('Breadboard End', 78, D, topT, W / 2 - 39, H - topT / 2, 0, 0, 0, 0, 'accent');
+            const tx = Math.round(W * 0.34);
+            [-1, 1].forEach(dir => {
+              add('Arched Shoe Foot', 62, Math.round(D * 0.78), 56, dir * tx, 28, 0, 0, 0, 0, 'accent');
+              add('Trestle Post', 68, 95, legH - 88, dir * tx, 56 + (legH - 88) / 2, 0, 0, 0, 0, 'primary');
+              add('Top Cleat', 72, Math.round(D * 0.80), 38, dir * tx, legH - 19, 0, 0, 0, 0, 'accent');
+            });
+            add('Center Stretcher', Math.round((tx + 82) * 2), 32, 76, 0, Math.round(legH * 0.25), 0, 0, 0, 0, 'accent');
+            return out;
+          }
+          if (infId === 'shaker_shop_bench') {
+            const topT = Math.max(48, Ti), legH = H - topT;
+            add('Benchtop Slab', W, Math.round(D * 0.78), topT, 0, H - topT / 2, Math.round(D * 0.11), 0, 0, 0, 'primary');
+            add('Tool Well Floor', W, Math.round(D * 0.22), 18, 0, H - topT + 9, -Math.round(D * 0.39), 0, 0, 0, 'accent');
+            add('Vise Jaw', 380, 42, 135, -Math.round(W * 0.30), H - 85, D / 2 + 28, 0, 0, 0, 'accent');
+            const lx = Math.round(W * 0.41), lz = Math.round(D * 0.34);
+            [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg Post', 72, 72, legH, x, legH / 2, z, 0, 0, 0, 'accent'));
+            add('Lower Shelf', Math.round(W * 0.84), Math.round(D * 0.64), 24, 0, Math.round(legH * 0.26), 0, 0, 0, 0, 'primary');
+            return out;
+          }
+          if (infId === 'arts_mission_bench') {
+            const seatH = 450, seatT = Math.max(34, Ti), armH = 670;
+            const lx = W / 2 - 70, lz = D / 2 - 50;
+            [-1, 1].forEach(dir => {
+              add('Front Post', 56, 56, armH, dir * lx, armH / 2, lz, 0, 0, 0, 'primary');
+              add('Rear Post', 56, 56, H, dir * lx, H / 2, -lz, 0, 0, 0, 'primary');
+              add('Armrest', 98, D - 10, 26, dir * lx, armH + 13, 10, 0, 0, 0, 'primary');
+              add('Side Rail', 26, lz * 2, 56, dir * lx, 160, 0, 0, 0, 0, 'accent');
+            });
+            add('Seat Plank', lx * 2, D - 60, seatT, 0, seatH + seatT / 2, 10, 0, 0, 0, 'primary');
+            add('Front Apron', lx * 2, 24, 68, 0, seatH - 34, lz, 0, 0, 0, 'accent');
+            add('Crest Rail', lx * 2, 28, 72, 0, H - 80, -lz, 0, 0, 0, 'primary');
+            add('Lower Back Rail', lx * 2, 24, 52, 0, seatH + 60, -lz, 0, 0, 0, 'primary');
+            for (let i = 0; i < 9; i++) {
+              const sx = -lx + 90 + ((lx * 2 - 180) * i) / 8;
+              add('Backrest Slat', 52, 18, H - seatH - 150, Math.round(sx), seatH + 70 + (H - seatH - 150) / 2, -lz, 0, 0, 0, 'accent');
+            }
+            return out;
+          }
+          if (infId === 'mingei_tansu_credenza') {
+            const baseH = 68, bodyH = H - baseH;
+            add('Recessed Plinth', W - 50, D - 40, baseH, 0, baseH / 2, 0, 0, 0, 0, 'accent');
+            add('Top Panel', W, D, Ti, 0, H - Ti / 2, 0, 0, 0, 0, 'primary');
+            add('Bottom Panel', W, D, Ti, 0, baseH + Ti / 2, 0, 0, 0, 0, 'primary');
+            add('Left Side Panel', Ti, D, bodyH - 2 * Ti, -W / 2 + Ti / 2, baseH + bodyH / 2, 0, 0, 0, 0, 'primary');
+            add('Right Side Panel', Ti, D, bodyH - 2 * Ti, W / 2 - Ti / 2, baseH + bodyH / 2, 0, 0, 0, 0, 'primary');
+            const divX = Math.round(W * 0.10);
+            add('Vertical Divider', Ti, D - 20, bodyH - 2 * Ti, divX, baseH + bodyH / 2, 0, 0, 0, 0, 'primary');
+            const lSpan = divX - (-W / 2 + Ti);
+            add('Sliding Door', Math.round(lSpan * 0.52), 16, bodyH - 2 * Ti - 6, -W / 2 + Ti + lSpan * 0.26, baseH + bodyH / 2, D / 2 - 14, 0, 0, 0, 'primary');
+            add('Sliding Door', Math.round(lSpan * 0.52), 16, bodyH - 2 * Ti - 6, divX - lSpan * 0.26, baseH + bodyH / 2, D / 2 - 28, 0, 0, 0, 'primary');
+            const rSpan = (W / 2 - Ti) - divX, rCX = divX + rSpan / 2, dH = (bodyH - 2 * Ti - 10) / 3;
+            [0, 1, 2].forEach(i => add('Drawer Front', Math.round(rSpan - 6), 18, Math.round(dH - 2), rCX, baseH + Ti + 2 + dH * (i + 0.5) + i * 3, D / 2 - 8, 0, 0, 0, 'accent'));
+            return out;
+          }
+          if (infId === 'mingei_tea_shelving') {
+            [-W / 2 + 40, 60, W / 2 - 40].forEach(px => {
+              add('Corner Post', 26, 26, H, px, H / 2, -D / 2 + 30, 0, 0, 0, 'accent');
+              add('Corner Post', 26, 26, H, px, H / 2, D / 2 - 30, 0, 0, 0, 'accent');
+            });
+            add('Bottom Shelf', W, D, Ti, 0, 60, 0, 0, 0, 0, 'primary');
+            add('Lower Staggered Shelf', Math.round(W * 0.62), D, Ti, -Math.round(W * 0.19), Math.round(H * 0.36), 0, 0, 0, 0, 'primary');
+            add('Upper Staggered Shelf', Math.round(W * 0.56), D, Ti, Math.round(W * 0.22), Math.round(H * 0.58), 0, 0, 0, 0, 'primary');
+            add('Top Shelf', W, D, Ti, 0, Math.round(H * 0.90), 0, 0, 0, 0, 'primary');
+            const bW = Math.round(W * 0.42), bH = Math.round(H * 0.28);
+            add('Tea Cabinet Box', bW, D - 20, bH, W / 2 - bW / 2 - 40, 60 + bH / 2, 0, 0, 0, 0, 'primary');
+            return out;
+          }
+        }
+
         if (state.presetId === 'diningTable' || state.presetId === 'workbench') {
           const topT = state.presetId === 'workbench' ? 68 : 34;
           const legS = state.presetId === 'workbench' ? 76 : 56;
@@ -9558,82 +9767,205 @@ Rules:
       const aw = (typeof WOODS !== 'undefined' && WOODS[work.accentWood]) ? WOODS[work.accentWood] : pw;
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
+      const mid = work.modelId || '';
       const preset = work.preset || 'bench';
       let shapes = '';
-      if (preset === 'stool') {
+
+      if (mid === 'perriand_meribel_stool') {
+        shapes = `
+          <line x1="27" y1="36" x2="18" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="53" y1="36" x2="62" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="40" y1="38" x2="40" y2="64" stroke="${aDk}" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="40" cy="34" rx="22" ry="9" fill="${p1}" stroke="${pDk}" stroke-width="1.3"/>
+          <ellipse cx="40" cy="28" rx="22" ry="9" fill="${pHi}" stroke="${pDk}" stroke-width="1.3"/>
+          <circle cx="30" cy="27" r="2.1" fill="${a1}"/>
+          <circle cx="50" cy="27" r="2.1" fill="${a1}"/>
+          <circle cx="40" cy="32" r="2.1" fill="${a1}"/>`;
+      } else if (mid === 'perriand_les_arcs_bench') {
+        shapes = `
+          <polygon points="18,41 23,41 19,65 14,65" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
+          <polygon points="57,41 62,41 66,65 61,65" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
+          <rect x="13" y="54" width="54" height="4.5" rx="1" fill="${aDk}"/>
+          <rect x="13" y="51" width="2.5" height="10" fill="${pHi}"/>
+          <rect x="64.5" y="51" width="2.5" height="10" fill="${pHi}"/>
+          <rect x="8" y="34" width="64" height="6.5" rx="1" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="8" y1="37.2" x2="72" y2="37.2" stroke="${pDk}" stroke-width="1"/>`;
+      } else if (mid === 'nakashima_conoid_bench') {
+        shapes = `
+          <line x1="20" y1="20" x2="22" y2="41" stroke="${a1}" stroke-width="2" stroke-linecap="round"/>
+          <line x1="27" y1="20" x2="29" y2="41" stroke="${a1}" stroke-width="2" stroke-linecap="round"/>
+          <line x1="34" y1="20" x2="36" y2="41" stroke="${a1}" stroke-width="2" stroke-linecap="round"/>
+          <line x1="41" y1="20" x2="43" y2="41" stroke="${a1}" stroke-width="2" stroke-linecap="round"/>
+          <line x1="48" y1="20" x2="50" y2="41" stroke="${a1}" stroke-width="2" stroke-linecap="round"/>
+          <line x1="55" y1="20" x2="57" y2="41" stroke="${a1}" stroke-width="2" stroke-linecap="round"/>
+          <rect x="16" y="18" width="46" height="4" rx="1" fill="${pHi}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="16" y="45" width="4.5" height="20" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="58" y="45" width="4.5" height="20" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="13" y="63" width="11" height="3" rx="0.8" fill="${aDk}"/>
+          <rect x="55" y="63" width="11" height="3" rx="0.8" fill="${aDk}"/>
+          <rect x="18" y="57" width="42" height="3.5" fill="${aDk}"/>
+          <path d="M8 40 Q32 37 72 41 L71 46 Q42 48 8 45 Z" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>
+          <polygon points="24,41 29,40 29,43 24,42" fill="#e6cfa8"/>
+          <polygon points="50,41 55,42 55,44 50,43" fill="#e6cfa8"/>`;
+      } else if (mid === 'nakashima_minguren_table') {
+        shapes = `
+          <rect x="20" y="34" width="5" height="28" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="55" y="34" width="5" height="28" fill="${a1}" stroke="${aDk}" stroke-width="0.8"/>
+          <rect x="14" y="61" width="17" height="3.5" rx="1" fill="${aDk}"/>
+          <rect x="49" y="61" width="17" height="3.5" rx="1" fill="${aDk}"/>
+          <rect x="21" y="51" width="38" height="4.5" fill="${aDk}"/>
+          <path d="M7 29 Q28 24 73 28 L68 35 Q40 37 11 35 Z" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="9" y1="31.5" x2="70" y2="31.5" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="22" y="29.5" width="5" height="3.5" fill="#e6cfa8" rx="0.5"/>
+          <rect x="37.5" y="29.5" width="5" height="3.5" fill="#e6cfa8" rx="0.5"/>
+          <rect x="53" y="29.5" width="5" height="3.5" fill="#e6cfa8" rx="0.5"/>`;
+      } else if (mid === 'krenov_cabinet_on_stand') {
+        shapes = `
+          <line x1="25" y1="41" x2="23" y2="69" stroke="${a1}" stroke-width="2.6"/>
+          <line x1="55" y1="41" x2="57" y2="69" stroke="${a1}" stroke-width="2.6"/>
+          <rect x="24" y="40" width="32" height="3.5" fill="${aDk}"/>
+          <rect x="24" y="58" width="32" height="2.4" fill="${aDk}"/>
+          <rect x="21" y="13" width="38" height="28" fill="${p1}" stroke="${pDk}" stroke-width="1.3"/>
+          <rect x="19" y="11" width="42" height="3.2" fill="${pHi}" stroke="${pDk}" stroke-width="1"/>
+          <line x1="40" y1="14" x2="40" y2="41" stroke="${pDk}" stroke-width="1.2"/>
+          <rect x="37" y="24" width="1.6" height="7" fill="#18181b"/>
+          <rect x="41.4" y="24" width="1.6" height="7" fill="#18181b"/>`;
+      } else if (mid === 'krenov_wall_shelf') {
+        shapes = `
+          <path d="M19 14 L23 14 C27 32 27 50 22 66 L18 66 Z" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
+          <path d="M57 14 L61 14 L62 66 L58 66 C53 50 53 32 57 14 Z" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
+          <rect x="13" y="19" width="54" height="3.8" fill="${pHi}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="11" y="37" width="58" height="4" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="10" y="55" width="60" height="4.2" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>`;
+      } else if (mid === 'finnjuhl_credenza') {
+        shapes = `
+          <line x1="17" y1="49" x2="15" y2="65" stroke="${a1}" stroke-width="3.2"/>
+          <line x1="63" y1="49" x2="65" y2="65" stroke="${a1}" stroke-width="3.2"/>
+          <line x1="15" y1="62" x2="15" y2="66" stroke="#c5a04b" stroke-width="3.2"/>
+          <line x1="65" y1="62" x2="65" y2="66" stroke="#c5a04b" stroke-width="3.2"/>
+          <rect x="14" y="48" width="52" height="2.8" fill="${aDk}"/>
+          <rect x="9" y="23" width="62" height="23" fill="${p1}" stroke="${pDk}" stroke-width="1.3"/>
+          <rect x="30" y="24.5" width="20" height="6.2" fill="#d9cdb8" stroke="${pDk}" stroke-width="0.6"/>
+          <rect x="30" y="31.5" width="20" height="6.2" fill="#3b6e82" stroke="${pDk}" stroke-width="0.6"/>
+          <rect x="30" y="38.5" width="20" height="6.2" fill="${a1}" stroke="${pDk}" stroke-width="0.6"/>
+          <circle cx="23" cy="34.5" r="1.4" fill="#c5a04b"/>
+          <circle cx="57" cy="34.5" r="1.4" fill="#c5a04b"/>
+          <circle cx="40" cy="27.6" r="1.1" fill="#c5a04b"/>
+          <circle cx="40" cy="34.6" r="1.1" fill="#c5a04b"/>
+          <circle cx="40" cy="41.6" r="1.1" fill="#c5a04b"/>`;
+      } else if (mid === 'wegner_dining_table') {
+        shapes = `
+          <line x1="16" y1="33" x2="14" y2="64" stroke="${a1}" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="64" y1="33" x2="66" y2="64" stroke="${a1}" stroke-width="3.5" stroke-linecap="round"/>
+          <rect x="15" y="33" width="50" height="5" fill="${aDk}"/>
+          <rect x="8" y="26" width="64" height="5.2" rx="1" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>`;
+      } else if (mid === 'wegner_workshop_stool') {
+        shapes = `
+          <line x1="25" y1="27" x2="19" y2="66" stroke="${a1}" stroke-width="3.2" stroke-linecap="round"/>
+          <line x1="55" y1="27" x2="61" y2="66" stroke="${a1}" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="21" y="51" width="38" height="2.4" fill="${aDk}"/>
+          <rect x="22" y="42" width="36" height="2.2" fill="${aDk}" opacity="0.8"/>
+          <path d="M18 22 Q40 28 62 22 L62 28 Q40 34 18 28 Z" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>`;
+      } else if (mid === 'shaker_trestle_table') {
+        shapes = `
+          <path d="M15 62 L23 58 L31 62 L31 65 L15 65 Z" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <path d="M49 62 L57 58 L65 62 L65 65 L49 65 Z" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="21" y="31" width="4.5" height="29" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="54.5" y="31" width="4.5" height="29" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="17" y="49" width="46" height="4.2" fill="${aDk}"/>
+          <rect x="8" y="25" width="64" height="5.5" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="15" y1="25" x2="15" y2="30.5" stroke="${pDk}" stroke-width="1"/>
+          <line x1="65" y1="25" x2="65" y2="30.5" stroke="${pDk}" stroke-width="1"/>`;
+      } else if (mid === 'shaker_shop_bench') {
+        shapes = `
+          <rect x="13" y="32" width="5.5" height="33" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="61.5" y="32" width="5.5" height="33" fill="${a1}" stroke="${aDk}" stroke-width="0.9"/>
+          <rect x="15" y="53" width="50" height="4" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="8" y="24" width="64" height="7" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>
+          <rect x="14" y="28" width="16" height="7" rx="1" fill="${aDk}" stroke="${pDk}" stroke-width="0.8"/>
+          <line x1="17" y1="31.5" x2="27" y2="31.5" stroke="#18181b" stroke-width="2" stroke-linecap="round"/>`;
+      } else if (mid === 'arts_mission_bench') {
+        shapes = `
+          <rect x="11" y="13" width="5.5" height="53" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="63.5" y="13" width="5.5" height="53" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="16" y="16" width="48" height="5" fill="${pHi}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="20" y="21" width="3.5" height="22" fill="${a1}"/>
+          <rect x="27" y="21" width="3.5" height="22" fill="${a1}"/>
+          <rect x="34" y="21" width="3.5" height="22" fill="${a1}"/>
+          <rect x="41" y="21" width="3.5" height="22" fill="${a1}"/>
+          <rect x="48" y="21" width="3.5" height="22" fill="${a1}"/>
+          <rect x="55" y="21" width="3.5" height="22" fill="${a1}"/>
+          <rect x="8" y="33" width="11" height="3.2" fill="${pHi}" stroke="${pDk}" stroke-width="0.8"/>
+          <rect x="61" y="33" width="11" height="3.2" fill="${pHi}" stroke="${pDk}" stroke-width="0.8"/>
+          <rect x="14" y="43" width="52" height="5.5" fill="${p1}" stroke="${pDk}" stroke-width="1.1"/>
+          <rect x="15" y="55" width="50" height="3.5" fill="${aDk}"/>`;
+      } else if (mid === 'mingei_tansu_credenza') {
+        shapes = `
+          <rect x="12" y="54" width="56" height="5.5" fill="${aDk}"/>
+          <rect x="9" y="29" width="62" height="25" fill="${p1}" stroke="${pDk}" stroke-width="1.3"/>
+          <line x1="46" y1="29" x2="46" y2="54" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="27.5" y1="29" x2="27.5" y2="54" stroke="${pDk}" stroke-width="0.9"/>
+          <line x1="46" y1="37.5" x2="71" y2="37.5" stroke="${pDk}" stroke-width="0.9"/>
+          <line x1="46" y1="45.8" x2="71" y2="45.8" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="23" y="39" width="1.6" height="5" fill="#18181b"/>
+          <rect x="30" y="39" width="1.6" height="5" fill="#18181b"/>
+          <rect x="55" y="32.5" width="7" height="1.5" fill="#18181b"/>
+          <rect x="55" y="40.8" width="7" height="1.5" fill="#18181b"/>
+          <rect x="55" y="49" width="7" height="1.5" fill="#18181b"/>`;
+      } else if (mid === 'mingei_tea_shelving') {
+        shapes = `
+          <rect x="14" y="13" width="2.8" height="53" fill="${a1}"/>
+          <rect x="43" y="13" width="2.8" height="53" fill="${a1}"/>
+          <rect x="63" y="13" width="2.8" height="53" fill="${a1}"/>
+          <rect x="11" y="18" width="58" height="3.2" fill="${pHi}" stroke="${pDk}" stroke-width="0.8"/>
+          <rect x="40" y="31" width="29" height="3.2" fill="${p1}" stroke="${pDk}" stroke-width="0.8"/>
+          <rect x="11" y="43" width="35" height="3.2" fill="${p1}" stroke="${pDk}" stroke-width="0.8"/>
+          <rect x="11" y="59" width="58" height="3.4" fill="${p1}" stroke="${pDk}" stroke-width="0.8"/>
+          <rect x="45.8" y="45" width="17.2" height="14" fill="${p1}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="53" y="50" width="2" height="4.5" fill="#18181b"/>`;
+      } else if (preset === 'stool') {
         shapes = `
           <line x1="25" y1="36" x2="18" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
           <line x1="55" y1="36" x2="62" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="34" y1="40" x2="31" y2="63" stroke="${aDk}" stroke-width="3.5" stroke-linecap="round"/>
-          <line x1="46" y1="40" x2="49" y2="63" stroke="${aDk}" stroke-width="3.5" stroke-linecap="round"/>
           <line x1="21" y1="53" x2="59" y2="53" stroke="${aDk}" stroke-width="2.5"/>
-          <polygon points="16,32 40,22 64,32 40,42" fill="${pHi}" stroke="${pDk}" stroke-width="1.5"/>
-          <polygon points="16,32 40,42 40,47 16,37" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
-          <polygon points="64,32 40,42 40,47 64,37" fill="${pDk}" stroke="${pDk}" stroke-width="1"/>`;
-      } else if (preset === 'bench') {
-        shapes = `
-          <line x1="17" y1="44" x2="14" y2="62" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="63" y1="44" x2="66" y2="62" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
-          <line x1="26" y1="41" x2="24" y2="57" stroke="${aDk}" stroke-width="3.5" stroke-linecap="round"/>
-          <line x1="54" y1="41" x2="56" y2="57" stroke="${aDk}" stroke-width="3.5" stroke-linecap="round"/>
-          <polygon points="9,39 30,27 71,27 50,39" fill="${pHi}" stroke="${pDk}" stroke-width="1.4"/>
-          <rect x="9" y="39" width="41" height="6" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
-          <polygon points="50,39 71,27 71,33 50,45" fill="${pDk}"/>`;
+          <polygon points="16,32 40,22 64,32 40,42" fill="${pHi}" stroke="${pDk}" stroke-width="1.5"/>`;
       } else if (preset === 'diningTable') {
         shapes = `
           <rect x="16" y="37" width="5" height="27" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
           <rect x="59" y="37" width="5" height="27" fill="${aDk}"/>
-          <rect x="27" y="34" width="4" height="22" fill="${aDk}"/>
-          <rect x="49" y="34" width="4" height="22" fill="${aDk}"/>
           <rect x="19" y="36" width="42" height="5" fill="${aDk}" opacity="0.85"/>
-          <polygon points="8,31 28,20 72,20 52,31" fill="${pHi}" stroke="${pDk}" stroke-width="1.4"/>
-          <rect x="8" y="31" width="44" height="5.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
-          <polygon points="52,31 72,20 72,25.5 52,36.5" fill="${pDk}"/>`;
+          <polygon points="8,31 28,20 72,20 52,31" fill="${pHi}" stroke="${pDk}" stroke-width="1.4"/>`;
       } else if (preset === 'credenza') {
         shapes = `
           <rect x="15" y="54" width="4" height="12" fill="${a1}"/>
           <rect x="61" y="54" width="4" height="12" fill="${aDk}"/>
-          <polygon points="10,30 24,22 70,22 56,30" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>
           <rect x="10" y="30" width="46" height="25" fill="${p1}" stroke="${pDk}" stroke-width="1.4"/>
           <line x1="25" y1="30" x2="25" y2="55" stroke="${pDk}" stroke-width="1.2"/>
-          <line x1="41" y1="30" x2="41" y2="55" stroke="${pDk}" stroke-width="1.2"/>
-          <line x1="15" y1="42" x2="20" y2="42" stroke="#ffffff" stroke-width="1.4" opacity="0.7"/>
-          <line x1="30" y1="42" x2="36" y2="42" stroke="#ffffff" stroke-width="1.4" opacity="0.7"/>
-          <line x1="46" y1="42" x2="51" y2="42" stroke="#ffffff" stroke-width="1.4" opacity="0.7"/>
-          <polygon points="56,30 70,22 70,47 56,55" fill="${pDk}"/>`;
+          <line x1="41" y1="30" x2="41" y2="55" stroke="${pDk}" stroke-width="1.2"/>`;
       } else if (preset === 'cabinet') {
         shapes = `
           <line x1="25" y1="49" x2="23" y2="69" stroke="${a1}" stroke-width="3.5"/>
           <line x1="51" y1="49" x2="53" y2="69" stroke="${aDk}" stroke-width="3.5"/>
-          <line x1="24" y1="59" x2="52" y2="59" stroke="${aDk}" stroke-width="2.2"/>
-          <polygon points="21,17 31,11 59,11 49,17" fill="${pHi}" stroke="${pDk}" stroke-width="1.2"/>
           <rect x="21" y="17" width="28" height="33" fill="${p1}" stroke="${pDk}" stroke-width="1.4"/>
-          <line x1="35" y1="17" x2="35" y2="50" stroke="${pDk}" stroke-width="1.2"/>
-          <circle cx="32.5" cy="34" r="1.4" fill="#ffffff" opacity="0.85"/>
-          <circle cx="37.5" cy="34" r="1.4" fill="#ffffff" opacity="0.85"/>
-          <polygon points="49,17 59,11 59,44 49,50" fill="${pDk}"/>`;
+          <line x1="35" y1="17" x2="35" y2="50" stroke="${pDk}" stroke-width="1.2"/>`;
       } else if (preset === 'wallShelf') {
         shapes = `
           <rect x="19" y="14" width="4" height="52" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
           <rect x="57" y="14" width="4" height="52" fill="${aDk}"/>
           <rect x="11" y="18" width="58" height="4.5" fill="${pHi}" stroke="${pDk}" stroke-width="1"/>
           <rect x="11" y="34" width="58" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
-          <rect x="11" y="50" width="58" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
-          <rect x="23" y="22.5" width="34" height="11.5" fill="${pDk}" opacity="0.35"/>`;
+          <rect x="11" y="50" width="58" height="4.5" fill="${p1}" stroke="${pDk}" stroke-width="1"/>`;
       } else {
-        // workbench
         shapes = `
-          <rect x="14" y="33" width="6" height="32" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
-          <rect x="60" y="33" width="6" height="32" fill="${aDk}"/>
-          <rect x="16" y="53" width="48" height="4.5" fill="${a1}" stroke="${aDk}" stroke-width="1"/>
-          <polygon points="8,27 22,19 72,19 58,27" fill="${pHi}" stroke="${pDk}" stroke-width="1.3"/>
-          <rect x="8" y="27" width="50" height="7" fill="${p1}" stroke="${pDk}" stroke-width="1.2"/>
-          <rect x="12" y="29" width="8" height="4" fill="#E11D2E" opacity="0.85"/>
-          <polygon points="58,27 72,19 72,26 58,34" fill="${pDk}"/>`;
+          <line x1="17" y1="44" x2="14" y2="62" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="63" y1="44" x2="66" y2="62" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
+          <polygon points="9,39 30,27 71,27 50,39" fill="${pHi}" stroke="${pDk}" stroke-width="1.4"/>
+          <rect x="9" y="39" width="41" height="6" fill="${p1}" stroke="${pDk}" stroke-width="1"/>`;
       }
+
       return `<svg viewBox="0 0 80 80" width="${sz}" height="${sz}" class="block shrink-0" aria-hidden="true">
         <rect x="1" y="1" width="78" height="78" rx="10" fill="#121212" stroke="rgba(255,255,255,0.08)" stroke-width="1.2"/>
-        <ellipse cx="40" cy="69" rx="26" ry="3.5" fill="rgba(0,0,0,0.55)"/>
+        <ellipse cx="40" cy="69" rx="26" ry="3.2" fill="rgba(0,0,0,0.55)"/>
         ${shapes}
       </svg>`;
     }
@@ -9715,9 +10047,9 @@ Rules:
         const stretcherW = (legOuterAtStretch + 0.045) * 2;
         [-1, 1].forEach(dir => {
           const geo = new THREE.BoxGeometry(legT, legH * 1.01, D * 0.78);
-          addMesh(geo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.35, 0, 0, 0, dir * splay);
-          // Wedged through-tenon locking directly inside the proud end of the stretcher (moves with stretcher when exploded!)
-          addBox(0.016, 0.098, 0.022, dir * (legOuterAtStretch + 0.012), stretchY - exp * 0.65, 0, 'primary');
+          addMesh(geo, matAccent, dir * legX + dir * exp * 0.85, legH / 2 - exp * 0.35, 0, 0, 0, dir * splay);
+          // Wedged through-tenon: seated snug outside the leg when assembled, pops UP cleanly above stretcher end when exploded!
+          addBox(0.016, 0.098, 0.022, dir * (legOuterAtStretch + 0.012), stretchY - exp * 0.65 + exp * 0.78, 0, 'primary');
         });
         // Low horizontal mortised stretcher running right through both splayed trestles
         addBox(stretcherW, 0.068, 0.032, 0, stretchY - exp * 0.65, 0, 'accent');
@@ -9994,11 +10326,11 @@ Rules:
           addBox(0.068, legH - 0.088, 0.095, dir * tx + dir * exp * 0.5, 0.056 + (legH - 0.088) / 2 - exp * 0.35, 0, 'primary');
           addBox(0.072, 0.038, D * 0.80, dir * tx + dir * exp * 0.5, legH - 0.019, 0, 'accent');
         });
-        // Long wedged center stretcher (wedges stay locked to stretcher ends in Explode view!)
+        // Long wedged center stretcher (wedges pop cleanly UP out of mortise in Explode view!)
         const shStretchW = (tx + 0.034 + 0.048) * 2;
         addBox(shStretchW, 0.076, 0.032, 0, legH * 0.25 - exp * 0.55, 0, 'accent');
         [-1, 1].forEach(dir => {
-          addBox(0.014, 0.112, 0.022, dir * (tx + 0.044), legH * 0.25 - exp * 0.55, 0, 'primary');
+          addBox(0.014, 0.112, 0.022, dir * (tx + 0.044), legH * 0.25 - exp * 0.55 + exp * 0.78, 0, 'primary');
         });
         return true;
       }
