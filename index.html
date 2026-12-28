@@ -409,6 +409,9 @@
               <button id="explodeToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
               </button>
+              <button id="moveModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle Move Pieces mode">
+                <i data-lucide="move" class="h-3 w-3"></i> Move
+              </button>
               <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
               </button>
@@ -469,6 +472,30 @@
               <button type="button" data-joint="box" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Box Joint</button>
               <button type="button" data-joint="dado" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Dado</button>
               <button type="button" data-joint="domino" class="joint-btn rounded-md border border-borderline px-2.5 py-1 text-[11px] text-neutral-300 hover:text-white transition">Domino</button>
+            </div>
+          </div>
+
+          <!-- Move Pieces Modality Bar (docked OUTSIDE canvas so mobile taps always work) -->
+          <div id="movePartsBar" class="hidden flex flex-col gap-2 border-b border-crimson/40 bg-[#140A0B] px-4 py-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-crimson flex items-center gap-1">
+                  <i data-lucide="move" class="h-3 w-3"></i> Move
+                </span>
+                <button type="button" data-move-axis="free" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian">Free</button>
+                <button type="button" data-move-axis="x" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
+                <button type="button" data-move-axis="y" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Y</button>
+                <button type="button" data-move-axis="z" class="move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">Z</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="moveResetOneBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-40" disabled>Reset Piece</button>
+                <button type="button" id="moveResetAllBtn" class="rounded border border-borderline px-2 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition">Reset All</button>
+                <button type="button" id="moveDoneBtn" class="rounded bg-crimson px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Done</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-[10px]">
+              <span id="moveStatusText" class="text-neutral-300">Tap any piece in the viewport and drag to move it. Drag empty space to orbit.</span>
+              <span id="moveDeltaText" class="font-mono text-neutral-400 shrink-0"></span>
             </div>
           </div>
 
@@ -2134,6 +2161,11 @@
       accentWood: 'maple',
       woodTarget: 'primary',
       exploded: false,
+      moveMode: false,
+      moveAxis: 'free',       // 'free' | 'x' | 'y' | 'z'
+      partOffsets: {},        // { [childIndex]: [dx, dy, dz] } in meters
+      partOffsetsKey: '',
+      selectedPartIdx: null,
       jointType: 'mortise',   // active brush / legacy fallback
       jointZone: 'all',       // 'all' | 'top' | 'bottom' | 'shelf'
       joints: { top: 'mortise', bottom: 'mortise', shelf: 'dado' },
@@ -2731,9 +2763,243 @@
 
         canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+        // --- Move Pieces Modality (zero-dependency Raycaster + Drag Plane) ---
+        const moveRaycaster = new THREE.Raycaster();
+        const moveNdc = new THREE.Vector2();
+        const moveDragPlane = new THREE.Plane();
+        const moveHitPoint = new THREE.Vector3();
+        const movePrevPoint = new THREE.Vector3();
+        let moveHelper = null;
+        let moveDraggingPart = false;
+        let moveActiveObj = null;
+
+        function getCurrentOffsetsKey() {
+          return `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
+        }
+
+        function ensureOffsetsKeySync() {
+          const k = getCurrentOffsetsKey();
+          if (state.partOffsetsKey !== k) {
+            state.partOffsetsKey = k;
+            state.partOffsets = {};
+            state.selectedPartIdx = null;
+            clearMoveHelper();
+          }
+        }
+
+        function getMoveableChildren() {
+          if (!modelGroup || !modelGroup.children) return [];
+          return modelGroup.children.filter(c => !(c.isLineSegments || c.isLine || c.isHelper || c.type === 'Box3Helper'));
+        }
+
+        function clearMoveHelper() {
+          if (moveHelper && scene) {
+            scene.remove(moveHelper);
+          }
+          moveHelper = null;
+          moveActiveObj = null;
+        }
+
+        function attachMoveHelper(obj) {
+          clearMoveHelper();
+          if (!obj || !scene) return;
+          moveActiveObj = obj;
+          try {
+            moveHelper = new THREE.BoxHelper(obj, 0xE11D2E);
+            scene.add(moveHelper);
+          } catch (_) {}
+        }
+
+        function updateMoveBarUi() {
+          const bar = document.getElementById('movePartsBar');
+          const btn = document.getElementById('moveModeToggleBtn');
+          if (bar) bar.classList.toggle('hidden', !state.moveMode);
+          if (btn) {
+            btn.className = state.moveMode
+              ? 'flex items-center gap-1 rounded-md border border-crimson bg-crimson px-2 py-1 text-[11px] font-semibold text-white transition'
+              : 'flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition';
+          }
+          document.querySelectorAll('.move-axis-btn').forEach(b => {
+            const on = b.dataset.moveAxis === state.moveAxis;
+            b.className = on
+              ? 'move-axis-btn rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian'
+              : 'move-axis-btn rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline';
+          });
+          const statusEl = document.getElementById('moveStatusText');
+          const deltaEl = document.getElementById('moveDeltaText');
+          const resetOne = document.getElementById('moveResetOneBtn');
+          const totalMoved = Object.keys(state.partOffsets || {}).length;
+          if (state.selectedPartIdx !== null && getMoveableChildren()[state.selectedPartIdx]) {
+            if (statusEl) statusEl.textContent = `Selected Piece #${state.selectedPartIdx + 1} · Drag to move (${state.moveAxis.toUpperCase()}).`;
+            const off = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
+            if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
+            if (resetOne) resetOne.disabled = false;
+          } else {
+            if (statusEl) statusEl.textContent = totalMoved > 0
+              ? `${totalMoved} piece${totalMoved === 1 ? '' : 's'} repositioned · Tap a piece to select & drag.`
+              : 'Tap any piece in the viewport and drag to move it. Drag empty space to orbit.';
+            if (deltaEl) deltaEl.textContent = '';
+            if (resetOne) resetOne.disabled = true;
+          }
+        }
+
+        function applySavedPartOffsets() {
+          ensureOffsetsKeySync();
+          const items = getMoveableChildren();
+          items.forEach((obj, idx) => {
+            obj.userData.__wfPartIdx = idx;
+            const off = state.partOffsets[idx];
+            if (off && Array.isArray(off) && off.length === 3) {
+              obj.position.x += off[0];
+              obj.position.y += off[1];
+              obj.position.z += off[2];
+            }
+          });
+          if (state.moveMode && state.selectedPartIdx !== null && items[state.selectedPartIdx]) {
+            attachMoveHelper(items[state.selectedPartIdx]);
+          } else if (!state.moveMode) {
+            clearMoveHelper();
+          }
+          updateMoveBarUi();
+        }
+
+        function setMoveMode(on) {
+          state.moveMode = !!on;
+          if (!state.moveMode) {
+            moveDraggingPart = false;
+            clearMoveHelper();
+          } else {
+            ensureOffsetsKeySync();
+            const items = getMoveableChildren();
+            if (state.selectedPartIdx !== null && items[state.selectedPartIdx]) {
+              attachMoveHelper(items[state.selectedPartIdx]);
+            }
+          }
+          updateMoveBarUi();
+          if (canvas) canvas.style.cursor = state.moveMode ? 'grab' : '';
+        }
+
+        function pickMoveablePart(clientX, clientY) {
+          if (!renderer || !camera || !modelGroup) return null;
+          const rect = renderer.domElement.getBoundingClientRect();
+          if (!rect.width || !rect.height) return null;
+          moveNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          moveNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          moveRaycaster.setFromCamera(moveNdc, camera);
+          const targets = getMoveableChildren();
+          const hits = moveRaycaster.intersectObjects(targets, true)
+            .filter(h => h.object && h.object.isMesh);
+          if (!hits.length) return null;
+          let obj = hits[0].object;
+          while (obj.parent && obj.parent !== modelGroup) {
+            obj = obj.parent;
+          }
+          if (obj.parent !== modelGroup) return null;
+          return { obj, point: hits[0].point.clone() };
+        }
+
+        function startPartDrag(clientX, clientY) {
+          const hit = pickMoveablePart(clientX, clientY);
+          if (!hit) {
+            state.selectedPartIdx = null;
+            clearMoveHelper();
+            updateMoveBarUi();
+            return false;
+          }
+          ensureOffsetsKeySync();
+          const items = getMoveableChildren();
+          const idx = typeof hit.obj.userData.__wfPartIdx === 'number'
+            ? hit.obj.userData.__wfPartIdx
+            : items.indexOf(hit.obj);
+          if (idx < 0) return false;
+          state.selectedPartIdx = idx;
+          attachMoveHelper(hit.obj);
+          moveDraggingPart = true;
+          const camDir = new THREE.Vector3();
+          camera.getWorldDirection(camDir);
+          if (state.moveAxis === 'y') {
+            const normal = new THREE.Vector3(camDir.x, 0, camDir.z);
+            if (normal.lengthSq() < 1e-4) normal.set(0, 0, 1);
+            moveDragPlane.setFromNormalAndCoplanarPoint(normal.normalize(), hit.point);
+          } else {
+            moveDragPlane.setFromNormalAndCoplanarPoint(camDir.negate(), hit.point);
+          }
+          movePrevPoint.copy(hit.point);
+          if (canvas) canvas.style.cursor = 'grabbing';
+          updateMoveBarUi();
+          return true;
+        }
+
+        function updatePartDrag(clientX, clientY) {
+          if (!moveDraggingPart || !moveActiveObj || state.selectedPartIdx === null) return;
+          const rect = renderer.domElement.getBoundingClientRect();
+          moveNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          moveNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          moveRaycaster.setFromCamera(moveNdc, camera);
+          if (!moveRaycaster.ray.intersectPlane(moveDragPlane, moveHitPoint)) return;
+          const delta = moveHitPoint.clone().sub(movePrevPoint);
+          movePrevPoint.copy(moveHitPoint);
+          if (state.moveAxis === 'x') { delta.y = 0; delta.z = 0; }
+          else if (state.moveAxis === 'y') { delta.x = 0; delta.z = 0; }
+          else if (state.moveAxis === 'z') { delta.x = 0; delta.y = 0; }
+          moveActiveObj.position.add(delta);
+          const idx = state.selectedPartIdx;
+          if (!state.partOffsets[idx]) state.partOffsets[idx] = [0, 0, 0];
+          state.partOffsets[idx][0] += delta.x;
+          state.partOffsets[idx][1] += delta.y;
+          state.partOffsets[idx][2] += delta.z;
+          if (moveHelper) moveHelper.update();
+          updateMoveBarUi();
+        }
+
+        function endPartDrag() {
+          if (moveDraggingPart) {
+            moveDraggingPart = false;
+            if (canvas) canvas.style.cursor = state.moveMode ? 'grab' : '';
+          }
+        }
+
+        window.__wfApplySavedPartOffsets = applySavedPartOffsets;
+
+        const _moveToggleBtn = document.getElementById('moveModeToggleBtn');
+        if (_moveToggleBtn) _moveToggleBtn.addEventListener('click', () => setMoveMode(!state.moveMode));
+        const _moveDoneBtn = document.getElementById('moveDoneBtn');
+        if (_moveDoneBtn) _moveDoneBtn.addEventListener('click', () => setMoveMode(false));
+        document.querySelectorAll('.move-axis-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.moveAxis = b.dataset.moveAxis || 'free';
+            updateMoveBarUi();
+          });
+        });
+        const _moveResetOne = document.getElementById('moveResetOneBtn');
+        if (_moveResetOne) _moveResetOne.addEventListener('click', () => {
+          if (state.selectedPartIdx !== null) {
+            delete state.partOffsets[state.selectedPartIdx];
+            rebuild3DModel();
+            const items = getMoveableChildren();
+            if (items[state.selectedPartIdx]) attachMoveHelper(items[state.selectedPartIdx]);
+            updateMoveBarUi();
+          }
+        });
+        const _moveResetAll = document.getElementById('moveResetAllBtn');
+        if (_moveResetAll) _moveResetAll.addEventListener('click', () => {
+          state.partOffsets = {};
+          state.selectedPartIdx = null;
+          clearMoveHelper();
+          rebuild3DModel();
+          updateMoveBarUi();
+          showToast('Reset all piece positions');
+        });
+
         canvas.addEventListener('pointerdown', (e) => {
           if (e.pointerType === 'touch') return; // handled by touch events below
           e.preventDefault();
+          if (state.moveMode && e.button === 0 && !e.shiftKey) {
+            if (startPartDrag(e.clientX, e.clientY)) {
+              try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+              return;
+            }
+          }
           orbit.dragging = true;
           const wantPan = orbit.panMode || e.button === 1 || e.button === 2 || e.shiftKey;
           orbit.dragAction = wantPan ? 'pan' : 'orbit';
@@ -2742,7 +3008,13 @@
           try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         }, { passive: false });
         canvas.addEventListener('pointermove', (e) => {
-          if (e.pointerType === 'touch' || !orbit.dragging) return;
+          if (e.pointerType === 'touch') return;
+          if (moveDraggingPart) {
+            e.preventDefault();
+            updatePartDrag(e.clientX, e.clientY);
+            return;
+          }
+          if (!orbit.dragging) return;
           e.preventDefault();
           const dx = e.clientX - orbit.lastX;
           const dy = e.clientY - orbit.lastY;
@@ -2756,8 +3028,8 @@
             updateCameraPosition();
           }
         }, { passive: false });
-        window.addEventListener('pointerup', () => { orbit.dragging = false; });
-        window.addEventListener('pointercancel', () => { orbit.dragging = false; });
+        window.addEventListener('pointerup', () => { orbit.dragging = false; endPartDrag(); });
+        window.addEventListener('pointercancel', () => { orbit.dragging = false; endPartDrag(); });
 
         // Dedicated non-passive touch handling: 1-finger orbit (or pan in Pan mode), 2-finger pinch zoom + simultaneous pan
         wrapEl.addEventListener('touchstart', (e) => {
@@ -2766,6 +3038,12 @@
           activeTouches.clear();
           for (const t of e.touches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
           if (e.touches.length === 1) {
+            if (state.moveMode && startPartDrag(e.touches[0].clientX, e.touches[0].clientY)) {
+              orbit.dragging = false;
+              lastPinchDist = null;
+              lastMid = null;
+              return;
+            }
             orbit.dragging = true;
             orbit.dragAction = orbit.panMode ? 'pan' : 'orbit';
             orbit.lastX = e.touches[0].clientX;
@@ -2787,7 +3065,9 @@
         wrapEl.addEventListener('touchmove', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (e.touches.length === 1 && orbit.dragging) {
+          if (e.touches.length === 1 && moveDraggingPart) {
+            updatePartDrag(e.touches[0].clientX, e.touches[0].clientY);
+          } else if (e.touches.length === 1 && orbit.dragging) {
             const dx = e.touches[0].clientX - orbit.lastX;
             const dy = e.touches[0].clientY - orbit.lastY;
             orbit.lastX = e.touches[0].clientX;
@@ -3979,6 +4259,8 @@
           });
         }
       }
+
+      if (typeof window.__wfApplySavedPartOffsets === 'function') window.__wfApplySavedPartOffsets();
 
       // Optional 3D Bounding Box Caliper overlay around ANY model
       if (state.showBBox && modelGroup.children.length > 0) {
