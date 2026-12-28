@@ -2555,7 +2555,7 @@
         const w = WOODS[woodId] || WOODS.walnut;
         const canvas = createWoodCanvas(w, 1024, 512, false);
         const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
         if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
         else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
         tex.anisotropy = 8;
@@ -2569,7 +2569,7 @@
         const w = WOODS[woodId] || WOODS.walnut;
         const canvas = createWoodCanvas(w, 1024, 512, true);
         const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
         tex.anisotropy = 4;
         woodBumpCache[woodId] = tex;
       }
@@ -2581,7 +2581,7 @@
         const w = WOODS[woodId] || WOODS.walnut;
         const canvas = createWoodCanvas(w, 512, 512, 'rough');
         const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
         woodRoughCache[woodId] = tex;
       }
       return woodRoughCache[woodId];
@@ -2921,17 +2921,22 @@
         const uv = geom.attributes.uv;
         const pos = geom.attributes.position;
         const norm = geom.attributes.normal;
-        const TILE_U = 1.75; // full lumber board length (prevents repeating seams!)
-        const TILE_V = 0.72; // realistic plank width
-        const offU = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719)) * 0.65;
-        const offV = Math.abs(Math.cos(x * 41.231 + y * 19.173 + z * 63.417)) * 0.65;
+        const TILE_U = 1.85; // full lumber board length (prevents repeating seams!)
+        const TILE_V = 0.85; // realistic plank width
+        const hU = Math.abs(Math.sin(x * 12.9898 + y * 78.233 + z * 37.719));
+        const hV = Math.abs(Math.cos(x * 41.231 + y * 19.173 + z * 63.417));
         if (uv && pos && norm) {
           for (let i = 0; i < uv.count; i++) {
             const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i));
             const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
-            if (ny > 0.5) uv.setXY(i, offU + px / TILE_U, offV + pz / TILE_V);
-            else if (nx > 0.5) uv.setXY(i, offU + pz / TILE_U, offV + py / TILE_V);
-            else uv.setXY(i, offU + px / TILE_U, offV + py / TILE_V);
+            let spanU = bw / TILE_U, spanV = bh / TILE_V;
+            let rawU = px / TILE_U, rawV = py / TILE_V;
+            if (ny > 0.5) { spanU = bw / TILE_U; spanV = bd / TILE_V; rawU = px / TILE_U; rawV = pz / TILE_V; }
+            else if (nx > 0.5) { spanU = bd / TILE_U; spanV = bh / TILE_V; rawU = pz / TILE_U; rawV = py / TILE_V; }
+            // Keep panel UV centered cleanly inside [0.03, 0.97] when smaller than one tile (no wrap line!)
+            const offU = spanU < 0.92 ? (0.03 + spanU / 2 + hU * Math.max(0, 0.94 - spanU)) : 0.5;
+            const offV = spanV < 0.92 ? (0.03 + spanV / 2 + hV * Math.max(0, 0.94 - spanV)) : 0.5;
+            uv.setXY(i, offU + rawU, offV + rawV);
           }
           uv.needsUpdate = true;
         }
@@ -3709,7 +3714,7 @@
       // Render physically accurate 3D joinery details flush on mating wood edges
       const _jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
       const _hasAnyJoint = Object.values(_jMap).some(v => v && v !== 'none') || (state.jointType && state.jointType !== 'none');
-      if (state.exploded && _hasAnyJoint && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+      if (state.exploded && _hasAnyJoint && !state.influenceModelId && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
         const jt = state.jointType;
@@ -4603,7 +4608,7 @@
       const totalUsedArea = activeNestForStats.sheets.reduce((acc, s) => acc + s.usedArea, 0);
       const wastePct = Math.max(0, Math.min(99, Math.round((1 - totalUsedArea / totalStockArea) * 100)));
 
-      document.getElementById('kpiModelName').textContent = (state.presetId === 'imported3D' && state.imported3DName) ? state.imported3DName : PRESETS[state.presetId].name;
+      document.getElementById('kpiModelName').textContent = (state.influenceModelId && state.loadedProjectName) ? state.loadedProjectName : ((state.presetId === 'imported3D' && state.imported3DName) ? state.imported3DName : PRESETS[state.presetId].name);
       document.getElementById('kpiOuterDims').textContent = `${fmtDim(state.W)} × ${fmtDim(state.D)} × ${fmtDim(state.H)}`;
       document.getElementById('kpiParts').textContent = totalParts;
       document.getElementById('kpiModeLabel').textContent = state.mode === 'exact' ? 'Exact Design' : 'Standard Stock';
@@ -9650,25 +9655,40 @@ Rules:
       }
 
       if (modelId === 'perriand_meribel_stool') {
-        // Charlotte Perriand Meribel Low Stool: thick round oak seat + 3 splayed turned legs
+        // Charlotte Perriand Meribel Low Stool: thick round oak seat + 3 symmetrically splayed turned legs
         const rad = Math.min(W, D) * 0.5;
         const seatT = Math.max(0.042, T * 1.15);
-        const seatY = H - seatT / 2 + exp * 0.9;
-        addMesh(new THREE.CylinderGeometry(rad, rad * 0.97, seatT, 32), matPrimary, 0, seatY, 0);
+        const seatTopY = H;
+        const seatY = seatTopY - seatT / 2 + exp * 0.9;
+        addMesh(new THREE.CylinderGeometry(rad, rad * 0.97, seatT, 36), matPrimary, 0, seatY, 0);
         // Subtle chamfered upper crown bevel
-        addMesh(new THREE.CylinderGeometry(rad * 0.95, rad, 0.008, 32), matPrimary, 0, seatY + seatT / 2 + 0.004, 0, 0, 0, 0, false);
-        const legLen = H - seatT * 0.2;
-        const splay = 0.19;
+        addMesh(new THREE.CylinderGeometry(rad * 0.955, rad, 0.007, 36), matPrimary, 0, seatY + seatT / 2 + 0.0035, 0, 0, 0, 0, false);
+        const upVec = new THREE.Vector3(0, 1, 0);
+        const rTop = rad * 0.54;
+        const rBot = rad * 0.84;
         for (let i = 0; i < 3; i++) {
           const ang = (i * Math.PI * 2) / 3 + Math.PI / 6;
-          const rMid = rad * 0.56 + (Math.sin(splay) * legLen) * 0.35;
-          const lx = Math.cos(ang) * rMid;
-          const lz = Math.sin(ang) * rMid;
-          const leg = addMesh(new THREE.CylinderGeometry(0.019, 0.025, legLen, 18), matAccent, lx + Math.cos(ang) * exp * 0.5, legLen / 2 - exp * 0.4, lz + Math.sin(ang) * exp * 0.5);
-          leg.rotation.z = -Math.cos(ang) * splay;
-          leg.rotation.x = Math.sin(ang) * splay;
-          // Proud tenon plug showing on top of seat
-          addMesh(new THREE.CylinderGeometry(0.016, 0.016, 0.003, 14), matAccent, Math.cos(ang) * rad * 0.55, seatY + seatT / 2 + 0.009, Math.sin(ang) * rad * 0.55, 0, 0, 0, false);
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const pTop = new THREE.Vector3(ca * rTop, seatTopY - seatT * 0.05, sa * rTop);
+          const pBot = new THREE.Vector3(ca * rBot, 0, sa * rBot);
+          const dir = new THREE.Vector3().subVectors(pTop, pBot);
+          const len = dir.length();
+          const mid = new THREE.Vector3().addVectors(pTop, pBot).multiplyScalar(0.5);
+          const legGeo = new THREE.CylinderGeometry(0.023, 0.017, len, 20);
+          const leg = new THREE.Mesh(legGeo, matAccent);
+          leg.position.set(mid.x + ca * exp * 0.55, mid.y - exp * 0.35, mid.z + sa * exp * 0.55);
+          leg.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
+          leg.castShadow = true;
+          leg.receiveShadow = true;
+          leg.add(new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), edgeMat));
+          modelGroup.add(leg);
+          // Exact coaxial through-tenon plug aligned with the leg axis at the top seat face
+          const plugGeo = new THREE.CylinderGeometry(0.0155, 0.0155, 0.0025, 16);
+          const plug = new THREE.Mesh(plugGeo, matAccent);
+          plug.position.set(ca * rTop, seatY + seatT / 2 + 0.0075, sa * rTop);
+          plug.castShadow = false;
+          plug.receiveShadow = true;
+          modelGroup.add(plug);
         }
         return true;
       }
@@ -9861,8 +9881,11 @@ Rules:
         const dH = (bodyH - 2 * T - 0.012) / 3;
         [0, 1, 2].forEach(i => {
           const dy = bodyY + T + 0.003 + dH * (i + 0.5) + i * 0.003;
-          const dMat = i === 1 ? trayBlue : (i === 2 ? trayCream : matAccent);
-          addMesh(new THREE.BoxGeometry(bayW, dH - 0.002, 0.018), dMat, 0, dy, D / 2 - 0.010 + exp * 1.0);
+          if (i === 0) {
+            addBox(bayW, dH - 0.002, 0.018, 0, dy, D / 2 - 0.010 + exp * 1.0, 'accent');
+          } else {
+            addMesh(new THREE.BoxGeometry(bayW, dH - 0.002, 0.018), i === 1 ? trayBlue : trayCream, 0, dy, D / 2 - 0.010 + exp * 1.0);
+          }
           addMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 16), brassMat, 0, dy, D / 2 + 0.003 + exp * 1.0, Math.PI / 2, 0, 0, false);
         });
         // Floating shadowline support rails & 4 slender splayed round tapered legs with brass foot caps
@@ -9871,9 +9894,21 @@ Rules:
         addBox(W * 0.84, 0.036, 0.032, 0, legH - 0.018 - exp * 0.35, lz * 0.85, 'accent');
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
           const rx = Math.sign(pz) * 0.055, rz = -Math.sign(px) * 0.065;
-          addMesh(new THREE.CylinderGeometry(0.022, 0.014, legH, 18), matAccent, px + Math.sign(px) * exp * 0.5, legH / 2 - exp * 0.5, pz + Math.sign(pz) * exp * 0.4, rx, 0, rz);
-          // Brass foot cap
-          addMesh(new THREE.CylinderGeometry(0.0155, 0.014, 0.032, 18), brassMat, px + Math.sign(px) * 0.011 + Math.sign(px) * exp * 0.5, 0.016 - exp * 0.5, pz + Math.sign(pz) * 0.009 + Math.sign(pz) * exp * 0.4, rx, 0, rz, false);
+          const legGrp = new THREE.Group();
+          legGrp.position.set(px + Math.sign(px) * exp * 0.5, legH / 2 - exp * 0.5, pz + Math.sign(pz) * exp * 0.4);
+          legGrp.rotation.set(rx, 0, rz);
+          const legGeo = new THREE.CylinderGeometry(0.022, 0.014, legH, 18);
+          const legMesh = new THREE.Mesh(legGeo, matAccent);
+          legMesh.castShadow = true; legMesh.receiveShadow = true;
+          legMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), edgeMat));
+          legGrp.add(legMesh);
+          // Coaxial brass foot cap locked cleanly to bottom of leg cylinder
+          const capGeo = new THREE.CylinderGeometry(0.0152, 0.014, 0.032, 18);
+          const capMesh = new THREE.Mesh(capGeo, brassMat);
+          capMesh.position.y = -legH / 2 + 0.016;
+          capMesh.castShadow = true; capMesh.receiveShadow = true;
+          legGrp.add(capMesh);
+          modelGroup.add(legGrp);
         });
         return true;
       }
