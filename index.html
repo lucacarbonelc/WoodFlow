@@ -178,7 +178,7 @@
       background: rgba(12, 12, 15, 0.90);
       -webkit-backdrop-filter: blur(22px) saturate(160%);
       backdrop-filter: blur(22px) saturate(160%);
-      padding-bottom: max(env(safe-area-inset-bottom, 0px), 4px);
+      padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 18px), 4px);
     }
     @media (max-width: 1023px) {
       #viewportWrap { border-radius: 18px; }
@@ -289,7 +289,7 @@
       border-radius: 0 !important;
       border: none !important;
       background: #0A0A0A !important;
-      padding-top: env(safe-area-inset-top, 0px) !important;
+      padding-top: max(calc(env(safe-area-inset-top, 0px) - 4px), 0px) !important;
       overflow: hidden !important;
       overscroll-behavior: none !important;
     }
@@ -313,12 +313,25 @@
       min-height: 0 !important;
       border-radius: 0 !important;
     }
-    /* v12.3 Studio tab: clean presentation preview (no Explode/Move bars or toggles) */
-    #tab-studio.studio-view-mode #explodeToggleBtn,
+    /* v12.9 Studio tab: visualization preview — allow Explode toggle, hide joint/move editors */
     #tab-studio.studio-view-mode #moveModeToggleBtn,
     #tab-studio.studio-view-mode #joineryBar,
     #tab-studio.studio-view-mode #movePartsBar {
       display: none !important;
+    }
+    /* v12.6 MacBook / Desktop (>= 1024px) crisp wide CAD bar */
+    @media (min-width: 1024px) {
+      #tab-studio.studio-design-mode #movePartsBar {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+      }
+      #tab-studio.studio-design-mode #joineryBar {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+      }
+      #tab-studio.studio-design-mode .flex-wrap > * {
+        flex-shrink: 0;
+      }
     }
     #tab-studio.studio-design-mode #movePartsBar {
       flex-shrink: 0 !important;
@@ -564,34 +577,34 @@
 
           <!-- Move Pieces Modality Bar (v12.2 compact swipeable rails + single pinned ΔX/ΔY/ΔZ readout) -->
           <div id="movePartsBar" class="hidden flex flex-col gap-1 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0">
-            <!-- Row 1: Action Controls (all visible, zero sideways scroll) -->
-            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1">
-              <button type="button" id="moveAddToggleBtn" class="shrink-0 whitespace-nowrap flex items-center gap-1 rounded bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition" title="Open Piece Modeler to add a new piece">
-                <i data-lucide="plus" class="h-3 w-3"></i> Add
+            <!-- Row 1: All Move Actions (+Add through All) on ONE single tight line (no Done button) -->
+            <div class="flex flex-nowrap items-center justify-between gap-[3px] w-full">
+              <button type="button" id="moveAddToggleBtn" class="shrink-0 whitespace-nowrap flex items-center gap-0.5 rounded bg-crimson px-1.5 py-1 text-[9.5px] font-semibold text-white hover:bg-crimson-hover transition" title="Open Piece Modeler to add a new piece">
+                <i data-lucide="plus" class="h-2.5 w-2.5"></i> Add
               </button>
-              <button type="button" id="moveSnapToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/20 px-2 py-1 text-[10px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap: ON</button>
-              <button type="button" id="moveSnapNowBtn" class="disabled:pointer-events-none shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Snap selected piece flush to nearest neighbor face or center">Snap Now</button>
-              <button type="button" id="moveUndoBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
+              <button type="button" id="moveSnapToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-1 text-[9.5px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap</button>
+              <button type="button" id="moveSnapNowBtn" class="disabled:pointer-events-none shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-1 text-[9.5px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Snap selected piece flush to nearest neighbor face or center">Flush</button>
+              <button type="button" id="moveUndoBtn" class="disabled:pointer-events-none shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
                 <i data-lucide="undo-2" class="h-3 w-3"></i>
               </button>
-              <button type="button" id="moveRedoBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">
+              <button type="button" id="moveRedoBtn" class="disabled:pointer-events-none shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo">
                 <i data-lucide="redo-2" class="h-3 w-3"></i>
               </button>
-              <button type="button" id="moveEditBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Edit selected custom piece in Piece Modeler" aria-label="Edit selected piece">
+              <button type="button" id="moveEditBtn" class="disabled:pointer-events-none shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Edit selected custom piece in Piece Modeler" aria-label="Edit selected piece">
                 <i data-lucide="pencil" class="h-3 w-3"></i>
               </button>
-              <button type="button" id="moveDupBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Duplicate selected custom piece" aria-label="Duplicate selected piece">
+              <button type="button" id="moveDupBtn" class="disabled:pointer-events-none shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Duplicate selected custom piece" aria-label="Duplicate selected piece">
                 <i data-lucide="copy" class="h-3 w-3"></i>
               </button>
-              <button type="button" id="moveDeleteBtn" class="disabled:pointer-events-none shrink-0 flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece" aria-label="Delete selected piece">
+              <button type="button" id="moveDeleteBtn" class="disabled:pointer-events-none shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-crimson transition disabled:opacity-35" disabled title="Delete selected piece" aria-label="Delete selected piece">
                 <i data-lucide="trash-2" class="h-3 w-3"></i>
               </button>
-              <button type="button" id="moveResetOneBtn" class="disabled:pointer-events-none shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Reset selected piece position">Reset</button>
-              <button type="button" id="moveResetAllBtn" class="shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] text-neutral-300 hover:border-crimson hover:text-crimson transition" title="Reset all moved, added, and deleted pieces">All</button>
-              <button type="button" id="moveDoneBtn" class="shrink-0 whitespace-nowrap rounded bg-white/10 border border-white/15 px-2 py-1 text-[10px] font-semibold text-white hover:bg-white/20 transition">Done</button>
+              <button type="button" id="moveResetAllBtn" class="shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-300 hover:border-crimson hover:text-crimson transition" title="Reset all moved, added, and deleted pieces" aria-label="Reset all">
+                <i data-lucide="rotate-ccw" class="h-3 w-3"></i>
+              </button>
             </div>
-            <!-- Row 2: Axis Lock + Rotate (all visible, zero sideways scroll) -->
-            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1">
+            <!-- Row 2: Axis + Rotate on ONE single line -->
+            <div class="flex flex-nowrap items-center justify-center lg:justify-start gap-1 overflow-x-auto no-scrollbar">
               <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-crimson mr-0.5">Axis</span>
               <button type="button" data-move-axis="free" class="move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-semibold bg-white text-obsidian">Free</button>
               <button type="button" data-move-axis="x" class="move-axis-btn shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[10px] font-medium text-neutral-400 hover:text-white border border-borderline">X</button>
@@ -815,6 +828,16 @@
               </label>
             </div>
             <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
+            <div class="pt-1 border-t border-borderline/70 space-y-1.5">
+              <div class="flex items-center justify-between text-[10px]">
+                <button id="toggleWoodCompareBtn" type="button" class="font-semibold uppercase tracking-wider text-neutral-300 hover:text-white flex items-center gap-1 transition">
+                  <span>Compare by Wood</span>
+                  <span id="toggleWoodCompareIcon" class="text-neutral-500">▾</span>
+                </button>
+                <span class="text-[9px] text-neutral-500">Indicative EU · Tap to apply</span>
+              </div>
+              <div id="woodCostCompareList" class="grid grid-cols-1 gap-1 max-h-[210px] overflow-y-auto pr-0.5 text-[10px]"></div>
+            </div>
             <button id="addStudioToShopBtn" type="button" class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">
               <i data-lucide="shopping-bag" class="h-3.5 w-3.5"></i> Add Design to Shop (with Price)
             </button>
@@ -1613,6 +1636,39 @@
         </div>
 
       </div>
+
+      <!-- v13.1 Private GitHub Gist Cloud Sync (iPhone ↔ MacBook) -->
+      <div id="cloudSyncCard" class="rounded-2xl border border-borderline bg-surface p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="cloud" class="h-4 w-4 text-crimson"></i>
+            <h3 class="text-sm font-bold text-white">Cloud Sync (iPhone ↔ MacBook)</h3>
+          </div>
+          <span id="syncStatusBadge" class="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[10px] text-neutral-300">Not connected</span>
+        </div>
+        <p class="text-xs text-neutral-400 leading-relaxed">
+          Syncs your <span class="text-neutral-200">Library</span>, <span class="text-neutral-200">removed built-in templates</span>, <span class="text-neutral-200">selected finishes/hardware</span>, <span class="text-neutral-200">Design Influences</span>, and <span class="text-neutral-200">Shop tracker</span> automatically using a <strong>private GitHub Gist</strong>. Your API keys and token stay only on each device.
+        </p>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-12">
+          <label class="sm:col-span-8 space-y-1 text-[10px]">
+            <span class="text-neutral-400">GitHub Personal Access Token (only <code>gist</code> permission)</span>
+            <input id="syncTokenInput" type="password" placeholder="ghp_... or github_pat_..." autocomplete="off" data-1p-ignore="true" class="w-full rounded-lg border border-borderline bg-obsidian px-3 py-2 font-mono text-xs text-white placeholder-neutral-600 outline-none focus:border-crimson" />
+          </label>
+          <div class="sm:col-span-4 flex items-end gap-1.5">
+            <button id="syncConnectBtn" type="button" class="flex-1 rounded-lg bg-crimson px-3 py-2 text-xs font-semibold text-white hover:bg-crimson-hover transition whitespace-nowrap">
+              Connect &amp; Sync
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+          <div id="syncGistIdLabel" class="font-mono text-[10px] text-neutral-500 truncate">No Gist linked yet — created automatically on first sync.</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="syncPullBtn" type="button" class="rounded-md border border-borderline bg-obsidian px-2.5 py-1 text-[10px] text-neutral-300 hover:border-white hover:text-white transition">Pull Now</button>
+            <button id="syncPushBtn" type="button" class="rounded-md border border-borderline bg-obsidian px-2.5 py-1 text-[10px] text-neutral-300 hover:border-white hover:text-white transition">Push Now</button>
+            <button id="syncDisconnectBtn" type="button" class="rounded-md border border-borderline bg-obsidian px-2.5 py-1 text-[10px] text-neutral-400 hover:border-crimson hover:text-crimson transition">Disconnect</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ========================================== -->
@@ -1934,7 +1990,7 @@
         </div>
 
         <!-- Manual Quick-Resize Sliders -->
-        <div class="grid grid-cols-3 gap-2 rounded-lg border border-borderline bg-obsidian/60 px-2.5 py-1.5 text-[9.5px]">
+        <div class="grid grid-cols-3 gap-2 rounded-lg border border-borderline bg-obsidian/60 px-2.5 py-1 text-[9px]">
           <div>
             <div class="mb-0.5 flex items-center justify-between text-neutral-400"><span>W</span><span id="pmWSliderVal" class="font-mono text-white">400 mm</span></div>
             <input id="pmWSlider" type="range" min="20" max="1800" step="5" value="400" class="w-full accent-crimson" />
@@ -2037,27 +2093,27 @@
   <!-- NATIVE iOS BOTTOM TAB BAR (Placed BEFORE scripts so Lucide & click handlers bind properly!) -->
   <nav id="mobileBottomNav" class="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-white/10 px-1 pt-0.5" aria-label="Mobile Bottom Navigation">
     <div class="mx-auto grid max-w-lg grid-cols-6 gap-0">
-      <button type="button" data-tab="influences" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-1.5 text-[9.5px]">
+      <button type="button" data-tab="influences" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-1 text-[9px]">
         <i data-lucide="library" class="h-[19px] w-[19px]"></i>
         <span>Library</span>
       </button>
-      <button type="button" data-tab="design" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1.5 text-[9.5px]">
+      <button type="button" data-tab="design" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1 text-[9px]">
         <i data-lucide="pen-tool" class="h-[19px] w-[19px]"></i>
         <span>Design</span>
       </button>
-      <button type="button" data-tab="studio" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1.5 text-[9.5px]">
+      <button type="button" data-tab="studio" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1 text-[9px]">
         <i data-lucide="box" class="h-[19px] w-[19px]"></i>
         <span>Studio</span>
       </button>
-      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1.5 text-[9.5px]">
+      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1 text-[9px]">
         <i data-lucide="list" class="h-[19px] w-[19px]"></i>
         <span>Cuts</span>
       </button>
-      <button type="button" data-tab="plans" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1.5 text-[9.5px]">
+      <button type="button" data-tab="plans" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1 text-[9px]">
         <i data-lucide="ruler" class="h-[19px] w-[19px]"></i>
         <span>Plans</span>
       </button>
-      <button type="button" data-tab="shop" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1.5 text-[9.5px]">
+      <button type="button" data-tab="shop" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-1 text-[9px]">
         <i data-lucide="hammer" class="h-[19px] w-[19px]"></i>
         <span>Shop</span>
       </button>
@@ -3214,10 +3270,10 @@
           if (undoBtn) undoBtn.disabled = moveUndoStack.length === 0;
           if (redoBtn) redoBtn.disabled = moveRedoStack.length === 0;
           if (snapToggle) {
-            snapToggle.textContent = state.moveSnap ? 'Snap: ON' : 'Snap: OFF';
+            snapToggle.textContent = 'Snap';
             snapToggle.className = state.moveSnap
-              ? 'shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/20 px-2 py-1 text-[10px] font-semibold text-white transition'
-              : 'shrink-0 whitespace-nowrap rounded border border-borderline px-2 py-1 text-[10px] font-medium text-neutral-400 hover:text-white transition';
+              ? 'shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-1 text-[9.5px] font-semibold text-white transition'
+              : 'shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-1 text-[9.5px] font-medium text-neutral-400 hover:text-white transition';
           }
           const totalMoved = Object.keys(state.partOffsets || {}).length;
           const totalDeleted = Object.keys(state.deletedPartIdxs || {}).length;
@@ -6326,6 +6382,72 @@
       if (tcEl) tcEl.textContent = `€${Math.round(totalCost)}`;
       if (bdEl) bdEl.textContent = `Sheets €${Math.round(sCost)} · Solid €${Math.round(wCost)} · HW/Fin €${Math.round(hwCost)}`;
 
+      // v13.0 Live Cost Comparison across all Wood Species (EU indicative excl. VAT)
+      const WOOD_EU_PRICES = {
+        douglasFir:    { solid: 950,  sheet: 52 },
+        birchPly:      { solid: 1100, sheet: 65 },
+        europeanBeech: { solid: 1250, sheet: 62 },
+        europeanAsh:   { solid: 1550, sheet: 72 },
+        ebonizedAsh:   { solid: 1750, sheet: 82 },
+        iroko:         { solid: 2100, sheet: 88 },
+        sapele:        { solid: 2200, sheet: 85 },
+        whiteOak:      { solid: 2400, sheet: 84 },
+        maple:         { solid: 2600, sheet: 88 },
+        cherry:        { solid: 2850, sheet: 96 },
+        padauk:        { solid: 3100, sheet: 108 },
+        walnut:        { solid: 3900, sheet: 125 },
+        wenge:         { solid: 4600, sheet: 145 },
+        teak:          { solid: 5400, sheet: 165 }
+      };
+      const cmpListEl = document.getElementById('woodCostCompareList');
+      if (cmpListEl && typeof WOODS === 'object') {
+        const hwMult = 1 + ((Number(state.hwMarkupPct) || 0) / 100);
+        const rows = Object.values(WOODS).map(w => {
+          const pr = WOOD_EU_PRICES[w.id] || { solid: 2400, sheet: 84 };
+          const wSheet = sheetCount * pr.sheet;
+          const wSolid = solidVolM3 * pr.solid;
+          const wTotal = (wSheet + wSolid) * hwMult;
+          return { w, pr, total: wTotal };
+        }).sort((a, b) => a.total - b.total);
+        cmpListEl.innerHTML = rows.map(({ w, pr, total }) => {
+          const isCur = w.id === state.primaryWood;
+          const diff = Math.round(total - totalCost);
+          const diffTxt = isCur
+            ? '<span class="text-[9px] font-bold text-crimson">ACTIVE</span>'
+            : `<span class="text-[9px] tabular-nums ${diff < 0 ? 'text-emerald-400' : 'text-neutral-400'}">${diff > 0 ? '+' : ''}€${diff}</span>`;
+          return `
+            <button type="button" data-apply-wood-cost="${w.id}" data-sheet-p="${pr.sheet}" data-solid-p="${pr.solid}" class="wood-cost-row flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1 text-left transition ${isCur ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian/70 hover:border-white/30'}">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="h-2.5 w-2.5 rounded-sm border border-white/25 shrink-0" style="background:${w.baseHex || '#B69469'}"></span>
+                <span class="truncate font-medium ${isCur ? 'text-white' : 'text-neutral-200'}">${w.name}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 font-mono">
+                ${diffTxt}
+                <span class="font-semibold text-white tabular-nums">€${Math.round(total)}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+        cmpListEl.querySelectorAll('.wood-cost-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wId = btn.dataset.applyWoodCost;
+            const sp = Number(btn.dataset.sheetP) || 84;
+            const wp = Number(btn.dataset.solidP) || 2400;
+            state.primaryWood = wId;
+            state.sheetPrice = sp;
+            state.solidPriceM3 = wp;
+            const spIn = document.getElementById('sheetPriceInput');
+            const wpIn = document.getElementById('solidPriceInput');
+            if (spIn) spIn.value = String(sp);
+            if (wpIn) wpIn.value = String(wp);
+            renderAll();
+            if (typeof rebuild3DModel === 'function') rebuild3DModel();
+            const wName = (WOODS[wId] && WOODS[wId].name) ? WOODS[wId].name : wId;
+            showToast(`Applied ${wName} (€${sp}/sheet · €${wp}/m³)`);
+          });
+        });
+      }
+
       document.querySelectorAll('.stock-pill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.toggleStock;
@@ -6429,12 +6551,7 @@
         if (typeof setMoveMode === 'function' && state.moveMode) {
           setMoveMode(false);
         }
-        if (state.exploded) {
-          state.exploded = false;
-          const expBtn = document.getElementById('explodeToggleBtn');
-          if (expBtn) expBtn.classList.remove('bg-crimson', 'border-crimson', 'text-white');
-          if (typeof rebuild3DModel === 'function') rebuild3DModel();
-        }
+
         if (materialsEl) materialsEl.classList.remove('hidden');
       } else {
         if (studioEl) {
@@ -6660,6 +6777,7 @@
     }
     function saveLibraryList(list) {
       try { localStorage.setItem(LIB_KEY, JSON.stringify(list)); } catch (_) { showToast('Storage full — delete an older design first'); }
+      if (typeof scheduleCloudSyncPush === 'function') scheduleCloudSyncPush();
     }
     const BUILTIN_PROJECT_KEYS = ['credenza', 'stool', 'diningTable', 'bench', 'cabinet', 'workbench', 'wallShelf'];
     let activeLibFilter = 'all';
@@ -6729,6 +6847,7 @@
     }
     function saveHiddenBuiltins(keys) {
       try { localStorage.setItem(HIDDEN_BUILTINS_KEY, JSON.stringify(keys)); } catch {}
+      if (typeof scheduleCloudSyncPush === 'function') scheduleCloudSyncPush();
     }
 
     function buildLibraryCardsHtml(filter) {
@@ -6957,6 +7076,17 @@
 
     const _newBlankBtn = document.getElementById('newBlankDesignBtn');
     if (_newBlankBtn) _newBlankBtn.addEventListener('click', () => startBlankDesignFromScratch());
+    const _toggleWoodCmpBtn = document.getElementById('toggleWoodCompareBtn');
+    if (_toggleWoodCmpBtn) {
+      _toggleWoodCmpBtn.addEventListener('click', () => {
+        const listEl = document.getElementById('woodCostCompareList');
+        const ic = document.getElementById('toggleWoodCompareIcon');
+        if (!listEl) return;
+        const willHide = !listEl.classList.contains('hidden');
+        listEl.classList.toggle('hidden', willHide);
+        if (ic) ic.textContent = willHide ? '▸' : '▾';
+      });
+    }
     const _restoreBuiltinsBtn = document.getElementById('restoreBuiltinsBtn');
     if (_restoreBuiltinsBtn) _restoreBuiltinsBtn.addEventListener('click', () => { saveHiddenBuiltins([]); renderLibrary(); showToast('All built-in designs restored'); });
 
@@ -10940,12 +11070,12 @@ Rules:
 
             <text x="10" y="208" fill="${inkMute}" font-family="monospace" font-size="8">DATE ISSUED:</text>
             <text x="12" y="222" fill="${ink}" font-family="monospace" font-size="11">${escXml(todayStr)}</text>
-            <text x="218" y="208" fill="${inkMute}" font-family="monospace" font-size="8">SHEET NO.</text>
-            <text x="242" y="224" fill="${ink}" font-family="monospace" font-size="13" font-weight="700">001</text>
+            <text x="230" y="208" fill="${inkMute}" font-family="monospace" font-size="8">SHEET NO.</text>
+            <text x="270" y="223" fill="${ink}" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">001</text>
 
             <text x="10" y="244" fill="${inkMute}" font-family="monospace" font-size="8">UNITS / SCALE:</text>
-            <text x="12" y="255" fill="${ink}" font-family="monospace" font-size="10">${state.unit === 'imperial' ? 'INCHES' : 'MILLIMETERS'} · AUTO</text>
-            <text x="218" y="250" fill="${inkMute}" font-family="monospace" font-size="9">REV. A</text>
+            <text x="12" y="256" fill="${ink}" font-family="monospace" font-size="10">${state.unit === 'imperial' ? 'INCHES' : 'MILLIMETERS'} · AUTO</text>
+            <text x="230" y="252" fill="${inkMute}" font-family="monospace" font-size="9">REV. A</text>
           </g>
         </svg>`;
       }
@@ -11165,6 +11295,7 @@ Rules:
 
     function saveShop() {
       try { localStorage.setItem(SHOP_KEY, JSON.stringify(shopData)); } catch {}
+      if (typeof scheduleCloudSyncPush === 'function') scheduleCloudSyncPush();
     }
     function fmtEur(v) {
       const n = Number(v || 0);
@@ -12289,6 +12420,7 @@ Rules:
 
     function saveInfluences(list) {
       try { localStorage.setItem(INF_KEY, JSON.stringify(list)); } catch (_) { showToast('Storage full — remove an older photo'); }
+      if (typeof scheduleCloudSyncPush === 'function') scheduleCloudSyncPush();
     }
 
     function visualizeInfluenceWork(work, authorName) {
@@ -12630,6 +12762,250 @@ Rules:
       if (e.key === 'Escape' && _infPrevModal && !_infPrevModal.classList.contains('hidden')) closeInfPreview();
     });
     renderInfluences();
+
+    // =========================================================================
+    // v13.1 PRIVATE GITHUB GIST AUTO-SYNC (iPhone <-> MacBook)
+    // =========================================================================
+    const SYNC_TOKEN_KEY = 'woodflow_sync_token';
+    const SYNC_GIST_ID_KEY = 'woodflow_sync_gist_id';
+    const SYNC_UPDATED_KEY = 'woodflow_sync_updated_at';
+    const SYNC_FILENAME = 'woodflow-sync.json';
+    const SYNC_DATA_KEYS = [
+      'woodflow_library_v1',
+      'woodflow_hidden_builtins_v1',
+      'woodflow_selected_specs_v1',
+      'woodflow_spec_prices_v1',
+      'woodflow_spec_qtys_v1',
+      'woodflow_shop_v1',
+      'woodflow_influences_v1'
+    ];
+    let _syncTimer = null;
+    let _syncInProgress = false;
+    let _suppressSyncPush = false;
+
+    function _setSyncBadge(text, tone) {
+      const b = document.getElementById('syncStatusBadge');
+      if (!b) return;
+      b.textContent = text;
+      const cls = {
+        ok: 'rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 font-mono text-[10px] text-emerald-300',
+        busy: 'rounded-full bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 font-mono text-[10px] text-amber-300',
+        err: 'rounded-full bg-crimson/20 border border-crimson/50 px-2.5 py-0.5 font-mono text-[10px] text-crimson',
+        idle: 'rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[10px] text-neutral-300'
+      };
+      b.className = cls[tone] || cls.idle;
+    }
+
+    function _refreshSyncUi() {
+      const tok = localStorage.getItem(SYNC_TOKEN_KEY) || '';
+      const gid = localStorage.getItem(SYNC_GIST_ID_KEY) || '';
+      const ts = localStorage.getItem(SYNC_UPDATED_KEY) || '';
+      const inp = document.getElementById('syncTokenInput');
+      const lbl = document.getElementById('syncGistIdLabel');
+      if (inp && tok && !inp.value) inp.value = tok;
+      if (lbl) {
+        lbl.textContent = gid ? `Private Gist: ${gid}` : 'No Gist linked yet — created automatically on first sync.';
+      }
+      if (!tok) {
+        _setSyncBadge('Not connected', 'idle');
+      } else if (ts) {
+        const d = new Date(ts);
+        const hm = isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        _setSyncBadge(`Synced ${hm}`, 'ok');
+      } else {
+        _setSyncBadge('Connected', 'ok');
+      }
+    }
+
+    function _collectSyncPayload() {
+      const data = {};
+      SYNC_DATA_KEYS.forEach(k => {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) {
+          try { data[k] = JSON.parse(raw); } catch { data[k] = raw; }
+        }
+      });
+      return {
+        app: 'WoodFlow',
+        version: 'v13.1',
+        updatedAt: new Date().toISOString(),
+        data
+      };
+    }
+
+    function _applySyncPayload(payload) {
+      if (!payload || !payload.data || typeof payload.data !== 'object') return;
+      _suppressSyncPush = true;
+      try {
+        SYNC_DATA_KEYS.forEach(k => {
+          if (Object.prototype.hasOwnProperty.call(payload.data, k)) {
+            const val = payload.data[k];
+            localStorage.setItem(k, typeof val === 'string' ? val : JSON.stringify(val));
+          }
+        });
+        if (payload.updatedAt) localStorage.setItem(SYNC_UPDATED_KEY, payload.updatedAt);
+        // Reload in-memory shopData if present
+        if (typeof SHOP_KEY === 'string' && typeof shopData !== 'undefined') {
+          try {
+            const rawShop = localStorage.getItem(SHOP_KEY);
+            if (rawShop) {
+              const parsed = JSON.parse(rawShop);
+              Object.keys(shopData).forEach(k => delete shopData[k]);
+              Object.assign(shopData, parsed);
+            }
+          } catch {}
+        }
+        if (typeof renderLibrary === 'function') renderLibrary();
+        if (typeof renderInfluences === 'function') renderInfluences();
+        if (typeof renderShop === 'function') renderShop();
+        if (typeof renderAllSpecPanels === 'function') renderAllSpecPanels();
+      } finally {
+        _suppressSyncPush = false;
+      }
+    }
+
+    async function _ghFetch(url, token, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...(opts.headers || {})
+        }
+      });
+      if (!res.ok) {
+        const msg = res.status === 401 ? 'Invalid token' : `GitHub HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      return res.json();
+    }
+
+    async function _findOrCreateWoodflowGist(token) {
+      let gid = localStorage.getItem(SYNC_GIST_ID_KEY) || '';
+      if (gid) return gid;
+      const gists = await _ghFetch('https://api.github.com/gists?per_page=100', token);
+      const found = Array.isArray(gists) && gists.find(g => g.files && g.files[SYNC_FILENAME]);
+      if (found && found.id) {
+        localStorage.setItem(SYNC_GIST_ID_KEY, found.id);
+        return found.id;
+      }
+      const created = await _ghFetch('https://api.github.com/gists', token, {
+        method: 'POST',
+        body: JSON.stringify({
+          description: 'WoodFlow private device sync (Library, Shop, Settings)',
+          public: false,
+          files: {
+            [SYNC_FILENAME]: { content: JSON.stringify(_collectSyncPayload()) }
+          }
+        })
+      });
+      if (!created || !created.id) throw new Error('Could not create Gist');
+      localStorage.setItem(SYNC_GIST_ID_KEY, created.id);
+      return created.id;
+    }
+
+    async function cloudSyncPush(silent = false) {
+      const token = (localStorage.getItem(SYNC_TOKEN_KEY) || '').trim();
+      if (!token || _syncInProgress) return false;
+      _syncInProgress = true;
+      _setSyncBadge('Pushing…', 'busy');
+      try {
+        const gid = await _findOrCreateWoodflowGist(token);
+        const payload = _collectSyncPayload();
+        await _ghFetch(`https://api.github.com/gists/${gid}`, token, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            files: {
+              [SYNC_FILENAME]: { content: JSON.stringify(payload) }
+            }
+          })
+        });
+        localStorage.setItem(SYNC_UPDATED_KEY, payload.updatedAt);
+        _refreshSyncUi();
+        if (!silent) showToast('Synced to private GitHub Gist');
+        return true;
+      } catch (err) {
+        _setSyncBadge(err.message || 'Sync error', 'err');
+        if (!silent) showToast(`Sync failed: ${err.message}`);
+        return false;
+      } finally {
+        _syncInProgress = false;
+      }
+    }
+
+    async function cloudSyncPull(silent = false, force = false) {
+      const token = (localStorage.getItem(SYNC_TOKEN_KEY) || '').trim();
+      if (!token || _syncInProgress) return false;
+      _syncInProgress = true;
+      _setSyncBadge('Checking…', 'busy');
+      try {
+        const gid = await _findOrCreateWoodflowGist(token);
+        const gist = await _ghFetch(`https://api.github.com/gists/${gid}`, token);
+        const file = gist && gist.files && gist.files[SYNC_FILENAME];
+        if (!file || !file.content) {
+          _syncInProgress = false;
+          return cloudSyncPush(silent);
+        }
+        const remote = JSON.parse(file.content);
+        const localTs = localStorage.getItem(SYNC_UPDATED_KEY) || '';
+        const remoteTs = (remote && remote.updatedAt) || '';
+        const isNewer = force || !localTs || (remoteTs && new Date(remoteTs) > new Date(localTs));
+        if (isNewer) {
+          _applySyncPayload(remote);
+          if (!silent) showToast('Pulled latest Library from Cloud');
+        }
+        _refreshSyncUi();
+        return true;
+      } catch (err) {
+        _setSyncBadge(err.message || 'Sync error', 'err');
+        if (!silent) showToast(`Pull failed: ${err.message}`);
+        return false;
+      } finally {
+        _syncInProgress = false;
+      }
+    }
+
+    function scheduleCloudSyncPush() {
+      if (_suppressSyncPush) return;
+      const token = (localStorage.getItem(SYNC_TOKEN_KEY) || '').trim();
+      if (!token) return;
+      if (_syncTimer) clearTimeout(_syncTimer);
+      _syncTimer = setTimeout(() => { cloudSyncPush(true); }, 1500);
+    }
+
+    (function initCloudSync() {
+      const connBtn = document.getElementById('syncConnectBtn');
+      const pullBtn = document.getElementById('syncPullBtn');
+      const pushBtn = document.getElementById('syncPushBtn');
+      const discBtn = document.getElementById('syncDisconnectBtn');
+      const tokInp = document.getElementById('syncTokenInput');
+
+      if (connBtn) connBtn.addEventListener('click', async () => {
+        const t = tokInp ? tokInp.value.trim() : '';
+        if (!t) { showToast('Paste your GitHub token first'); return; }
+        localStorage.setItem(SYNC_TOKEN_KEY, t);
+        // Check if a Gist already exists on GitHub; if so, pull it; otherwise create & push local data
+        const ok = await cloudSyncPull(false, true);
+        if (!ok) _refreshSyncUi();
+      });
+      if (pullBtn) pullBtn.addEventListener('click', () => cloudSyncPull(false, true));
+      if (pushBtn) pushBtn.addEventListener('click', () => cloudSyncPush(false));
+      if (discBtn) discBtn.addEventListener('click', () => {
+        localStorage.removeItem(SYNC_TOKEN_KEY);
+        localStorage.removeItem(SYNC_GIST_ID_KEY);
+        localStorage.removeItem(SYNC_UPDATED_KEY);
+        if (tokInp) tokInp.value = '';
+        _refreshSyncUi();
+        showToast('Cloud sync disconnected on this device');
+      });
+
+      _refreshSyncUi();
+      if ((localStorage.getItem(SYNC_TOKEN_KEY) || '').trim()) {
+        setTimeout(() => cloudSyncPull(true, false), 900);
+      }
+    })();
+
     if (typeof renderLibrary === 'function') renderLibrary();
     if (typeof switchTab === 'function') switchTab('influences');
 
