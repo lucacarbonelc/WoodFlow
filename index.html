@@ -10077,7 +10077,7 @@ Rules:
           bk.lineTo(0.028, 0.017); bk.lineTo(0.005, 0.006); bk.lineTo(-0.005, 0.006); bk.lineTo(-0.028, 0.017); bk.closePath();
           const bGeo = new THREE.ExtrudeGeometry(bk, { depth: 0.004, bevelEnabled: false });
           bGeo.rotateX(-Math.PI / 2);
-          addMesh(bGeo, mapleKey, kx, seatH + seatT / 2 + 0.005 + exp * 0.8, (idx === 0 ? 0.04 : -0.03), 0, idx === 0 ? 0.12 : -0.08, 0, false);
+          addMesh(bGeo, mapleKey, kx, seatH + seatT / 2 + 0.005 + exp * 1.15, (idx === 0 ? 0.04 : -0.03), 0, idx === 0 ? 0.12 : -0.08, 0, false);
         });
         // Asymmetrical tapered trestle legs (signature Nakashima canted slab legs)
         const lx = W * 0.36;
@@ -10123,7 +10123,7 @@ Rules:
           bk.lineTo(0.022, 0.042); bk.lineTo(0.008, 0.012); bk.lineTo(0.008, -0.012); bk.lineTo(0.022, -0.042); bk.closePath();
           const bGeo = new THREE.ExtrudeGeometry(bk, { depth: 0.004, bevelEnabled: false });
           bGeo.rotateX(-Math.PI / 2);
-          addMesh(bGeo, mapleKey, kx, H + 0.005 + exp, 0, 0, 0, 0, false);
+          addMesh(bGeo, mapleKey, kx, H + 0.005 + exp * 1.35, 0, 0, 0, 0, false);
         });
         // Sculpted twin slab-post trestles + horizontal floor sled feet
         const tx = W * 0.31;
@@ -10177,7 +10177,7 @@ Rules:
       }
 
       if (modelId === 'krenov_wall_shelf') {
-        // Krenov Display Wall Shelf: gracefully swept side stiles + 3 graduated shelves + proud tenons
+        // Krenov Display Wall Shelf: gracefully swept side stiles + 3 graduated shelves + rear hanging rail
         const stilesX = W / 2 - 0.095;
         [-1, 1].forEach(dir => {
           const shp = new THREE.Shape();
@@ -10186,17 +10186,19 @@ Rules:
           shp.lineTo(D * 0.14, H);
           shp.bezierCurveTo(D * 0.50, H * 0.66, D * 0.52, H * 0.28, D * 0.22, 0);
           shp.closePath();
-          const g = new THREE.ExtrudeGeometry(shp, { depth: T, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 });
+          const g = new THREE.ExtrudeGeometry(shp, { depth: T, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1 });
           g.translate(0, 0, -T / 2);
           g.rotateY(Math.PI / 2);
-          addMesh(g, matAccent, dir * stilesX + dir * exp * 0.6, 0, 0);
+          // Explode: stiles slide cleanly outward along ±X
+          addMesh(g, matAccent, dir * stilesX + dir * exp * 0.90, 0, 0);
         });
         [0.18, 0.52, 0.84].forEach((pct, i) => {
           const sd = D * (i === 2 ? 0.68 : i === 1 ? 0.88 : 1.0);
-          addBox(W, T, sd, 0, H * pct + (i - 1) * exp * 0.25, -D / 2 + sd / 2 + exp * 0.4, 'primary');
+          // Slight 1.5mm forward clearance eliminates coplanar Z-fighting with rear stile edge
+          addBox(W, T, sd, 0, H * pct + (i - 1) * exp * 0.18, -D / 2 + sd / 2 + 0.0015 + exp * 0.65, 'primary');
         });
-        // Lower shaped rear hanging rail
-        addBox(W - 0.20, 0.056, 0.016, 0, H * 0.06, -D / 2 + 0.016, 'accent');
+        // Lower shaped rear hanging rail explodes cleanly backward along -Z
+        addBox(W - 0.20, 0.056, 0.016, 0, H * 0.06, -D / 2 + 0.016 - exp * 0.95, 'accent');
         return true;
       }
 
@@ -10372,19 +10374,19 @@ Rules:
           addBox(0.098, 0.026, D * 0.98, dir * lx + dir * exp * 0.6, armH + 0.013 + exp * 0.4, 0.01, 'primary');
           addBox(0.026, 0.056, lz * 2, dir * lx + dir * exp * 0.4, 0.16 - exp * 0.4, 0, 'accent');
           [-0.08, 0, 0.08].forEach(sz => {
-            addBox(0.016, armH - seatH - 0.02, 0.044, dir * lx + dir * exp * 0.5, seatH + (armH - seatH) / 2, sz, 'accent');
+            addBox(0.016, armH - seatH - 0.02, 0.044, dir * lx + dir * exp * 0.4, seatH + (armH - seatH) / 2, sz, 'accent');
           });
         });
         // Solid plank seat + front apron
         addBox(lx * 2, seatT, D - 0.06, 0, seatH + seatT / 2 + exp * 0.2, 0.01, 'primary');
         addBox(lx * 2, 0.068, 0.024, 0, seatH - 0.034, lz, 'accent');
         // High slatted Mission backrest (crest rail + lower rail + 9 crisp vertical slats)
-        addBox(lx * 2, 0.072, 0.028, 0, H - 0.08 + exp * 0.5, -lz, 'primary');
-        addBox(lx * 2, 0.052, 0.024, 0, seatH + 0.06, -lz, 'primary');
+        addBox(lx * 2, 0.072, 0.028, 0, H - 0.08 + exp * 0.72, -lz - exp * 0.55, 'primary');
+        addBox(lx * 2, 0.052, 0.024, 0, seatH + 0.06, -lz - exp * 0.55, 'primary');
         const slats = 9;
         for (let i = 0; i < slats; i++) {
           const sx = -lx + 0.09 + ((lx * 2 - 0.18) * i) / (slats - 1);
-          addBox(0.052, H - seatH - 0.15, 0.018, sx, seatH + 0.07 + (H - seatH - 0.15) / 2, -lz - exp * 0.3, 'accent');
+          addBox(0.052, H - seatH - 0.15, 0.018, sx, seatH + 0.07 + (H - seatH - 0.15) / 2, -lz - exp * 0.55, 'accent');
         }
         return true;
       }
@@ -10424,20 +10426,21 @@ Rules:
       if (modelId === 'mingei_tea_shelving') {
         // Asymmetric Japanese Chigaidana Tea Shelving: staggered shelves + slim proud posts + bottom side box
         const pS = 0.026;
-        // 3 slim full-height vertical posts
+        // 3 slim full-height vertical posts (explode outward along ±X and front/back ±Z)
         [-W / 2 + 0.04, 0.06, W / 2 - 0.04].forEach(px => {
-          addBox(pS, H, pS, px, H / 2, -D / 2 + 0.03, 'accent');
-          addBox(pS, H, pS, px, H / 2, D / 2 - 0.03, 'accent');
+          const exX = px < -0.1 ? -exp * 0.7 : (px > 0.2 ? exp * 0.7 : 0);
+          addBox(pS, H, pS, px + exX, H / 2, -D / 2 + 0.03 - exp * 0.45, 'accent');
+          addBox(pS, H, pS, px + exX, H / 2, D / 2 - 0.03 + exp * 0.45, 'accent');
         });
-        // Staggered horizontal shelves (negative-space composition!)
-        addBox(W, T, D, 0, 0.06 - exp * 0.4, 0, 'primary');
-        addBox(W * 0.62, T, D, -W * 0.19, H * 0.36 + exp * 0.1, 0, 'primary');
-        addBox(W * 0.56, T, D, W * 0.22, H * 0.58 + exp * 0.25, 0, 'primary');
-        addBox(W, T, D, 0, H * 0.90 + exp * 0.6, 0, 'primary');
-        // Small enclosed bottom-right sliding tea box
+        // Staggered horizontal shelves (negative-space composition, fan cleanly in Y)
+        addBox(W, T, D, 0, 0.06 - exp * 0.55, 0, 'primary');
+        addBox(W * 0.62, T, D, -W * 0.19, H * 0.36 - exp * 0.10, exp * 0.15, 'primary');
+        addBox(W * 0.56, T, D, W * 0.22, H * 0.58 + exp * 0.25, exp * 0.15, 'primary');
+        addBox(W, T, D, 0, H * 0.90 + exp * 0.70, 0, 'primary');
+        // Small enclosed bottom-right sliding tea box (slides forward together with pull)
         const bW = W * 0.42, bH = H * 0.28;
-        addBox(bW, bH, D - 0.02, W / 2 - bW / 2 - 0.04, 0.06 + bH / 2, 0, 'primary');
-        addMesh(new THREE.BoxGeometry(0.014, 0.044, 0.010), metalDark, W / 2 - bW * 0.34 - 0.04, 0.06 + bH / 2, D / 2 - 0.004, 0, 0, 0, false);
+        addBox(bW, bH, D - 0.02, W / 2 - bW / 2 - 0.04, 0.06 + bH / 2 - exp * 0.25, exp * 0.85, 'primary');
+        addMesh(new THREE.BoxGeometry(0.014, 0.044, 0.010), metalDark, W / 2 - bW * 0.34 - 0.04, 0.06 + bH / 2 - exp * 0.25, D / 2 - 0.004 + exp * 0.85, 0, 0, 0, false);
         return true;
       }
 
