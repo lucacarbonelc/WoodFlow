@@ -229,6 +229,51 @@
     }
   
     html, body, button, a, input, select, label { touch-action: manipulation; }
+  
+    #studioViewportCard.studio-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 60 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100dvw !important;
+      height: 100dvh !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background: #0A0A0A !important;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    #studioViewportCard.studio-fullscreen #viewportWrap {
+      flex: 1 1 0% !important;
+      height: auto !important;
+      min-height: 0 !important;
+    }
+
+    /* v12.0 Design tab: distraction-free full-height 3D builder reusing the single WebGL canvas */
+    #tab-studio.studio-design-mode #kpiBar,
+    #tab-studio.studio-design-mode #studioRightCol,
+    #tab-studio.studio-design-mode #woodSpeciesCard {
+      display: none !important;
+    }
+    #tab-studio.studio-design-mode #studioMainGrid {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    #tab-studio.studio-design-mode #studioViewportCard {
+      grid-column: 1 / -1 !important;
+      min-height: calc(100dvh - 150px);
+    }
+    @media (min-width: 1024px) {
+      #tab-studio.studio-design-mode #studioViewportCard {
+        min-height: calc(100dvh - 120px);
+      }
+    }
+    #tab-studio.studio-design-mode #viewportWrap {
+      flex: 1 1 0% !important;
+      height: auto !important;
+      min-height: 360px !important;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-obsidian text-white">
@@ -254,31 +299,25 @@
         </div>
       </div>
 
-      <!-- Desktop Nav Pills -->
+      <!-- Desktop Nav Pills (6-tab lifecycle) -->
       <nav id="mainNav" class="hidden lg:flex items-center gap-1 rounded-xl border border-borderline bg-surface p-1" aria-label="Primary Navigation">
-        <button data-tab="studio" class="nav-btn nav-pill-active flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+        <button data-tab="influences" class="nav-btn nav-pill-active flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="library" class="h-3.5 w-3.5"></i> Library
+        </button>
+        <button data-tab="design" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="pen-tool" class="h-3.5 w-3.5"></i> Design
+        </button>
+        <button data-tab="studio" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="box" class="h-3.5 w-3.5"></i> Studio
         </button>
         <button data-tab="cutlist" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="list" class="h-3.5 w-3.5"></i> Cut List
-        </button>
-        <button data-tab="materials" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Materials
-        </button>
-        <button data-tab="influences" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="library" class="h-3.5 w-3.5"></i> Library
-        </button>
-        <button data-tab="shop" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
-        </button>
-        <button data-tab="transform" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
+          <i data-lucide="list" class="h-3.5 w-3.5"></i> Cuts
         </button>
         <button data-tab="plans" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
           <i data-lucide="ruler" class="h-3.5 w-3.5"></i> Plans
         </button>
-        <button data-tab="bridge" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
-          <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
+        <button data-tab="shop" class="nav-btn nav-pill flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium">
+          <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
         </button>
       </nav>
 
@@ -306,29 +345,23 @@
     <!-- Mobile Nav Drawer -->
     <div id="mobileNav" class="hidden lg:hidden border-t border-borderline bg-surface px-4 py-2.5">
       <div class="grid grid-cols-3 gap-2">
-        <button data-tab="studio" class="nav-btn-mobile nav-pill-active flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+        <button data-tab="influences" class="nav-btn-mobile nav-pill-active flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="library" class="h-3.5 w-3.5"></i> Library
+        </button>
+        <button data-tab="design" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="pen-tool" class="h-3.5 w-3.5"></i> Design
+        </button>
+        <button data-tab="studio" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="box" class="h-3.5 w-3.5"></i> Studio
         </button>
         <button data-tab="cutlist" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="list" class="h-3.5 w-3.5"></i> Cut List
-        </button>
-        <button data-tab="materials" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="book-open" class="h-3.5 w-3.5"></i> Materials
-        </button>
-        <button data-tab="influences" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="library" class="h-3.5 w-3.5"></i> Library
-        </button>
-        <button data-tab="shop" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
-        </button>
-        <button data-tab="transform" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="sparkles" class="h-3.5 w-3.5"></i> Transform
+          <i data-lucide="list" class="h-3.5 w-3.5"></i> Cuts
         </button>
         <button data-tab="plans" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
           <i data-lucide="ruler" class="h-3.5 w-3.5"></i> Plans
         </button>
-        <button data-tab="bridge" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
-          <i data-lucide="arrow-left-right" class="h-3.5 w-3.5"></i> Bridge
+        <button data-tab="shop" class="nav-btn-mobile nav-pill flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs">
+          <i data-lucide="hammer" class="h-3.5 w-3.5"></i> Shop
         </button>
       </div>
 
@@ -342,7 +375,7 @@
     <!-- ========================================== -->
     <!-- TAB 1: STUDIO (3D + Sliders + Wood Picker) -->
     <!-- ========================================== -->
-    <section id="tab-studio" class="tab-view space-y-5">
+    <section id="tab-studio" class="tab-view hidden space-y-5">
       <!-- LIVE KPI BAR (Studio only) -->
       <section id="kpiBar" class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
         <div class="rounded-2xl border border-white/10 bg-surface/95 p-3.5 sm:px-4 sm:py-3.5">
@@ -389,10 +422,10 @@
           <div id="kpiWoodLabel" class="mt-0.5 truncate text-[11px] text-neutral-400">American Walnut</div>
         </div>
       </section>
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div id="studioMainGrid" class="grid grid-cols-1 gap-5 lg:grid-cols-12">
 
         <!-- Left: Interactive 3D Viewport -->
-        <div class="lg:col-span-8 flex flex-col rounded-2xl border border-borderline bg-surface overflow-hidden">
+        <div id="studioViewportCard" class="lg:col-span-8 flex flex-col rounded-2xl border border-borderline bg-surface overflow-hidden">
           <!-- Viewport Toolbar -->
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderline px-4 py-2.5 bg-elevated/60">
             <div class="flex items-center gap-2">
@@ -413,6 +446,9 @@
               </button>
               <button id="moveModeToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle Move Pieces mode">
                 <i data-lucide="move" class="h-3 w-3"></i> Move
+              </button>
+              <button id="fullscreenToggleBtn" type="button" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
+                <i data-lucide="maximize-2" class="h-3 w-3"></i>
               </button>
               <button id="bboxToggleBtn" class="flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
@@ -581,7 +617,7 @@
           </div>
 
           <!-- Wood Visualization Swatch Strip -->
-          <div class="border-t border-borderline bg-surface px-4 py-3.5">
+          <div id="woodSpeciesCard" class="border-t border-borderline bg-surface px-4 py-3.5">
             <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Wood Species</span>
@@ -601,7 +637,7 @@
         </div>
 
         <!-- Right: Parametric Sliders & Quick Cut Actions -->
-        <div class="lg:col-span-4 flex flex-col gap-4">
+        <div id="studioRightCol" class="lg:col-span-4 flex flex-col gap-4">
 
           <!-- Dimension Sliders Card -->
           <div class="rounded-2xl border border-borderline bg-surface p-5">
@@ -973,7 +1009,7 @@
     <!-- ========================================== -->
     <!-- TAB 4: COSTS & MATERIAL REQUIREMENTS       -->
     <!-- ========================================== -->
-    <section id="tab-influences" class="tab-view hidden space-y-6">
+    <section id="tab-influences" class="tab-view space-y-6">
       <!-- PROJECTS & BUILT-IN TEMPLATES LIBRARY -->
       <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-3">
         <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -995,6 +1031,12 @@
               <option value="width_desc">Width (Largest)</option>
               <option value="height_desc">Height (Tallest)</option>
             </select>
+            <button type="button" id="toggleLibraryTransformBtn" class="flex items-center gap-1 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] font-medium text-neutral-200 hover:border-white hover:text-white transition whitespace-nowrap" title="Import a photo, sketch, or 3D scan into Studio">
+              <i data-lucide="sparkles" class="h-3.5 w-3.5 text-crimson"></i> Scan → 3D
+            </button>
+            <button type="button" id="newBlankDesignBtn" class="flex items-center gap-1 rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition whitespace-nowrap" title="Start a new empty design from scratch in Design mode">
+              <i data-lucide="plus" class="h-3.5 w-3.5"></i> New Design
+            </button>
           </div>
         </div>
         <div id="myLibraryGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
@@ -1550,6 +1592,9 @@
           <button type="button" id="shopExportCsvBtn" class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-elevated px-3 py-2 text-xs font-medium text-neutral-300 hover:text-white transition">
             <i data-lucide="download" class="h-3.5 w-3.5"></i> CSV
           </button>
+          <button type="button" id="toggleShopBridgeBtn" class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-surface px-3 py-2 text-xs font-medium text-neutral-300 hover:border-white hover:text-white transition" title="Open Cross-Format File Bridge & API settings">
+            <i data-lucide="settings" class="h-3.5 w-3.5 text-crimson"></i> Bridge / API
+          </button>
         </div>
       </div>
 
@@ -1943,38 +1988,30 @@
 
   <!-- NATIVE iOS BOTTOM TAB BAR (Placed BEFORE scripts so Lucide & click handlers bind properly!) -->
   <nav id="mobileBottomNav" class="fixed bottom-0 inset-x-0 z-50 lg:hidden border-t border-white/10 px-1.5 pt-1.5" aria-label="Mobile Bottom Navigation">
-    <div class="mx-auto grid max-w-lg grid-cols-8 gap-0">
-      <button type="button" data-tab="studio" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="box" class="h-[18px] w-[18px]"></i>
-        <span>Studio</span>
-      </button>
-      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="list" class="h-[18px] w-[18px]"></i>
-        <span>Cuts</span>
-      </button>
-      <button type="button" data-tab="materials" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="book-open" class="h-[18px] w-[18px]"></i>
-        <span>Mat.</span>
-      </button>
-      <button type="button" data-tab="influences" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="compass" class="h-[18px] w-[18px]"></i>
+    <div class="mx-auto grid max-w-lg grid-cols-6 gap-0">
+      <button type="button" data-tab="influences" class="nav-btn-bottom nav-btn-bottom-active flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="library" class="h-[19px] w-[19px]"></i>
         <span>Library</span>
       </button>
-      <button type="button" data-tab="shop" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="hammer" class="h-[18px] w-[18px]"></i>
-        <span>Shop</span>
+      <button type="button" data-tab="design" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="pen-tool" class="h-[19px] w-[19px]"></i>
+        <span>Design</span>
       </button>
-      <button type="button" data-tab="transform" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="sparkles" class="h-[18px] w-[18px]"></i>
-        <span>Scan</span>
+      <button type="button" data-tab="studio" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="box" class="h-[19px] w-[19px]"></i>
+        <span>Studio</span>
       </button>
-      <button type="button" data-tab="plans" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="ruler" class="h-[18px] w-[18px]"></i>
+      <button type="button" data-tab="cutlist" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="list" class="h-[19px] w-[19px]"></i>
+        <span>Cuts</span>
+      </button>
+      <button type="button" data-tab="plans" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="ruler" class="h-[19px] w-[19px]"></i>
         <span>Plans</span>
       </button>
-      <button type="button" data-tab="bridge" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[9px]">
-        <i data-lucide="arrow-left-right" class="h-[18px] w-[18px]"></i>
-        <span>Bridge</span>
+      <button type="button" data-tab="shop" class="nav-btn-bottom flex flex-col items-center justify-center gap-0.5 py-2 text-[10px]">
+        <i data-lucide="hammer" class="h-[19px] w-[19px]"></i>
+        <span>Shop</span>
       </button>
     </div>
   </nav>
@@ -2292,6 +2329,14 @@
         primaryWood: 'cherry',
         accentWood: 'cherry',
       },
+      blank: {
+        id: 'blank',
+        name: 'Untitled Design',
+        W: 1200, D: 600, H: 750, T: 19,
+        primaryWood: 'whiteOak',
+        accentWood: 'maple',
+        custom: true
+      },
       bench: {
         id: 'bench',
         name: 'Solid Wood Bench',
@@ -2331,7 +2376,7 @@
     };
 
     const state = {
-      tab: 'studio',
+      tab: 'influences',
       unit: 'metric',         // 'metric' | 'imperial' (default mm)
       fractions: true,
       mode: 'exact',          // 'exact' | 'standard'
@@ -3051,6 +3096,9 @@
         }
 
         function getCurrentOffsetsKey() {
+          if (state.presetId === 'blank' && state.partOffsetsKey && state.partOffsetsKey.startsWith('||blank_')) {
+            return state.partOffsetsKey;
+          }
           return `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
         }
 
@@ -3501,7 +3549,39 @@
           });
         });
 
-        const _moveDoneBtn = document.getElementById('moveDoneBtn');
+        let studioFullscreen = false;
+        function setStudioFullscreen(on) {
+          studioFullscreen = !!on;
+          const card = document.getElementById('studioViewportCard');
+          const btn = document.getElementById('fullscreenToggleBtn');
+          if (card) card.classList.toggle('studio-fullscreen', studioFullscreen);
+          document.body.style.overflow = studioFullscreen ? 'hidden' : '';
+          if (btn) {
+            btn.className = studioFullscreen
+              ? 'flex items-center gap-1 rounded-md border border-crimson bg-crimson px-2 py-1 text-[11px] font-semibold text-white transition'
+              : 'flex items-center gap-1 rounded-md border border-borderline px-2 py-1 text-[11px] text-neutral-300 hover:border-white hover:text-white transition';
+            btn.innerHTML = studioFullscreen
+              ? '<i data-lucide="minimize-2" class="h-3 w-3"></i> Exit'
+              : '<i data-lucide="maximize-2" class="h-3 w-3"></i>';
+            if (window.lucide) lucide.createIcons();
+          }
+          if (typeof resizeThree === 'function') {
+            resizeThree();
+            requestAnimationFrame(() => { resizeThree(); });
+            setTimeout(() => { resizeThree(); }, 120);
+          }
+        }
+        const _fsBtn = document.getElementById('fullscreenToggleBtn');
+        if (_fsBtn) _fsBtn.addEventListener('click', () => setStudioFullscreen(!studioFullscreen));
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && studioFullscreen) {
+            const pm = document.getElementById('pieceModelerModal');
+            if (pm && !pm.classList.contains('hidden')) return;
+            setStudioFullscreen(false);
+          }
+        });
+
+                const _moveDoneBtn = document.getElementById('moveDoneBtn');
         if (_moveDoneBtn) _moveDoneBtn.addEventListener('click', () => setMoveMode(false));
         const _moveSnapToggle = document.getElementById('moveSnapToggleBtn');
         if (_moveSnapToggle) _moveSnapToggle.addEventListener('click', () => {
@@ -4068,7 +4148,7 @@
               z: 0
             });
             closePieceModeler();
-            if (typeof switchTab === 'function' && state.tab !== 'studio') switchTab('studio');
+            if (typeof switchTab === 'function' && state.tab !== 'design' && state.tab !== 'studio') switchTab('design');
             state.moveMode = true;
             rebuild3DModel();
             const items = getMoveableChildren();
@@ -4384,7 +4464,9 @@
         modelGroup.add(mesh);
       }
 
-      if (state.influenceModelId && typeof buildInfluence3DModel === 'function' && buildInfluence3DModel(state.influenceModelId, { W, D, H, T, exp, matPrimary, matAccent, edgeMat, addBox, modelGroup })) {
+      if (state.presetId === 'blank') {
+        // Blank canvas design from scratch — only user-added pieces render
+      } else if (state.influenceModelId && typeof buildInfluence3DModel === 'function' && buildInfluence3DModel(state.influenceModelId, { W, D, H, T, exp, matPrimary, matAccent, edgeMat, addBox, modelGroup })) {
         // Rendered authentic sculptural influence model
       } else if (state.presetId === 'credenza') {
         const legH = H * 0.24;
@@ -5149,7 +5231,7 @@
       // Render physically accurate 3D joinery details flush on mating wood edges
       const _jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
       const _hasAnyJoint = Object.values(_jMap).some(v => v && v !== 'none') || (state.jointType && state.jointType !== 'none');
-      if (state.exploded && _hasAnyJoint && !state.influenceModelId && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+      if (state.exploded && _hasAnyJoint && !state.influenceModelId && state.presetId !== 'blank' && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
         const jt = state.jointType;
@@ -6245,9 +6327,51 @@
     // NAVIGATION & EVENT WIRING
     // =========================================================================
     function switchTab(tabId) {
+      // v12.0 legacy tab redirects into the 6-tab lifecycle
+      let scrollToMaterials = false;
+      let openTransformInline = false;
+      let openBridgeInline = false;
+      if (tabId === 'materials') { tabId = 'studio'; scrollToMaterials = true; }
+      if (tabId === 'transform') { tabId = 'influences'; openTransformInline = true; }
+      if (tabId === 'bridge') { tabId = 'shop'; openBridgeInline = true; }
+
       state.tab = tabId;
       document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
-      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      const studioEl = document.getElementById('tab-studio');
+      const materialsEl = document.getElementById('tab-materials');
+      const transformEl = document.getElementById('tab-transform');
+      const bridgeEl = document.getElementById('tab-bridge');
+
+      if (tabId === 'design') {
+        if (studioEl) {
+          studioEl.classList.remove('hidden');
+          studioEl.classList.add('studio-design-mode');
+        }
+        if (typeof setMoveMode === 'function' && !state.moveMode) {
+          setMoveMode(true);
+        }
+      } else if (tabId === 'studio') {
+        if (studioEl) {
+          studioEl.classList.remove('hidden');
+          studioEl.classList.remove('studio-design-mode');
+        }
+        if (materialsEl) materialsEl.classList.remove('hidden');
+      } else {
+        if (studioEl) studioEl.classList.remove('studio-design-mode');
+        const targetEl = document.getElementById('tab-' + tabId);
+        if (targetEl) targetEl.classList.remove('hidden');
+      }
+
+      if (openTransformInline && transformEl) {
+        transformEl.classList.remove('hidden');
+        syncSourcePanelFromState();
+        renderSourcePreview();
+      }
+      if (openBridgeInline && bridgeEl) {
+        bridgeEl.classList.remove('hidden');
+        renderBridge(generateParts());
+      }
 
       document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach(btn => {
         const active = btn.dataset.tab === tabId;
@@ -6257,16 +6381,50 @@
       document.querySelectorAll('.nav-btn-bottom').forEach(btn => {
         btn.classList.toggle('nav-btn-bottom-active', btn.dataset.tab === tabId);
       });
-      document.getElementById('mobileNav').classList.add('hidden');
-      document.getElementById('kpiBar')?.classList.toggle('hidden', tabId !== 'studio');
+      const _mobNav = document.getElementById('mobileNav');
+      if (_mobNav) _mobNav.classList.add('hidden');
 
-      if (tabId === 'studio') { setTimeout(resizeThree, 40); }
+      const _kpiBar = document.getElementById('kpiBar');
+      if (_kpiBar) _kpiBar.classList.toggle('hidden', tabId !== 'studio');
+
+      const _tfBtn = document.getElementById('toggleLibraryTransformBtn');
+      if (_tfBtn) {
+        const tfOpen = transformEl && !transformEl.classList.contains('hidden');
+        _tfBtn.classList.toggle('border-crimson', tfOpen);
+        _tfBtn.classList.toggle('text-white', tfOpen);
+      }
+      const _brBtn = document.getElementById('toggleShopBridgeBtn');
+      if (_brBtn) {
+        const brOpen = bridgeEl && !bridgeEl.classList.contains('hidden');
+        _brBtn.classList.toggle('border-crimson', brOpen);
+        _brBtn.classList.toggle('text-white', brOpen);
+      }
+
+      if (tabId === 'studio') {
+        if (typeof renderAllSpecPanels === 'function') renderAllSpecPanels();
+        setTimeout(resizeThree, 40);
+        if (scrollToMaterials && materialsEl) {
+          setTimeout(() => materialsEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+        }
+      }
+      if (tabId === 'design') {
+        setTimeout(resizeThree, 40);
+        if (typeof updateMoveBarUi === 'function') updateMoveBarUi();
+      }
       if (tabId === 'cutlist') { setTimeout(() => renderNestingCanvas(computeNesting(generateParts(), state.nestingView)), 40); }
-      if (tabId === 'materials') { if (typeof renderAllSpecPanels === 'function') renderAllSpecPanels(); }
-      if (tabId === 'transform') { syncSourcePanelFromState(); renderSourcePreview(); }
-      if (tabId === 'bridge') renderBridge(generateParts());
-      if (tabId === 'shop') { if (typeof renderShop === 'function') renderShop(); }
-      if (tabId === 'influences') { if (typeof renderLibrary === 'function') renderLibrary(); if (typeof renderInfluences === 'function') renderInfluences(); }
+      if (tabId === 'shop') {
+        if (typeof renderShop === 'function') renderShop();
+        if (openBridgeInline && bridgeEl) {
+          setTimeout(() => bridgeEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+        }
+      }
+      if (tabId === 'influences') {
+        if (typeof renderLibrary === 'function') renderLibrary();
+        if (typeof renderInfluences === 'function') renderInfluences();
+        if (openTransformInline && transformEl) {
+          setTimeout(() => transformEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+        }
+      }
       if (tabId === 'plans') { if (typeof renderPlansTab === 'function') renderPlansTab(); }
     }
 
@@ -6276,6 +6434,39 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
+
+    // v12.0 Inline toggles: Scan -> 3D inside Library, Bridge / API inside Shop
+    const _toggleLibTfBtn = document.getElementById('toggleLibraryTransformBtn');
+    if (_toggleLibTfBtn) {
+      _toggleLibTfBtn.addEventListener('click', () => {
+        const tfEl = document.getElementById('tab-transform');
+        if (!tfEl) return;
+        const willOpen = tfEl.classList.contains('hidden');
+        tfEl.classList.toggle('hidden', !willOpen);
+        _toggleLibTfBtn.classList.toggle('border-crimson', willOpen);
+        _toggleLibTfBtn.classList.toggle('text-white', willOpen);
+        if (willOpen) {
+          if (typeof syncSourcePanelFromState === 'function') syncSourcePanelFromState();
+          if (typeof renderSourcePreview === 'function') renderSourcePreview();
+          setTimeout(() => tfEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }
+      });
+    }
+    const _toggleShopBrBtn = document.getElementById('toggleShopBridgeBtn');
+    if (_toggleShopBrBtn) {
+      _toggleShopBrBtn.addEventListener('click', () => {
+        const brEl = document.getElementById('tab-bridge');
+        if (!brEl) return;
+        const willOpen = brEl.classList.contains('hidden');
+        brEl.classList.toggle('hidden', !willOpen);
+        _toggleShopBrBtn.classList.toggle('border-crimson', willOpen);
+        _toggleShopBrBtn.classList.toggle('text-white', willOpen);
+        if (willOpen) {
+          if (typeof renderBridge === 'function') renderBridge(generateParts());
+          setTimeout(() => brEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }
+      });
+    }
 
     // Unit & Mode toggles
     document.getElementById('unitImperialBtn').addEventListener('click', () => { state.unit = 'imperial'; renderAll(); });
@@ -6614,6 +6805,37 @@
         renderLibrary();
       });
     });
+    function startBlankDesignFromScratch() {
+      state.presetId = 'blank';
+      state.influenceModelId = null;
+      state.loadedProjectId = null;
+      state.loadedProjectName = 'Untitled Design';
+      state.imported3DObject = null;
+      state.scanCadParts = [];
+      state.viewAsCad = false;
+      state.exploded = false;
+      state.partOffsets = {};
+      state.partRotations = {};
+      state.deletedPartIdxs = {};
+      state.addedPieces = [];
+      state.selectedPartIdx = null;
+      state.partOffsetsKey = `||blank_${Date.now()}`;
+      state.W = 1200; state.D = 600; state.H = 750; state.T = 19;
+      state.primaryWood = state.primaryWood || 'whiteOak';
+      state.accentWood = state.accentWood || 'maple';
+      state.moveMode = true;
+      const presetEl = document.getElementById('presetSelect');
+      if (presetEl) presetEl.value = 'blank';
+      if (typeof switchTab === 'function') switchTab('design');
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof rebuild3DModel === 'function') rebuild3DModel();
+      if (typeof updateMoveBarUi === 'function') updateMoveBarUi();
+      showToast('Blank design ready — tap + Add to create your first piece');
+    }
+
+    const _newBlankBtn = document.getElementById('newBlankDesignBtn');
+    if (_newBlankBtn) _newBlankBtn.addEventListener('click', () => startBlankDesignFromScratch());
+
     const _libSortSel = document.getElementById('libSortSelect');
     if (_libSortSel) {
       _libSortSel.addEventListener('change', (e) => {
@@ -12284,6 +12506,8 @@ Rules:
       if (e.key === 'Escape' && _infPrevModal && !_infPrevModal.classList.contains('hidden')) closeInfPreview();
     });
     renderInfluences();
+    if (typeof renderLibrary === 'function') renderLibrary();
+    if (typeof switchTab === 'function') switchTab('influences');
 
   </script>
 
