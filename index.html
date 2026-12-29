@@ -11256,6 +11256,60 @@ Rules:
           add('Tea Box Door', bW - 2 * pT - 4, doorT, bH - 2 * pT - 4, bCX, bCY, bD / 2 - doorT / 2, 0, 0, 0, 'primary');
           return out;
         },
+        finnjuhl_silverware_cabinet(W, D, H, Ti) {
+          const out = [];
+          const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
+          // Authentic Finn Juhl "The Silverware Cabinet" (1949, House of Finn Juhl):
+          // 1020 x 420 x 900 mm — slender walnut post frame w/ rear+side top gallery rails, lower stand rails,
+          // floating pine/oak cabinet box w/ 12 asymmetric drawers (Left 4 · Center 5 · Right 3)
+          const postS = Math.max(26, Math.min(36, Math.round(W * 0.032)));
+          const standBotY = Math.round(H * 0.31);
+          const caseBaseY = Math.round(H * 0.36);
+          const caseH = Math.round(H * 0.56);
+          const caseW = Math.round(W - postS * 2 - 22);
+          const caseD = Math.round(D - postS * 2 - 6);
+          const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
+          // 4 full-height tapered walnut corner posts
+          [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Tapered Corner Post', postS, postS, H, x, H / 2, z, 0, 0, 0, 'accent'));
+          // Lower stand stretcher rails (front, back, left, right)
+          add('Lower Front Rail', lx * 2 - postS, postS - 4, 34, 0, standBotY + 17, lz, 0, 0, 0, 'accent');
+          add('Lower Back Rail', lx * 2 - postS, postS - 4, 34, 0, standBotY + 17, -lz, 0, 0, 0, 'accent');
+          [-lx, lx].forEach(x => add('Lower Side Rail', postS - 4, lz * 2 - postS, 34, x, standBotY + 17, 0, 0, 0, 0, 'accent'));
+          // Top gallery rails (back + sides only — open across the front!)
+          const topRailY = H - 22;
+          add('Top Back Gallery Rail', lx * 2 - postS, postS - 6, 22, 0, topRailY, -lz, 0, 0, 0, 'accent');
+          [-lx, lx].forEach(x => add('Top Side Gallery Rail', postS - 6, lz * 2 - postS, 22, x, topRailY, 0, 0, 0, 0, 'accent'));
+          // Floating cabinet carcase
+          add('Cabinet Top Panel', caseW, caseD, Ti, 0, caseBaseY + caseH - Ti / 2, 0, 0, 0, 0, 'primary');
+          add('Cabinet Bottom Panel', caseW, caseD, Ti, 0, caseBaseY + Ti / 2, 0, 0, 0, 0, 'primary');
+          add('Left Side Panel', Ti, caseD, caseH - 2 * Ti, -caseW / 2 + Ti / 2, caseBaseY + caseH / 2, 0, 0, 0, 0, 'primary');
+          add('Right Side Panel', Ti, caseD, caseH - 2 * Ti, caseW / 2 - Ti / 2, caseBaseY + caseH / 2, 0, 0, 0, 0, 'primary');
+          add('Back Panel', caseW - 8, 8, caseH - 8, 0, caseBaseY + caseH / 2, -caseD / 2 + 4, 0, 0, 0, 'primary');
+          // Interior vertical dividers separating Left (41%), Center (18%), Right (41%) columns
+          const inW = caseW - 2 * Ti;
+          const inH = caseH - 2 * Ti;
+          const colL = Math.round(inW * 0.41);
+          const colC = Math.round(inW * 0.18);
+          const colR = Math.round(inW - colL - colC);
+          const d1X = -inW / 2 + colL;
+          const d2X = d1X + colC;
+          [d1X, d2X].forEach(dx => add('Column Divider', 12, caseD - 20, inH, dx, caseBaseY + caseH / 2, -6, 0, 0, 0, 'accent'));
+          // Asymmetric 12 drawers: Left 4, Center 5, Right 3
+          const bands = [0.16, 0.16, 0.34, 0.34]; // bottom-to-top? No, top-to-bottom: row 0 = top thin, row 1 = thin, row 2 = tall, row 3 = tall
+          const addColDrawers = (cx, colW, heights) => {
+            let yTop = caseBaseY + caseH - Ti;
+            heights.forEach(hf => {
+              const dh = Math.max(24, Math.round(inH * hf) - 3);
+              const cy = yTop - (inH * hf) / 2;
+              yTop -= inH * hf;
+              add('Drawer Front', colW - 4, 16, dh, cx, cy, caseD / 2 - 2, 0, 0, 0, 'primary');
+            });
+          };
+          addColDrawers(-inW / 2 + colL / 2, colL, [0.15, 0.15, 0.35, 0.35]);
+          addColDrawers(d1X + colC / 2, colC, [0.15, 0.15, 0.175, 0.175, 0.35]);
+          addColDrawers(d2X + colR / 2, colR, [0.30, 0.35, 0.35]);
+          return out;
+        },
         perriand_bcc_sideboard(W, D, H, Ti) {
           const out = [];
           const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
@@ -12663,7 +12717,8 @@ Rules:
       const aw = (typeof WOODS !== 'undefined' && WOODS[work.accentWood]) ? WOODS[work.accentWood] : pw;
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
-      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(`${work.customType || ''} ${work.title || ''}`) ? 'perriand_bcc_sideboard' : '');
+      const _wmHint = `${work.customType || ''} ${work.title || ''}`;
+      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet' : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : '')));
       const preset = work.preset || 'bench';
       let shapes = '';
 
@@ -12817,6 +12872,20 @@ Rules:
           <rect x="55" y="32.5" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="40.8" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="49" width="7" height="1.5" fill="#18181b"/>`;
+      } else if (mid === 'finnjuhl_silverware_cabinet') {
+        g = `
+          <rect x="8" y="8" width="3" height="40" rx="0.8" fill="${a}"/>
+          <rect x="37" y="8" width="3" height="40" rx="0.8" fill="${a}"/>
+          <rect x="9" y="10" width="30" height="2" rx="0.5" fill="${a}" opacity="0.8"/>
+          <rect x="9" y="33" width="30" height="2.6" rx="0.5" fill="${a}"/>
+          <rect x="12" y="14" width="24" height="19" rx="0.8" fill="${p}" stroke="${a}" stroke-width="0.6"/>
+          <line x1="21.8" y1="14" x2="21.8" y2="33" stroke="#18120c" stroke-width="0.6"/>
+          <line x1="26.4" y1="14" x2="26.4" y2="33" stroke="#18120c" stroke-width="0.6"/>
+          <line x1="12" y1="17" x2="26.4" y2="17" stroke="#18120c" stroke-width="0.45"/>
+          <line x1="12" y1="20" x2="36" y2="20" stroke="#18120c" stroke-width="0.45"/>
+          <line x1="21.8" y1="23.2" x2="26.4" y2="23.2" stroke="#18120c" stroke-width="0.45"/>
+          <line x1="12" y1="26.5" x2="36" y2="26.5" stroke="#18120c" stroke-width="0.45"/>
+        `;
       } else if (mid === 'perriand_bcc_sideboard') {
         shapes = `
           <polygon points="16,52 22,52 20,66 14,66" fill="${aDk}"/>
@@ -13515,6 +13584,90 @@ Rules:
         return true;
       }
 
+      if (modelId === 'finnjuhl_silverware_cabinet') {
+        // Authentic Finn Juhl "The Silverware Cabinet" (1949, House of Finn Juhl):
+        // 4 slender tapered walnut corner posts, open-front top gallery rail (back + sides),
+        // lower stand stretcher rails, floating pine/oak cabinet box w/ narrow side air gaps,
+        // solid flat back panel, and exact 12-drawer asymmetric grid (Left 4 · Center 5 · Right 3)
+        // with real 4-panel drawer boxes, turned round knobs & tiny dark keyholes.
+        const postS = Math.max(0.026, Math.min(0.036, W * 0.032));
+        const standBotY = H * 0.31;
+        const caseBaseY = H * 0.36;
+        const caseH = H * 0.56;
+        const caseW = Math.max(0.24, W - postS * 2 - 0.022);
+        const caseD = Math.max(0.18, D - postS * 2 - 0.006);
+        const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
+        // 4 slender tapered walnut corner posts (full height from floor to top gallery)
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+          const sx = Math.sign(px), sz = Math.sign(pz);
+          // Lower tapered leg section (floor -> standBotY)
+          const legH = standBotY;
+          const legGeo = new THREE.CylinderGeometry(postS * 0.62, postS * 0.36, legH, 4);
+          legGeo.rotateY(Math.PI / 4);
+          addMesh(legGeo, matAccent, px + sx * exp * 0.85, legH / 2, pz + sz * exp * 0.70);
+          // Upper slender post section (standBotY -> H)
+          const upH = H - standBotY;
+          const upGeo = new THREE.BoxGeometry(postS, upH, postS);
+          addMesh(upGeo, matAccent, px + sx * exp * 0.85, standBotY + upH / 2, pz + sz * exp * 0.70);
+        });
+        // Lower stand stretcher rails (front, back, left, right)
+        addBox(lx * 2 - postS, 0.034, postS - 0.004, 0, standBotY + 0.017 - exp * 0.25, lz + exp * 0.68, 'accent');
+        addBox(lx * 2 - postS, 0.034, postS - 0.004, 0, standBotY + 0.017 - exp * 0.25, -lz - exp * 0.68, 'accent');
+        [-lx, lx].forEach(px => {
+          const sx = Math.sign(px);
+          addBox(postS - 0.004, 0.034, lz * 2 - postS, px + sx * exp * 0.85, standBotY + 0.017 - exp * 0.25, 0, 'accent');
+        });
+        // Signature top gallery rails (rear + left + right ONLY — front is open!)
+        const topRailY = H - 0.022 + exp * 0.55;
+        addBox(lx * 2 - postS, 0.022, postS - 0.006, 0, topRailY, -lz - exp * 0.68, 'accent');
+        [-lx, lx].forEach(px => {
+          const sx = Math.sign(px);
+          addBox(postS - 0.006, 0.022, lz * 2 - postS, px + sx * exp * 0.85, topRailY, 0, 'accent');
+        });
+        // Floating cabinet carcase (top, bottom, sides, solid flat back)
+        addBox(caseW, T, caseD, 0, caseBaseY + caseH - T / 2 + exp * 0.85, 0, 'primary');
+        addBox(caseW, T, caseD, 0, caseBaseY + T / 2 + exp * 0.08, 0, 'primary');
+        addBox(T, caseH - 2 * T, caseD, -caseW / 2 + T / 2 - exp * 0.60, caseBaseY + caseH / 2 + exp * 0.45, 0, 'primary');
+        addBox(T, caseH - 2 * T, caseD, caseW / 2 - T / 2 + exp * 0.60, caseBaseY + caseH / 2 + exp * 0.45, 0, 'primary');
+        addBox(caseW - 0.008, caseH - 0.008, 0.008, 0, caseBaseY + caseH / 2 + exp * 0.45, -caseD / 2 + 0.004 - exp * 0.90, 'primary');
+        // Interior column dividers: Left (41%), Center (18%), Right (41%)
+        const inW = caseW - 2 * T;
+        const inH = caseH - 2 * T;
+        const colL = inW * 0.41;
+        const colC = inW * 0.18;
+        const colR = inW - colL - colC;
+        const d1X = -inW / 2 + colL;
+        const d2X = d1X + colC;
+        [d1X, d2X].forEach(dx => {
+          addBox(0.012, inH, caseD - 0.020, dx, caseBaseY + caseH / 2 + exp * 0.45, -0.006, 'accent');
+        });
+        const dBoxD = Math.max(0.14, caseD - 0.044);
+        const addColDrawers3D = (cx, colW, heights, keyRowIdx, xExplode) => {
+          let yTop = caseBaseY + caseH - T;
+          heights.forEach((hf, ri) => {
+            const bandH = inH * hf;
+            const dh = Math.max(0.022, bandH - 0.003);
+            const cy = yTop - bandH / 2 + exp * 0.45;
+            yTop -= bandH;
+            const dfz = caseD / 2 - 0.002 + exp * (0.95 + ri * 0.08);
+            const dcx = cx + xExplode * exp;
+            addBox(colW - 0.004, dh, 0.016, dcx, cy, dfz, 'primary');
+            addDrawerBox(dcx, cy, dfz - 0.008, colW - 0.014, dh - 0.006, dBoxD);
+            // Turned round wooden knob
+            addMesh(new THREE.SphereGeometry(Math.max(0.006, Math.min(0.009, dh * 0.14)), 12, 10), matPrimary, dcx, cy, dfz + 0.014, 0, 0, 0, false);
+            // Tiny dark keyhole escutcheon on top row drawers
+            if (ri === keyRowIdx) {
+              const kx = dcx + (colW > 0.2 ? (colW * 0.30) : -(colW * 0.26));
+              addMesh(new THREE.BoxGeometry(0.003, 0.009, 0.002), metalDark, kx, cy + dh * 0.12, dfz + 0.009, 0, 0, 0, false);
+            }
+          });
+        };
+        addColDrawers3D(-inW / 2 + colL / 2, colL, [0.15, 0.15, 0.35, 0.35], 0, -0.18);
+        addColDrawers3D(d1X + colC / 2, colC, [0.15, 0.15, 0.175, 0.175, 0.35], 0, 0.0);
+        addColDrawers3D(d2X + colR / 2, colR, [0.30, 0.35, 0.35], 0, 0.18);
+        return true;
+      }
+
       if (modelId === 'perriand_bcc_sideboard') {
         // Charlotte Perriand BCC Sideboard (ca. 1947, Galerie Downtown IMG_9770/9771/9772):
         // Overhanging top/bottom slabs, 2 inward-splayed solid slab legs + stretcher rail,
@@ -13638,7 +13791,8 @@ Rules:
       const _hintStr = `${work.customType || ''} ${work.title || ''}`;
       const _isBcc = /\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_hintStr);
       const _isKrenovStand = /oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_hintStr);
-      const _exactModelId = work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null));
+      const _isSilverware = /silverware\s*cabinet/i.test(_hintStr);
+      const _exactModelId = work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null)));
       if (_exactModelId) {
         state.customParts = [];
         state.influenceModelId = _exactModelId;
@@ -13975,7 +14129,7 @@ Rules:
                 }
                 return src;
               };
-              setSt('Step 1/2: Uploading photos to HF ZeroGPU…');
+              setSt('Step 1/5: Uploading photos to HF ZeroGPU…');
               const payload = { image: await shrink(infWorkDraftPhotos[0]) };
               if (infWorkDraftPhotos.length > 1) {
                 payload.views = {};
@@ -13995,7 +14149,7 @@ Rules:
                     handledAsync = true;
                     for (let attempt = 0; attempt < 90; attempt++) {
                       await new Promise(r => setTimeout(r, 2500));
-                      setSt(`Step 1/2: HF 3D mesh generating (${(attempt * 2.5) | 0}s)…`);
+                      setSt(`Step 1/5: HF 3D mesh generating (${(attempt * 2.5) | 0}s)…`);
                       const stRes = await fetch(`${baseEp}/status/${sd.job_id}`, { headers: hfKey ? { 'Authorization': `Bearer ${hfKey}` } : {} });
                       if (!stRes.ok) continue;
                       const st = await stRes.json().catch(() => ({}));
@@ -14031,14 +14185,14 @@ Rules:
                           const _cadBtn = document.getElementById('cadViewToggleBtn');
                           if (_cadBtn) _cadBtn.classList.remove('hidden');
                           if (window.wfHfPipeline) {
-                            setSt('Phase 1/3: Locking scale & rendering orthographic grids…');
+                            setSt('Step 2/5: Locking scale & rendering ortho grids…');
                             const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, W, D, H);
                             window.wfHfPipeline.attachGhostOverlay(norm.root);
                             hfOrthoParts = window.wfHfPipeline.renderOrthoGridViews(norm.root, W, D, H);
-                            setSt('Phase 2/3: Slicing mesh cross-sections in mm…');
+                            setSt('Step 3/5: Slicing mesh cross-sections in mm…');
                             const sliced = window.wfHfPipeline.sliceNormalizedMesh(norm.root, 16);
                             hfSliceSummary = sliced.summaryText || '';
-                            setSt('Phase 3/3: Extracting curved silhouettes…');
+                            setSt('Step 4/5: Extracting curved silhouettes…');
                             hfProfiles = window.wfHfPipeline.extractCurvedProfiles(sliced);
                           }
                         }
@@ -14070,16 +14224,16 @@ Rules:
 
           try {
             const promptText = [
-              `You are a master cabinetmaker and 3D CAD engineer. Separate this furniture piece into INDIVIDUAL real wooden boards/panels for a workshop cut list & joinery plan (NEVER a single solid box for a cabinet or drawer — include separate top, bottom, sides, back, dividers, shelves, doors, drawer fronts + drawer boxes, legs, stretchers, and pulls where visible).`,
+              `You are a master cabinetmaker. Inspect the reference photos (plus the orthographic grid renders and millimeter slices if provided) and classify this furniture piece into the CLOSEST parametric woodworking template — do NOT invent raw 3D coordinates.`,
               `Furniture piece: "${title || rawType}"`,
               rawType ? `Type: ${rawType}` : '',
               sourceUrl ? `Reference URL (context only): ${sourceUrl}` : '',
               hfRatioNote,
               hfSliceSummary,
-              `Overall bounding dimensions in MILLIMETERS: W=${W}, D=${D}, H=${H}.`,
-              `Coordinate system: X = left/right centered at 0 (-W/2..+W/2), Y = height from floor (0..H, floor is Y=0), Z = depth centered at 0 (-D/2 back .. +D/2 front).`,
-              `Return ONLY valid JSON: {"recommendedJoint":"mortise","parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
-              `Rules: recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians. role is "primary" or "accent". ex/ey/ez are explode offsets in meters (-0.6..+0.6). Keep it crisp and fast: return 10 to 24 key parts.`,
+              `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
+              `Allowed templates: "post_frame_drawers" (post-frame cabinet w/ multi-column drawers & optional open-front top gallery rail), "cabinet_on_stand" (tall upper cabinet resting on a lower drawer stand & slender legs), "sideboard_doors" (wide credenza/sideboard w/ doors & legs), "dining_table", "bench", "stool", "shelving".`,
+              `Return ONLY valid JSON: {"template":"post_frame_drawers","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":true,"hasArchedTop":false,"legHeightFrac":0.34,"drawerColumns":[4,5,3],"doorCount":0,"shelfCount":2}`,
+              `Rules: recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. legStyle must be straight, tapered, or splayed. drawerColumns is an array of drawer counts per column left-to-right (for post_frame_drawers).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
             if (hfOrthoParts.length > 0) {
@@ -14088,7 +14242,7 @@ Rules:
             }
             const imgs = infWorkDraftPhotos.slice(0, 3);
             for (let ii = 0; ii < imgs.length; ii++) {
-              setSt(`Step 2/2: Preparing image ${ii + 1}/${imgs.length}…`);
+              setSt(`Step 5/5: Preparing image ${ii + 1}/${imgs.length}…`);
               try {
                 if (typeof dataUrlToInlinePart === 'function') {
                   contentParts.push(await dataUrlToInlinePart(imgs[ii], 768, 0.78));
@@ -14110,9 +14264,9 @@ Rules:
                 const t0 = Date.now();
                 const tick = setInterval(() => {
                   const sec = Math.floor((Date.now() - t0) / 1000);
-                  setSt(`Step 2/2: Separating boards (${mName}) · ${sec}s…`);
+                  setSt(`Step 5/5: Labeling boards (${mName}) · ${sec}s…`);
                 }, 1000);
-                setSt(`Step 2/2: Separating boards (${mName})…`);
+                setSt(`Step 5/5: Labeling boards (${mName})…`);
                 const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
                 const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
                 const tmr = ctrl ? setTimeout(() => ctrl.abort(), 120000) : null;
@@ -14143,34 +14297,13 @@ Rules:
                 lastErr = netErr;
               }
             }
-            if (!rawSpec || !Array.isArray(rawSpec.parts) || !rawSpec.parts.length) {
-              throw lastErr || new Error('Gemini returned no valid parts');
+            if (!rawSpec || !rawSpec.template) {
+              throw lastErr || new Error('Gemini returned no valid template spec');
             }
-            const clean = rawSpec.parts.slice(0, 60).map(p => {
-              const w = Math.max(4, Math.min(W * 1.4, Number(p.w) || 20));
-              const h = Math.max(4, Math.min(H * 1.4, Number(p.h) || 20));
-              const d = Math.max(4, Math.min(D * 1.4, Number(p.d) || 20));
-              const x = Number.isFinite(Number(p.x)) ? Number(p.x) : 0;
-              const y = Number.isFinite(Number(p.y)) ? Math.max(h / 2, Number(p.y)) : h / 2;
-              const z = Number.isFinite(Number(p.z)) ? Number(p.z) : 0;
-              const clampRot = (v) => Math.max(-Math.PI, Math.min(Math.PI, Number.isFinite(Number(v)) ? Number(v) : 0));
-              let ex = Number.isFinite(Number(p.ex)) ? Math.max(-0.8, Math.min(0.8, Number(p.ex))) : 0;
-              let ey = Number.isFinite(Number(p.ey)) ? Math.max(-0.8, Math.min(0.8, Number(p.ey))) : 0;
-              let ez = Number.isFinite(Number(p.ez)) ? Math.max(-0.8, Math.min(0.8, Number(p.ez))) : 0;
-              if (ex === 0 && ey === 0 && ez === 0) {
-                ex = (x / Math.max(W / 2, 1)) * 0.25;
-                ey = ((y - H / 2) / Math.max(H / 2, 1)) * 0.25;
-                ez = (z / Math.max(D / 2, 1)) * 0.25;
-              }
-              return {
-                name: String(p.name || 'Board').slice(0, 40),
-                w: Math.round(w), h: Math.round(h), d: Math.round(d),
-                x: Math.round(x), y: Math.round(y), z: Math.round(z),
-                rx: clampRot(p.rx), ry: clampRot(p.ry), rz: clampRot(p.rz),
-                role: p.role === 'accent' ? 'accent' : 'primary',
-                ex: Number(ex.toFixed(3)), ey: Number(ey.toFixed(3)), ez: Number(ez.toFixed(3)),
-              };
-            });
+            const clean = (typeof window.wfBuildFromTemplate === 'function')
+              ? window.wfBuildFromTemplate(rawSpec, W, D, H, 18)
+              : [];
+            if (!clean.length) throw new Error('Template builder produced 0 parts');
             if (hfProfiles) {
               clean.forEach(cp => {
                 const nm = String(cp.name || '').toLowerCase();
@@ -14224,6 +14357,7 @@ Rules:
           const hint = `${rawType} ${title}`.toLowerCase();
           let preset = 'bench', modelId = '';
           if (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(hint)) { preset = 'credenza'; modelId = 'perriand_bcc_sideboard'; }
+          else if (/silverware\s*cabinet/i.test(hint)) { preset = 'credenza'; modelId = 'finnjuhl_silverware_cabinet'; }
           else if (/bed|mattress|headboard|frame/i.test(hint)) { preset = 'bench'; modelId = 'bed_frame'; }
           else if (/stool|tabouret|pouf/i.test(hint)) preset = 'stool';
           else if (/bench|settee|pew|daybed/i.test(hint)) preset = 'bench';
@@ -14675,11 +14809,207 @@ Rules:
       }, { passive: false });
     })();
   
+    // ===== v18.5: PARAMETRIC TEMPLATE + PARAMETERS ENGINE (replaces raw hallucinated AI boxes) =====
+    window.wfBuildFromTemplate = function(spec, Wmm, Dmm, Hmm, Tmm = 18) {
+      const W = Math.max(200, Number(Wmm) || 1000);
+      const D = Math.max(150, Number(Dmm) || 420);
+      const H = Math.max(200, Number(Hmm) || 760);
+      const T = Math.max(12, Math.min(36, Number(Tmm) || 18));
+      const tpl = String(spec?.template || 'sideboard_doors');
+      const legStyle = String(spec?.legStyle || 'tapered');
+      const hasGallery = !!spec?.hasGalleryRail;
+      const hasArch = !!spec?.hasArchedTop;
+      const legFrac = Math.max(0.08, Math.min(0.62, Number(spec?.legHeightFrac) || (tpl === 'cabinet_on_stand' ? 0.45 : tpl === 'post_frame_drawers' ? 0.34 : 0.28)));
+      const cols = Array.isArray(spec?.drawerColumns) && spec.drawerColumns.length
+        ? spec.drawerColumns.map(n => Math.max(1, Math.min(8, Math.round(Number(n) || 1)))).slice(0, 5)
+        : [3];
+      const doorCount = Math.max(0, Math.min(4, Math.round(Number(spec?.doorCount) || 0)));
+      const shelfCount = Math.max(0, Math.min(6, Math.round(Number(spec?.shelfCount) || 2)));
+      const parts = [];
+      const add = (name, w, h, d, x, y, z, role = 'primary', ex = 0, ey = 0, ez = 0, rz = 0) => {
+        parts.push({
+          name,
+          w: Math.max(6, Math.round(w)),
+          h: Math.max(6, Math.round(h)),
+          d: Math.max(6, Math.round(d)),
+          x: Math.round(x),
+          y: Math.round(Math.max(h / 2, y)),
+          z: Math.round(z),
+          rx: 0, ry: 0, rz: Number(rz) || 0,
+          role,
+          ex: Number(ex.toFixed(3)),
+          ey: Number(ey.toFixed(3)),
+          ez: Number(ez.toFixed(3)),
+        });
+      };
+
+      if (tpl === 'post_frame_drawers') {
+        const postS = Math.max(24, Math.min(38, Math.round(W * 0.032)));
+        const standBotY = Math.round(H * legFrac);
+        const caseBaseY = standBotY + 34;
+        const galleryTop = hasGallery ? 46 : 0;
+        const caseH = Math.max(120, H - caseBaseY - galleryTop);
+        const caseW = Math.max(160, W - postS * 2 - 22);
+        const caseD = Math.max(140, D - postS * 2 - 6);
+        const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+          const sx = Math.sign(x), sz = Math.sign(z);
+          add('Corner Post', postS, H, postS, x, H / 2, z, 'accent', sx * 0.16, 0, sz * 0.14);
+        });
+        // Lower stretcher rails
+        add('Lower Front Rail', lx * 2 - postS, 32, postS - 4, 0, standBotY + 16, lz, 'accent', 0, -0.08, 0.14);
+        add('Lower Back Rail', lx * 2 - postS, 32, postS - 4, 0, standBotY + 16, -lz, 'accent', 0, -0.08, -0.14);
+        [-lx, lx].forEach(x => add('Lower Side Rail', postS - 4, 32, lz * 2 - postS, x, standBotY + 16, 0, 'accent', Math.sign(x) * 0.16, -0.08, 0));
+        if (hasGallery) {
+          add('Top Back Gallery Rail', lx * 2 - postS, 22, postS - 6, 0, H - 18, -lz, 'accent', 0, 0.14, -0.14);
+          [-lx, lx].forEach(x => add('Top Side Gallery Rail', postS - 6, 22, lz * 2 - postS, x, H - 18, 0, 'accent', Math.sign(x) * 0.16, 0.14, 0));
+        }
+        // Floating cabinet carcase
+        add('Cabinet Top Panel', caseW, T, caseD, 0, caseBaseY + caseH - T / 2, 0, 'primary', 0, 0.22, 0);
+        add('Cabinet Bottom Panel', caseW, T, caseD, 0, caseBaseY + T / 2, 0, 'primary', 0, -0.04, 0);
+        add('Left Side Panel', T, caseH - 2 * T, caseD, -caseW / 2 + T / 2, caseBaseY + caseH / 2, 0, 'primary', -0.16, 0.08, 0);
+        add('Right Side Panel', T, caseH - 2 * T, caseD, caseW / 2 - T / 2, caseBaseY + caseH / 2, 0, 'primary', 0.16, 0.08, 0);
+        add('Back Panel', caseW - 8, caseH - 8, 8, 0, caseBaseY + caseH / 2, -caseD / 2 + 4, 'primary', 0, 0.08, -0.22);
+        // Column dividers & asymmetric/symmetric drawer fronts
+        const inW = caseW - 2 * T, inH = caseH - 2 * T;
+        const nCols = cols.length;
+        // Favor narrower middle column when 3 columns and middle has more drawers (Silverware style)
+        let weights = cols.map(() => 1 / nCols);
+        if (nCols === 3 && cols[1] > cols[0] && cols[1] > cols[2]) weights = [0.41, 0.18, 0.41];
+        let xCursor = -inW / 2;
+        cols.forEach((rows, ci) => {
+          const cw = inW * weights[ci];
+          const cx = xCursor + cw / 2;
+          if (ci > 0) add('Column Divider', 12, inH, caseD - 18, xCursor, caseBaseY + caseH / 2, -6, 'accent', 0, 0.08, 0);
+          const rowH = inH / rows;
+          for (let r = 0; r < rows; r++) {
+            const cy = caseBaseY + caseH - T - rowH * (r + 0.5);
+            add(`Drawer Front C${ci + 1}R${r + 1}`, cw - 4, rowH - 4, 16, cx, cy, caseD / 2 - 2, 'primary', (ci - (nCols - 1) / 2) * 0.06, 0.08, 0.24 + r * 0.03);
+          }
+          xCursor += cw;
+        });
+        return parts;
+      }
+
+      if (tpl === 'cabinet_on_stand') {
+        const postS = Math.max(26, Math.min(36, Math.round(W * 0.056)));
+        const standBotY = Math.round(H * 0.45);
+        const bandH = Math.round(H * 0.11);
+        const caseBaseY = standBotY + bandH;
+        const caseH = Math.round(H * 0.40);
+        const caseW = Math.max(160, W - postS * 2 - 22);
+        const caseD = Math.max(140, D - postS * 2 - 6);
+        const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
+        const splayRz = legStyle === 'splayed' ? 0.04 : 0;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+          add('Full-Height Post', postS, H, postS, x, H / 2, z, 'accent', Math.sign(x) * 0.16, 0, Math.sign(z) * 0.14, Math.sign(x) * splayRz);
+        });
+        [-lx, lx].forEach(x => add('Top Side Rail', postS - 4, 22, lz * 2 - postS, x, H - 36, 0, 'accent', Math.sign(x) * 0.16, 0.14, 0));
+        // Sealed lower drawer stand box
+        const standInW = lx * 2 - postS + 8, standInD = lz * 2 - postS + 8;
+        add('Stand Top Deck', standInW, 16, standInD, 0, caseBaseY - 8, 0, 'primary', 0, -0.02, 0);
+        add('Stand Bottom Panel', standInW, 14, standInD, 0, standBotY + 7, 0, 'primary', 0, -0.10, 0);
+        add('Stand Back Panel', standInW, bandH - 16, 16, 0, standBotY + bandH / 2, -lz + 4, 'primary', 0, -0.05, -0.16);
+        [-lx, lx].forEach(x => add('Stand Side Panel', 16, bandH - 16, standInD, x, standBotY + bandH / 2, 0, 'primary', Math.sign(x) * 0.16, -0.05, 0));
+        add('Stand Front Rail Bottom', standInW, 20, postS - 4, 0, standBotY + 10, lz, 'accent', 0, -0.08, 0.14);
+        add('Stand Front Rail Top', standInW, 18, postS - 4, 0, caseBaseY - 9, lz, 'accent', 0, -0.02, 0.14);
+        const dw = (standInW - 16) / 2;
+        [-1, 1].forEach(dir => add('Stand Drawer Front', dw, Math.max(36, bandH - 42), 16, dir * (dw / 2 + 2), standBotY + bandH / 2, lz - 2, 'primary', dir * 0.05, -0.04, 0.24));
+        // Upper floating cabinet
+        add(hasArch ? 'Arched Top Panel' : 'Top Panel', caseW + 10, T + (hasArch ? 8 : 0), caseD + 6, 0, caseBaseY + caseH - T / 2, 0, 'primary', 0, 0.24, 0);
+        add('Bottom Panel', caseW + 10, T, caseD + 6, 0, caseBaseY + T / 2, 0, 'primary', 0, 0.04, 0);
+        add('Left Side Panel', T, caseH - 2 * T, caseD, -caseW / 2 + T / 2, caseBaseY + caseH / 2, 0, 'primary', -0.18, 0.12, 0);
+        add('Right Side Panel', T, caseH - 2 * T, caseD, caseW / 2 - T / 2, caseBaseY + caseH / 2, 0, 'primary', 0.18, 0.12, 0);
+        add('Back Panel', caseW - 8, caseH - 8, 8, 0, caseBaseY + caseH / 2, -caseD / 2 + 4, 'accent', 0, 0.12, -0.22);
+        const sCount = Math.max(1, shelfCount);
+        for (let s = 1; s <= sCount; s++) {
+          add(`Shelf ${s}`, caseW - 2 * T, 14, caseD - 28, 0, caseBaseY + (caseH * s) / (sCount + 1), -6, 'accent', 0, 0.12, 0.08);
+        }
+        const dc = doorCount || 2;
+        const doorW = (caseW - 2 * T - (dc - 1) * 3) / dc;
+        for (let d = 0; d < dc; d++) {
+          const dx = -caseW / 2 + T + doorW / 2 + d * (doorW + 3);
+          add(`Door ${d + 1}`, doorW, caseH - 2 * T - 6, 18, dx, caseBaseY + caseH / 2, caseD / 2 - 2, 'primary', (d - (dc - 1) / 2) * 0.08, 0.12, 0.28);
+        }
+        return parts;
+      }
+
+      if (tpl === 'dining_table' || tpl === 'bench' || tpl === 'stool') {
+        const topT = tpl === 'dining_table' ? Math.max(28, T + 10) : tpl === 'bench' ? Math.max(32, T + 14) : Math.max(28, T + 10);
+        const legS = tpl === 'dining_table' ? Math.max(48, Math.round(W * 0.036)) : Math.max(36, Math.round(Math.min(W, D) * 0.085));
+        const legH = H - topT;
+        const insetX = Math.max(40, W * 0.08), insetZ = Math.max(32, D * 0.10);
+        const lx = W / 2 - insetX, lz = D / 2 - insetZ;
+        const splay = legStyle === 'splayed' ? 0.09 : 0;
+        add('Top Slab', W, topT, D, 0, H - topT / 2, 0, 'primary', 0, 0.26, 0);
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+          add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.14, -0.08, Math.sign(z) * 0.12, Math.sign(x) * splay);
+        });
+        const apronH = Math.max(40, Math.min(90, Math.round(legH * 0.14)));
+        const apronY = legH - apronH / 2;
+        add('Front Apron', lx * 2 - legS, apronH, 20, 0, apronY, lz, 'accent', 0, 0.04, 0.16);
+        add('Back Apron', lx * 2 - legS, apronH, 20, 0, apronY, -lz, 'accent', 0, 0.04, -0.16);
+        [-lx, lx].forEach(x => add('Side Apron', 20, apronH, lz * 2 - legS, x, apronY, 0, 'accent', Math.sign(x) * 0.16, 0.04, 0));
+        if (tpl === 'stool' || tpl === 'bench') {
+          const sy = Math.round(legH * 0.28);
+          add('Front Stretcher', lx * 2 - legS, 28, 20, 0, sy, lz, 'accent', 0, -0.06, 0.14);
+          add('Back Stretcher', lx * 2 - legS, 28, 20, 0, sy, -lz, 'accent', 0, -0.06, -0.14);
+        }
+        return parts;
+      }
+
+      if (tpl === 'shelving') {
+        add('Top Panel', W, T, D, 0, H - T / 2, 0, 'primary', 0, 0.20, 0);
+        add('Bottom Panel', W, T, D, 0, T / 2, 0, 'primary', 0, -0.06, 0);
+        add('Left Side', T, H - 2 * T, D, -W / 2 + T / 2, H / 2, 0, 'primary', -0.18, 0, 0);
+        add('Right Side', T, H - 2 * T, D, W / 2 - T / 2, H / 2, 0, 'primary', 0.18, 0, 0);
+        add('Back Panel', W - 12, H - 12, 8, 0, H / 2, -D / 2 + 4, 'accent', 0, 0, -0.22);
+        const sCount = Math.max(2, shelfCount);
+        for (let s = 1; s <= sCount; s++) {
+          add(`Shelf ${s}`, W - 2 * T, T, D - 16, 0, (H * s) / (sCount + 1), 0, 'primary', 0, 0, 0.14);
+        }
+        return parts;
+      }
+
+      // Default: sideboard_doors (splayed/tapered legs, enclosed case, dividers, shelves, doors)
+      const legH = Math.round(H * legFrac);
+      const caseH = Math.max(220, H - legH);
+      const legS = Math.max(34, Math.min(58, Math.round(W * 0.032)));
+      const insetX = Math.max(60, W * 0.10), insetZ = Math.max(36, D * 0.16);
+      const lx = W / 2 - insetX, lz = D / 2 - insetZ;
+      const splay = legStyle === 'splayed' ? 0.12 : 0;
+      [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+        add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.16, -0.10, Math.sign(z) * 0.12, Math.sign(x) * splay);
+      });
+      add('Stretcher Rail', lx * 2, 34, 24, 0, legH - 18, 0, 'accent', 0, -0.06, 0);
+      add('Top Panel', W, T, D, 0, legH + caseH - T / 2, 0, 'primary', 0, 0.24, 0);
+      add('Bottom Panel', W, T, D, 0, legH + T / 2, 0, 'primary', 0, -0.02, 0);
+      add('Left Side Panel', T, caseH - 2 * T, D, -W / 2 + T / 2, legH + caseH / 2, 0, 'primary', -0.20, 0.08, 0);
+      add('Right Side Panel', T, caseH - 2 * T, D, W / 2 - T / 2, legH + caseH / 2, 0, 'primary', 0.20, 0.08, 0);
+      add('Back Panel', W - 12, caseH - 12, 8, 0, legH + caseH / 2, -D / 2 + 4, 'accent', 0, 0.08, -0.22);
+      const dc = doorCount || (W >= 1800 ? 3 : 2);
+      const inW = W - 2 * T;
+      for (let d = 1; d < dc; d++) {
+        const dx = -inW / 2 + (inW * d) / dc;
+        add(`Divider ${d}`, 16, caseH - 2 * T, D - 24, dx, legH + caseH / 2, -6, 'accent', 0, 0.08, 0);
+      }
+      const sCount = Math.max(1, shelfCount);
+      for (let s = 1; s <= sCount; s++) {
+        add(`Shelf ${s}`, inW, 14, D - 32, 0, legH + (caseH * s) / (sCount + 1), -8, 'accent', 0, 0.08, 0.08);
+      }
+      const doorW = (inW - (dc - 1) * 3) / dc;
+      for (let d = 0; d < dc; d++) {
+        const dx = -inW / 2 + doorW / 2 + d * (doorW + 3);
+        add(`Door ${d + 1}`, doorW, caseH - 2 * T - 4, 18, dx, legH + caseH / 2, D / 2 - 2, 'primary', (d - (dc - 1) / 2) * 0.08, 0.08, 0.26);
+      }
+      return parts;
+    };
+
     // ===== v18.2: 3-PHASE HIGH-ACCURACY HF MESH -> ORTHO GRID + SLICER + EXTRUDE PROFILES + GHOST OVERLAY =====
     window.wfHfPipeline = (() => {
       let _ghostGroup = null;
       let _ghostVisible = true;
-      let _ghostOpacity = 0.40;
+      let _ghostOpacity = 0.85;
       let _lastNormScene = null;
 
       function _ensureGhostBar() {
