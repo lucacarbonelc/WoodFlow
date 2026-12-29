@@ -6303,7 +6303,7 @@
       document.querySelectorAll('.unit-lbl').forEach(el => el.textContent = state.unit === 'metric' ? 'mm' : 'in');
 
       // KPI Calculations
-      const totalParts = parts.reduce((acc, p) => acc + p.qty, 0);
+      const totalParts = parts.reduce((acc, p) => acc + (Number(p.qty) || 1), 0);
       const totalVolM3 = parts.reduce((acc, p) => acc + ((Number(p.displayL) || Number(p.w) || 0) * (Number(p.displayW) || Number(p.d) || 0) * (Number(p.displayT) || Number(p.h) || 0) * (Number(p.qty) || 1)) / 1e9, 0);
       const boardFeet = totalVolM3 * 423.776;
       const density = WOODS[state.primaryWood].densityKgM3;
@@ -13051,12 +13051,17 @@ Rules:
       state.presetId = key;
       state.scanCadParts = [];
       state.viewAsCad = false;
-      if (Array.isArray(work.customParts) && work.customParts.length > 0) {
+      const _isBcc = /\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(`${work.customType || ''} ${work.title || ''}`);
+      const _exactModelId = work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : null);
+      if (_exactModelId) {
+        state.customParts = [];
+        state.influenceModelId = _exactModelId;
+      } else if (Array.isArray(work.customParts) && work.customParts.length > 0) {
         state.customParts = work.customParts.map(p => ({ ...p }));
         state.influenceModelId = '__custom_ai__';
       } else {
         state.customParts = [];
-        state.influenceModelId = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(`${work.customType || ''} ${work.title || ''}`) ? 'perriand_bcc_sideboard' : null);
+        state.influenceModelId = null;
       }
       state.loadedProjectId = null;
       state.loadedProjectName = `${authorName} — ${work.title}`;
