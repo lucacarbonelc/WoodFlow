@@ -10794,6 +10794,36 @@ Rules:
           add('Tea Box Door', bW - 2 * pT - 4, doorT, bH - 2 * pT - 4, bCX, bCY, bD / 2 - doorT / 2, 0, 0, 0, 'primary');
           return out;
         },
+        perriand_bcc_sideboard(W, D, H, Ti) {
+          const out = [];
+          const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
+          const legH = Math.round(H * 0.24), caseH = H - legH, slabT = Math.max(26, Ti), sideT = Math.max(20, Ti);
+          const ovX = 24, ovZ = 20, cW = W - 2 * ovX, cD = D - ovZ;
+          const legT = 62, legX = Math.round(W * 0.36), legD = Math.round(cD * 0.86);
+          const splay = 0.14;
+          [-1, 1].forEach(dir => add('Splayed Slab Leg', legT, legD, legH, dir * legX, legH / 2, -ovZ * 0.25, 0, 0, dir * splay, 'accent'));
+          add('Top Slab', W, D, slabT, 0, H - slabT / 2, 0, 0, 0, 0, 'primary');
+          add('Bottom Slab', W, D, slabT, 0, legH + slabT / 2, 0, 0, 0, 0, 'primary');
+          const innerH = Math.max(80, caseH - 2 * slabT);
+          const bodyCY = legH + slabT + innerH / 2;
+          add('Left Side Panel', sideT, cD, innerH, -cW / 2 + sideT / 2, bodyCY, -ovZ * 0.25, 0, 0, 0, 'primary');
+          add('Right Side Panel', sideT, cD, innerH, cW / 2 - sideT / 2, bodyCY, -ovZ * 0.25, 0, 0, 0, 'primary');
+          add('Back Panel', cW - 2 * sideT, 10, innerH, 0, bodyCY, -cD / 2 - ovZ * 0.25 + 8, 0, 0, 0, 'accent');
+          const bayW = (cW - 4 * sideT) / 3;
+          [-0.5, 0.5].forEach(k => {
+            const dx = k * (bayW + sideT);
+            add('Vertical Divider', sideT, cD - 42, innerH, dx, bodyCY, -ovZ * 0.25 - 12, 0, 0, 0, 'primary');
+          });
+          [-1, 0, 1].forEach(bi => {
+            const bx = bi * (bayW + sideT);
+            add('Interior Shelf', Math.round(bayW), cD - 52, 18, bx, bodyCY, -ovZ * 0.25 - 14, 0, 0, 0, 'accent');
+            const doorZ = (bi === 0) ? (cD / 2 - ovZ * 0.25 - 28) : (cD / 2 - ovZ * 0.25 - 12);
+            const doorW = Math.round(bayW + sideT * 0.85);
+            add('Sliding Door', doorW, 18, innerH - 4, bx, bodyCY, doorZ, 0, 0, 0, 'primary');
+            add('Door Pull Stile', 18, 12, innerH - 8, bx + doorW / 2 - 12, bodyCY, doorZ + 12, 0, 0, 0, 'accent');
+          });
+          return out;
+        },
       };
       window.MODEL_SCHEMAS = MODEL_SCHEMAS;
 
@@ -10820,6 +10850,22 @@ Rules:
       function getDrawingParts() {
         if (state.presetId === 'imported3D' && state.scanCadParts && state.scanCadParts.length > 0) {
           return state.scanCadParts.map(p => ({ ...p }));
+        }
+        if (state.influenceModelId === '__custom_ai__' && Array.isArray(state.customParts) && state.customParts.length > 0) {
+          return state.customParts.map(p => ({
+            name: p.name || 'Part',
+            L: Math.round(p.w),
+            W: Math.round(p.d),
+            T: Math.round(p.h),
+            cx: Math.round(p.x),
+            cy: Math.round(p.y),
+            cz: Math.round(p.z),
+            rx: Number(p.rx) || 0,
+            ry: Number(p.ry) || 0,
+            rz: Number(p.rz) || 0,
+            role: p.role === 'accent' ? 'accent' : 'primary',
+            shape: 'rect',
+          }));
         }
         const W = Math.round(state.W || 1200);
         const D = Math.round(state.D || 450);
@@ -12081,7 +12127,8 @@ Rules:
     let infDraftPhoto = '';
     let infOpenWorkFormId = null;
     let infEditWorkIdx = null;
-    let infWorkDraftPhoto = '';
+    let infWorkDraftPhotos = [];
+    let infWorkDraftParts = null;
     let infPreviewTarget = null;
 
     function escInfHtml(s) {
@@ -12117,7 +12164,7 @@ Rules:
       const aw = (typeof WOODS !== 'undefined' && WOODS[work.accentWood]) ? WOODS[work.accentWood] : pw;
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
-      const mid = work.modelId || '';
+      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(`${work.customType || ''} ${work.title || ''}`) ? 'perriand_bcc_sideboard' : '');
       const preset = work.preset || 'bench';
       let shapes = '';
 
@@ -12271,6 +12318,18 @@ Rules:
           <rect x="55" y="32.5" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="40.8" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="49" width="7" height="1.5" fill="#18181b"/>`;
+      } else if (mid === 'perriand_bcc_sideboard') {
+        shapes = `
+          <polygon points="16,52 22,52 20,66 14,66" fill="${aDk}"/>
+          <polygon points="58,52 64,52 66,66 60,66" fill="${aDk}"/>
+          <rect x="8" y="25" width="64" height="3.8" rx="0.8" fill="${pHi}" stroke="${pDk}" stroke-width="0.9"/>
+          <rect x="10" y="28.8" width="60" height="21" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
+          <line x1="30" y1="29" x2="30" y2="49.5" stroke="${pDk}" stroke-width="1.2"/>
+          <line x1="50" y1="29" x2="50" y2="49.5" stroke="${pDk}" stroke-width="1.2"/>
+          <rect x="27.2" y="29.5" width="2" height="19.5" fill="${a1}"/>
+          <rect x="47.2" y="29.5" width="2" height="19.5" fill="${a1}"/>
+          <rect x="66.2" y="29.5" width="2" height="19.5" fill="${a1}"/>
+          <rect x="8" y="49.5" width="64" height="3.8" rx="0.8" fill="${pHi}" stroke="${pDk}" stroke-width="0.9"/>`;
       } else if (mid === 'mingei_tea_shelving') {
         shapes = `
           <rect x="14" y="13" width="2.8" height="53" fill="${a1}"/>
@@ -12342,6 +12401,24 @@ Rules:
       const mapleKey = new THREE.MeshStandardMaterial({ color: 0xe6cfa8, roughness: 0.48, metalness: 0.02 });
       const trayBlue = new THREE.MeshStandardMaterial({ color: 0x3b6e82, roughness: 0.55, metalness: 0.04 });
       const trayCream = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.55, metalness: 0.02 });
+
+      if (modelId === '__custom_ai__' && Array.isArray(state.customParts) && state.customParts.length > 0) {
+        state.customParts.forEach(p => {
+          const geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
+          const m = new THREE.Mesh(geo, p.role === 'accent' ? matAccent : matPrimary);
+          m.position.set(
+            (p.x / 1000) + (p.ex || 0) * exp,
+            (p.y / 1000) + (p.ey || 0) * exp,
+            (p.z / 1000) + (p.ez || 0) * exp
+          );
+          m.rotation.set(Number(p.rx) || 0, Number(p.ry) || 0, Number(p.rz) || 0);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+          modelGroup.add(m);
+        });
+        return true;
+      }
 
       function addMesh(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, addEdges = true) {
         const m = new THREE.Mesh(geo, mat);
@@ -12823,6 +12900,46 @@ Rules:
         return true;
       }
 
+      if (modelId === 'perriand_bcc_sideboard') {
+        // Charlotte Perriand BCC Sideboard (ca. 1947): overhanging top/bottom slabs, 2 splayed solid slab legs, 3 sliding doors w/ vertical pulls
+        const legH = H * 0.24, caseH = H - legH;
+        const slabT = Math.max(0.026, T), sideT = Math.max(0.020, T);
+        const ovX = 0.024, ovZ = 0.020, cW = W - 2 * ovX, cD = D - ovZ;
+        const legT = 0.062, legX = W * 0.36, legD = cD * 0.86, splay = 0.14;
+        const innerH = Math.max(0.080, caseH - 2 * slabT);
+        const bodyCY = legH + slabT + innerH / 2;
+        const caseZ = -ovZ * 0.25;
+        // 2 thick splayed solid slab legs
+        [-1, 1].forEach(dir => {
+          const legGeo = new THREE.BoxGeometry(legT, legH * 1.01, legD);
+          addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.60, legH / 2 - exp * 0.65, caseZ, 0, 0, dir * splay);
+        });
+        // Overhanging Top & Bottom slabs
+        addBox(W, slabT, D, 0, H - slabT / 2 + exp * 1.25, 0, 'primary');
+        addBox(W, slabT, D, 0, legH + slabT / 2 - exp * 0.05, 0, 'primary');
+        // Left/Right side panels & back panel
+        addBox(sideT, innerH, cD, -cW / 2 + sideT / 2 - exp * 0.95, bodyCY + exp * 0.55, caseZ, 'primary');
+        addBox(sideT, innerH, cD, cW / 2 - sideT / 2 + exp * 0.95, bodyCY + exp * 0.55, caseZ, 'primary');
+        addBox(cW - 2 * sideT, innerH, 0.010, 0, bodyCY + exp * 0.55, caseZ - cD / 2 + 0.008 - exp * 1.05, 'accent');
+        // 2 internal vertical dividers
+        const bayW = (cW - 4 * sideT) / 3;
+        [-0.5, 0.5].forEach(k => {
+          const dx = k * (bayW + sideT);
+          addBox(sideT, innerH, cD - 0.042, dx, bodyCY + exp * 0.55, caseZ - 0.012 + exp * 0.15, 'primary');
+        });
+        // 3 interior shelves + 3 sliding doors with vertical wooden pull stiles
+        [-1, 0, 1].forEach(bi => {
+          const bx = bi * (bayW + sideT);
+          addBox(bayW, 0.018, cD - 0.052, bx, bodyCY + exp * 0.55, caseZ - 0.014 + exp * 0.28, 'accent');
+          const doorExp = bi === 0 ? exp * 0.95 : exp * 1.38;
+          const doorZ = caseZ + cD / 2 - (bi === 0 ? 0.028 : 0.012) + doorExp;
+          const doorW = bayW + sideT * 0.85;
+          addBox(doorW, innerH - 0.004, 0.018, bx, bodyCY + exp * 0.55, doorZ, 'primary');
+          addBox(0.018, innerH - 0.008, 0.012, bx + doorW / 2 - 0.012, bodyCY + exp * 0.55, doorZ + 0.012, 'accent');
+        });
+        return true;
+      }
+
       return false;
     }
 
@@ -12871,7 +12988,13 @@ Rules:
       state.presetId = key;
       state.scanCadParts = [];
       state.viewAsCad = false;
-      state.influenceModelId = work.modelId || null;
+      if (Array.isArray(work.customParts) && work.customParts.length > 0) {
+        state.customParts = work.customParts.map(p => ({ ...p }));
+        state.influenceModelId = '__custom_ai__';
+      } else {
+        state.customParts = null;
+        state.influenceModelId = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(`${work.customType || ''} ${work.title || ''}`) ? 'perriand_bcc_sideboard' : null);
+      }
       state.loadedProjectId = null;
       state.loadedProjectName = `${authorName} — ${work.title}`;
       state.W = Number(work.W) || PRESETS[key].W;
@@ -12909,9 +13032,14 @@ Rules:
         }
       }
       const canvas = document.getElementById('infPrevCanvas');
-      canvas.innerHTML = work.photo
-        ? `<img src="${work.photo}" alt="${escInfHtml(work.title)}" class="max-h-64 w-auto rounded-lg object-contain border border-white/10" />`
-        : buildWorkSvgPreview(work, 210);
+      const prevPhotos = Array.isArray(work.photos) && work.photos.length ? work.photos : (work.photo ? [work.photo] : []);
+      if (prevPhotos.length > 1) {
+        canvas.innerHTML = `<div class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto p-1 w-full">${prevPhotos.map((src, pi) => `<img src="${src}" alt="${escInfHtml(work.title)} #${pi + 1}" class="h-32 w-full rounded-lg object-cover border border-white/10" />`).join('')}</div>`;
+      } else if (prevPhotos.length === 1) {
+        canvas.innerHTML = `<img src="${prevPhotos[0]}" alt="${escInfHtml(work.title)}" class="max-h-64 w-auto rounded-lg object-contain border border-white/10" />`;
+      } else {
+        canvas.innerHTML = buildWorkSvgPreview(work, 210);
+      }
       modal.classList.remove('hidden');
     }
 
@@ -12945,17 +13073,22 @@ Rules:
         const isCustom = !String(inf.id || '').startsWith('inf_');
         const formOpen = infOpenWorkFormId === inf.id;
         const worksHtml = (inf.works || []).map((w, wi) => {
-          const thumb = w.photo
-            ? `<img src="${w.photo}" alt="${escInfHtml(w.title)}" class="h-11 w-11 rounded-lg object-cover border border-white/10 block" />`
+          const wPhotos = Array.isArray(w.photos) && w.photos.length ? w.photos : (w.photo ? [w.photo] : []);
+          const mainPhoto = wPhotos[0] || '';
+          const thumb = mainPhoto
+            ? `<img src="${mainPhoto}" alt="${escInfHtml(w.title)}" class="h-11 w-11 rounded-lg object-cover border border-white/10 block" />`
             : buildWorkSvgPreview(w, 44);
+          const countBadge = wPhotos.length > 1
+            ? `<span class="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[8px] font-mono font-bold text-white leading-tight">${wPhotos.length}</span>`
+            : '';
           return `
           <div class="flex items-center justify-between gap-2 rounded-lg border border-borderline bg-obsidian px-2 py-1.5">
-            <button type="button" data-inf-prev="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-prev-btn shrink-0 rounded-lg overflow-hidden ring-1 ring-transparent hover:ring-crimson transition" title="Preview image">
-              ${thumb}
+            <button type="button" data-inf-prev="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-prev-btn relative shrink-0 rounded-lg overflow-hidden ring-1 ring-transparent hover:ring-crimson transition" title="Preview reference images">
+              ${thumb}${countBadge}
             </button>
             <div class="min-w-0 flex-1">
               <div class="truncate text-[11px] font-semibold text-white">${escInfHtml(w.title)}</div>
-              <div class="font-mono text-[9.5px] text-neutral-500">${w.W} × ${w.D} × ${w.H} mm · ${escInfHtml(w.primaryWood || 'whiteOak')}</div>
+              <div class="flex items-center gap-1.5 flex-wrap font-mono text-[9.5px] text-neutral-500"><span>${w.W} × ${w.D} × ${w.H} mm · ${escInfHtml(w.primaryWood || 'whiteOak')}</span>${Array.isArray(w.customParts) && w.customParts.length ? `<span class="rounded bg-emerald-500/15 px-1 py-0.2 text-[8.5px] font-semibold text-emerald-400">AI 3D · ${w.customParts.length}</span>` : ''}</div>
               ${w.sourceUrl ? `<a href="${escInfHtml(w.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="mt-0.5 inline-flex items-center gap-0.5 text-[9.5px] font-medium text-crimson hover:underline">${escInfHtml(w.sourceLabel || 'Official source')} ↗</a>` : ''}
             </div>
             <div class="flex items-center gap-1 shrink-0">
@@ -12974,8 +13107,8 @@ Rules:
             <div class="grid grid-cols-2 gap-1.5">
               <input id="infWorkAddType" type="text" value="${editingWork ? escInfHtml(editingWork.customType || editingWork.preset || '') : ''}" placeholder="Type (e.g. Bed Frame, Desk, Chair…)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               <label class="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-borderline bg-surface px-2 py-1.5 text-[10px] text-neutral-300 hover:border-crimson">
-                <span id="infWorkAddPhotoLbl">${infWorkDraftPhoto ? '✓ Photo ready' : '+ Image'}</span>
-                <input id="infWorkAddPhotoInput" type="file" accept="image/*" class="hidden" />
+                <span id="infWorkAddPhotoLbl">${infWorkDraftPhotos.length ? `+ Images (${infWorkDraftPhotos.length})` : '+ Images'}</span>
+                <input id="infWorkAddPhotoInput" type="file" accept="image/*" multiple class="hidden" />
               </label>
             </div>
             <input id="infWorkAddSourceUrl" type="url" value="${editingWork ? escInfHtml(editingWork.sourceUrl || '') : ''}" placeholder="Official source link (https://… optional)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
@@ -12984,11 +13117,17 @@ Rules:
               <input id="infWorkAddD" type="number" min="100" value="${editingWork && editingWork.D ? editingWork.D : ''}" placeholder="D mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
               <input id="infWorkAddH" type="number" min="100" value="${editingWork && editingWork.H ? editingWork.H : ''}" placeholder="H mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
             </div>
+            ${infWorkDraftPhotos.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${infWorkDraftPhotos.map((src, pi) => `<div class="relative h-10 w-10 rounded-md overflow-hidden border border-white/15"><img src="${src}" class="h-full w-full object-cover" /><button type="button" data-dp-idx="${pi}" class="inf-dp-del-btn absolute top-0 right-0 flex h-4 w-4 items-center justify-center bg-black/80 text-[10px] text-white hover:text-crimson">&times;</button></div>`).join('')}</div>` : ''}
             <div class="flex items-center justify-between gap-2">
-              <p class="text-[9px] text-neutral-500">Auto-builds icon &amp; 3D model from your type/image. Direct image URLs load as thumbnails.</p>
-              ${infWorkDraftPhoto ? `<button type="button" id="infWorkClearPhotoBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Clear photo</button>` : ''}
+              <p class="text-[9px] text-neutral-500">Attach up to 8 reference angles. Direct image URLs load as thumbnails; webpage links save as source.</p>
+              ${infWorkDraftPhotos.length ? `<button type="button" id="infWorkClearPhotoBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Clear all</button>` : ''}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span id="infWorkAiStatus" class="text-[9.5px] ${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? 'text-emerald-400' : 'text-neutral-500'}">${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? `✓ AI Blueprint ready (${infWorkDraftParts.length} parts)` : 'Uses Gemini key from Shop → Bridge / API'}</span>
+              ${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? `<button type="button" id="infWorkClearAiBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Reset AI</button>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
+              <button type="button" id="infWorkAiBuildBtn" class="rounded-lg border border-crimson/60 bg-crimson/10 px-2.5 py-1.5 text-[11px] font-semibold text-crimson hover:bg-crimson/20 transition">✨ AI Build 3D</button>
               <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">${editingWork ? 'Save Changes' : 'Save &amp; Build 3D'}</button>
               <button type="button" class="inf-work-cancel-btn rounded-lg border border-borderline px-2.5 py-1.5 text-[11px] text-neutral-300 hover:text-white transition">Cancel</button>
             </div>
@@ -13040,7 +13179,8 @@ Rules:
           if (!w) return;
           infOpenWorkFormId = id;
           infEditWorkIdx = wi;
-          infWorkDraftPhoto = w.photo || '';
+          infWorkDraftPhotos = (Array.isArray(w.photos) && w.photos.length) ? w.photos.slice() : (w.photo ? [w.photo] : []);
+          infWorkDraftParts = Array.isArray(w.customParts) && w.customParts.length ? w.customParts.map(p => ({ ...p })) : null;
           renderInfluences();
           const titleEl = document.getElementById('infWorkAddTitle');
           if (titleEl) { titleEl.focus(); titleEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -13057,7 +13197,7 @@ Rules:
           if (infOpenWorkFormId === id && infEditWorkIdx === wi) {
             infOpenWorkFormId = null;
             infEditWorkIdx = null;
-            infWorkDraftPhoto = '';
+            infWorkDraftPhotos = [];
           }
           saveInfluences(list);
           renderInfluences();
@@ -13070,32 +13210,178 @@ Rules:
           const closing = (infOpenWorkFormId === id && infEditWorkIdx === null);
           infOpenWorkFormId = closing ? null : id;
           infEditWorkIdx = null;
-          infWorkDraftPhoto = '';
+          infWorkDraftPhotos = [];
+          infWorkDraftParts = null;
           renderInfluences();
         });
       });
       const _wCancel = grid.querySelector('.inf-work-cancel-btn');
       if (_wCancel) {
-        _wCancel.addEventListener('click', () => { infOpenWorkFormId = null; infEditWorkIdx = null; infWorkDraftPhoto = ''; renderInfluences(); });
+        _wCancel.addEventListener('click', () => { infOpenWorkFormId = null; infEditWorkIdx = null; infWorkDraftPhotos = []; infWorkDraftParts = null; renderInfluences(); });
       }
+      const _rerenderKeepDraft = () => {
+        const snap = {
+          t: document.getElementById('infWorkAddTitle')?.value,
+          ty: document.getElementById('infWorkAddType')?.value,
+          u: document.getElementById('infWorkAddSourceUrl')?.value,
+          w: document.getElementById('infWorkAddW')?.value,
+          d: document.getElementById('infWorkAddD')?.value,
+          h: document.getElementById('infWorkAddH')?.value,
+        };
+        renderInfluences();
+        if (snap.t !== undefined) document.getElementById('infWorkAddTitle').value = snap.t;
+        if (snap.ty !== undefined) document.getElementById('infWorkAddType').value = snap.ty;
+        if (snap.u !== undefined) document.getElementById('infWorkAddSourceUrl').value = snap.u;
+        if (snap.w !== undefined) document.getElementById('infWorkAddW').value = snap.w;
+        if (snap.d !== undefined) document.getElementById('infWorkAddD').value = snap.d;
+        if (snap.h !== undefined) document.getElementById('infWorkAddH').value = snap.h;
+      };
       const _wClearPhoto = document.getElementById('infWorkClearPhotoBtn');
       if (_wClearPhoto) {
         _wClearPhoto.addEventListener('click', () => {
-          infWorkDraftPhoto = '';
-          const lbl = document.getElementById('infWorkAddPhotoLbl');
-          if (lbl) lbl.textContent = '+ Image';
-          _wClearPhoto.remove();
+          infWorkDraftPhotos = [];
+          _rerenderKeepDraft();
         });
       }
+      grid.querySelectorAll('.inf-dp-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pi = parseInt(btn.dataset.dpIdx, 10);
+          if (!Number.isNaN(pi)) infWorkDraftPhotos.splice(pi, 1);
+          _rerenderKeepDraft();
+        });
+      });
       const _wPhoto = document.getElementById('infWorkAddPhotoInput');
       if (_wPhoto) {
         _wPhoto.addEventListener('change', (e) => {
-          const f = e.target.files?.[0];
-          compressInfImage(f, 240, (dataUrl) => {
-            infWorkDraftPhoto = dataUrl;
-            const lbl = document.getElementById('infWorkAddPhotoLbl');
-            if (lbl) lbl.textContent = '✓ Photo ready';
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          const remaining = Math.max(0, 8 - infWorkDraftPhotos.length);
+          const batch = files.slice(0, remaining);
+          if (!batch.length) { showToast('Max 8 reference photos per item'); return; }
+          let done = 0;
+          batch.forEach(f => {
+            compressInfImage(f, 220, (dataUrl) => {
+              if (dataUrl) infWorkDraftPhotos.push(dataUrl);
+              done++;
+              if (done === batch.length) {
+                _rerenderKeepDraft();
+                if (files.length > remaining) showToast(`Added ${batch.length} photos (max 8)`);
+              }
+            });
           });
+        });
+      }
+      const _wClearAi = document.getElementById('infWorkClearAiBtn');
+      if (_wClearAi) {
+        _wClearAi.addEventListener('click', () => {
+          infWorkDraftParts = null;
+          _rerenderKeepDraft();
+        });
+      }
+      const _wAiBuild = document.getElementById('infWorkAiBuildBtn');
+      if (_wAiBuild) {
+        _wAiBuild.addEventListener('click', async () => {
+          const apiKey = (() => { try { return (localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return ''; } })();
+          if (!apiKey) {
+            showToast('Add your Gemini API key in Shop → Bridge / API first');
+            return;
+          }
+          const title = (document.getElementById('infWorkAddTitle')?.value || '').trim();
+          const rawType = (document.getElementById('infWorkAddType')?.value || '').trim();
+          const sourceUrl = (document.getElementById('infWorkAddSourceUrl')?.value || '').trim();
+          if (!title && !infWorkDraftPhotos.length) {
+            showToast('Enter a title or attach at least one reference image');
+            return;
+          }
+          const W = Number(document.getElementById('infWorkAddW')?.value) || 1600;
+          const D = Number(document.getElementById('infWorkAddD')?.value) || 450;
+          const H = Number(document.getElementById('infWorkAddH')?.value) || 760;
+          const statusEl = document.getElementById('infWorkAiStatus');
+          const setSt = (msg, ok = false) => {
+            if (!statusEl) return;
+            statusEl.textContent = msg;
+            statusEl.className = `text-[9.5px] ${ok ? 'text-emerald-400' : 'text-neutral-300'}`;
+          };
+          _wAiBuild.disabled = true;
+          _wAiBuild.textContent = 'Building…';
+          try {
+            const promptText = [
+              `You are a master cabinetmaker and 3D CAD engineer. Build a realistic wooden furniture blueprint made of INDIVIDUAL real boards/panels (NEVER a single solid box for a cabinet or drawer — include separate top, bottom, sides, back, dividers, shelves, doors, drawer fronts + drawer boxes, legs, stretchers, and pulls where visible).`,
+              `Furniture piece: "${title || rawType}"`,
+              rawType ? `Type: ${rawType}` : '',
+              sourceUrl ? `Reference URL (context only): ${sourceUrl}` : '',
+              `Overall bounding dimensions in MILLIMETERS: W=${W}, D=${D}, H=${H}.`,
+              `Coordinate system: X = left/right centered at 0 (-W/2..+W/2), Y = height from floor (0..H, floor is Y=0), Z = depth centered at 0 (-D/2 back .. +D/2 front).`,
+              `Return ONLY valid JSON: {"parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
+              `Rules: w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians (usually 0; subtle splay ~0.08–0.16 on angled legs). role is "primary" or "accent". ex/ey/ez are explode offsets in meters (between -0.6 and +0.6) so every part separates cleanly with visible air gap when exploded. Return 8 to 36 parts.`,
+            ].filter(Boolean).join('\n');
+            const contentParts = [{ text: promptText }];
+            infWorkDraftPhotos.forEach(src => {
+              const m = String(src || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+              if (m) contentParts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+            });
+            const savedModel = (() => { try { return (localStorage.getItem('woodflow_gemini_model') || '').trim(); } catch (_) { return ''; } })();
+            const tryModels = Array.from(new Set([savedModel, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean)));
+            let rawSpec = null, lastErr = null;
+            for (let mi = 0; mi < tryModels.length; mi++) {
+              const mName = tryModels[mi];
+              setSt(`Analyzing ${infWorkDraftPhotos.length || 'specs'} with ${mName}…`);
+              const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+              const res = await fetch(ep, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: contentParts }],
+                  generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+                }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok) {
+                const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleaned = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+                rawSpec = JSON.parse(cleaned);
+                break;
+              }
+              lastErr = new Error((data && data.error && data.error.message) || `Gemini error (${res.status})`);
+            }
+            if (!rawSpec || !Array.isArray(rawSpec.parts) || !rawSpec.parts.length) {
+              throw lastErr || new Error('Gemini returned no valid parts');
+            }
+            const clean = rawSpec.parts.slice(0, 60).map(p => {
+              const w = Math.max(4, Math.min(W * 1.4, Number(p.w) || 20));
+              const h = Math.max(4, Math.min(H * 1.4, Number(p.h) || 20));
+              const d = Math.max(4, Math.min(D * 1.4, Number(p.d) || 20));
+              const x = Number.isFinite(Number(p.x)) ? Number(p.x) : 0;
+              const y = Number.isFinite(Number(p.y)) ? Math.max(h / 2, Number(p.y)) : h / 2;
+              const z = Number.isFinite(Number(p.z)) ? Number(p.z) : 0;
+              const clampRot = (v) => Math.max(-Math.PI, Math.min(Math.PI, Number.isFinite(Number(v)) ? Number(v) : 0));
+              let ex = Number.isFinite(Number(p.ex)) ? Math.max(-0.8, Math.min(0.8, Number(p.ex))) : 0;
+              let ey = Number.isFinite(Number(p.ey)) ? Math.max(-0.8, Math.min(0.8, Number(p.ey))) : 0;
+              let ez = Number.isFinite(Number(p.ez)) ? Math.max(-0.8, Math.min(0.8, Number(p.ez))) : 0;
+              if (ex === 0 && ey === 0 && ez === 0) {
+                ex = (x / Math.max(W / 2, 1)) * 0.25;
+                ey = ((y - H / 2) / Math.max(H / 2, 1)) * 0.25;
+                ez = (z / Math.max(D / 2, 1)) * 0.25;
+              }
+              return {
+                name: String(p.name || 'Board').slice(0, 40),
+                w: Math.round(w), h: Math.round(h), d: Math.round(d),
+                x: Math.round(x), y: Math.round(y), z: Math.round(z),
+                rx: clampRot(p.rx), ry: clampRot(p.ry), rz: clampRot(p.rz),
+                role: p.role === 'accent' ? 'accent' : 'primary',
+                ex: Number(ex.toFixed(3)), ey: Number(ey.toFixed(3)), ez: Number(ez.toFixed(3)),
+              };
+            });
+            infWorkDraftParts = clean;
+            _rerenderKeepDraft();
+            showToast(`AI built ${clean.length} parts — tap Save to keep`);
+          } catch (err) {
+            setSt(`Failed: ${err.message || 'Check API key'}`, false);
+            showToast(`AI Build failed: ${err.message || 'error'}`);
+          } finally {
+            const btnNow = document.getElementById('infWorkAiBuildBtn');
+            if (btnNow) { btnNow.disabled = false; btnNow.textContent = '✨ AI Build 3D'; }
+          }
         });
       }
       const _wSave = grid.querySelector('.inf-work-save-btn');
@@ -13108,7 +13394,8 @@ Rules:
           const sourceUrl = (document.getElementById('infWorkAddSourceUrl')?.value || '').trim();
           const hint = `${rawType} ${title}`.toLowerCase();
           let preset = 'bench', modelId = '';
-          if (/bed|mattress|headboard|frame/i.test(hint)) { preset = 'bench'; modelId = 'bed_frame'; }
+          if (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(hint)) { preset = 'credenza'; modelId = 'perriand_bcc_sideboard'; }
+          else if (/bed|mattress|headboard|frame/i.test(hint)) { preset = 'bench'; modelId = 'bed_frame'; }
           else if (/stool|tabouret|pouf/i.test(hint)) preset = 'stool';
           else if (/bench|settee|pew|daybed/i.test(hint)) preset = 'bench';
           else if (/table|desk|console|nightstand|dining/i.test(hint)) preset = 'diningTable';
@@ -13123,17 +13410,18 @@ Rules:
           const D = Number(document.getElementById('infWorkAddD')?.value) || defaultDims.D;
           const H = Number(document.getElementById('infWorkAddH')?.value) || defaultDims.H;
           let sourceLabel = '';
-          let photoFinal = infWorkDraftPhoto || '';
+          const photosFinal = infWorkDraftPhotos.slice();
           if (sourceUrl) {
             try {
               const u = new URL(sourceUrl);
               const host = u.hostname.replace(/^www\./i, '');
               sourceLabel = host.split('.')[0].replace(/^./, c => c.toUpperCase());
-              if (!photoFinal && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(u.pathname + u.search)) {
-                photoFinal = sourceUrl;
+              if (!photosFinal.length && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(u.pathname + u.search)) {
+                photosFinal.push(sourceUrl);
               }
             } catch {}
           }
+          const photoFinal = photosFinal[0] || '';
           const list = getInfluences();
           const target = list.find(x => x.id === id);
           if (!target) return;
@@ -13150,6 +13438,8 @@ Rules:
               W, D, H,
               T: prev.T || defaultDims.T || 22,
               photo: photoFinal,
+              photos: photosFinal,
+              customParts: Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? infWorkDraftParts.map(p => ({ ...p })) : null,
               sourceUrl: sourceUrl || '',
               sourceLabel: sourceLabel || (sourceUrl ? prev.sourceLabel : ''),
               userEdited: true,
@@ -13165,6 +13455,8 @@ Rules:
               primaryWood: state.primaryWood || 'whiteOak',
               accentWood: state.accentWood || 'maple',
               photo: photoFinal,
+              photos: photosFinal,
+              customParts: Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? infWorkDraftParts.map(p => ({ ...p })) : null,
               sourceUrl: sourceUrl || '',
               sourceLabel: sourceLabel || '',
               isCustom: true,
@@ -13173,7 +13465,9 @@ Rules:
           saveInfluences(list);
           infOpenWorkFormId = null;
           infEditWorkIdx = null;
-          infWorkDraftPhoto = '';
+          infWorkDraftPhotos = [];
+          infWorkDraftParts = null;
+          infWorkDraftParts = null;
           renderInfluences();
           showToast(wasEdit ? `Updated "${title}"` : `Added "${title}" to ${target.name}`);
         });
