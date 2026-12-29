@@ -1,4 +1,4 @@
-const CACHE_NAME = 'woodflow-v17.1';
+const CACHE_NAME = 'woodflow-v17.2';
 const CORE_ASSETS = [
   './',
   './index.html',

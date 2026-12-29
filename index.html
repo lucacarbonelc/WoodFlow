@@ -6304,7 +6304,7 @@
 
       // KPI Calculations
       const totalParts = parts.reduce((acc, p) => acc + p.qty, 0);
-      const totalVolM3 = parts.reduce((acc, p) => acc + (p.displayL * p.displayW * p.displayT * p.qty) / 1e9, 0);
+      const totalVolM3 = parts.reduce((acc, p) => acc + ((Number(p.displayL) || Number(p.w) || 0) * (Number(p.displayW) || Number(p.d) || 0) * (Number(p.displayT) || Number(p.h) || 0) * (Number(p.qty) || 1)) / 1e9, 0);
       const boardFeet = totalVolM3 * 423.776;
       const density = WOODS[state.primaryWood].densityKgM3;
       const weightKg = totalVolM3 * density;
@@ -10797,43 +10797,64 @@ Rules:
         perriand_bcc_sideboard(W, D, H, Ti) {
           const out = [];
           const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
-          const legH = Math.round(H * 0.24), caseH = H - legH, slabT = Math.max(26, Ti), sideT = Math.max(20, Ti);
-          const ovX = 24, ovZ = 20, cW = W - 2 * ovX, cD = D - ovZ;
-          const legT = 62, legX = Math.round(W * 0.36), legD = Math.round(cD * 0.86);
-          const splay = 0.14;
-          [-1, 1].forEach(dir => add('Splayed Slab Leg', legT, legD, legH, dir * legX, legH / 2, -ovZ * 0.25, 0, 0, dir * splay, 'accent'));
+          const legH = Math.round(H * 0.25), caseH = H - legH, slabT = Math.max(28, Ti), sideT = Math.max(22, Ti);
+          const ovX = 28, ovZ = 24, cW = W - 2 * ovX, cD = D - ovZ;
+          const legT = 64, legX = Math.round(W * 0.36), legD = Math.round(cD * 0.84), splay = 0.16;
+          // Two solid splayed slab legs angled inward toward the floor + connecting stretcher rail
+          [-1, 1].forEach(dir => add('Splayed Slab Leg', legT, legD, legH, dir * legX, legH / 2, -ovZ * 0.22, 0, 0, -dir * splay, 'accent'));
+          add('Under-Case Stretcher', Math.round(legX * 1.92), 54, 48, 0, legH - 28, -ovZ * 0.22, 0, 0, 0, 'accent');
+          // Overhanging top & bottom slabs
           add('Top Slab', W, D, slabT, 0, H - slabT / 2, 0, 0, 0, 0, 'primary');
           add('Bottom Slab', W, D, slabT, 0, legH + slabT / 2, 0, 0, 0, 0, 'primary');
           const innerH = Math.max(80, caseH - 2 * slabT);
           const bodyCY = legH + slabT + innerH / 2;
-          add('Left Side Panel', sideT, cD, innerH, -cW / 2 + sideT / 2, bodyCY, -ovZ * 0.25, 0, 0, 0, 'primary');
-          add('Right Side Panel', sideT, cD, innerH, cW / 2 - sideT / 2, bodyCY, -ovZ * 0.25, 0, 0, 0, 'primary');
-          add('Back Panel', cW - 2 * sideT, 10, innerH, 0, bodyCY, -cD / 2 - ovZ * 0.25 + 8, 0, 0, 0, 'accent');
-          const bayW = (cW - 4 * sideT) / 3;
-          [-0.5, 0.5].forEach(k => {
-            const dx = k * (bayW + sideT);
-            add('Vertical Divider', sideT, cD - 42, innerH, dx, bodyCY, -ovZ * 0.25 - 12, 0, 0, 0, 'primary');
+          const caseZ = -ovZ * 0.22;
+          add('Left Side Panel', sideT, cD, innerH, -cW / 2 + sideT / 2, bodyCY, caseZ, 0, 0, 0, 'primary');
+          add('Right Side Panel', sideT, cD, innerH, cW / 2 - sideT / 2, bodyCY, caseZ, 0, 0, 0, 'primary');
+          add('Back Panel', cW - 2 * sideT, 10, innerH, 0, bodyCY, caseZ - cD / 2 + 8, 0, 0, 0, 'accent');
+          // Exact interior bays from IMG_9771 / IMG_9772:
+          // Left bay (~20%): 3 stacked drawers + top shelf cubby; Narrow cubby (~7%): 2 shelves; Wide center + Right bay (~20%): 2 shelves each
+          const netW = cW - 5 * sideT;
+          const drawBayW = Math.round(netW * 0.21);
+          const narrowW = Math.max(48, Math.round(netW * 0.075));
+          const rightBayW = Math.round(netW * 0.21);
+          const midBayW = Math.max(80, netW - drawBayW - narrowW - rightBayW);
+          const xL0 = -cW / 2 + sideT;
+          const d1X = xL0 + drawBayW + sideT / 2;
+          const d2X = d1X + sideT + narrowW;
+          const d3X = cW / 2 - sideT - rightBayW - sideT / 2;
+          [d1X, d2X, d3X].forEach(dx => add('Vertical Divider', sideT, cD - 42, innerH, dx, bodyCY, caseZ - 14, 0, 0, 0, 'primary'));
+          // Left bay: 3 stacked drawers (bottom ~68%) + shelf above leaving open top cubby
+          const drawCX = xL0 + drawBayW / 2;
+          const stackH = Math.round(innerH * 0.68);
+          const dH = (stackH - 12) / 3, dBoxD = Math.max(150, cD - 86), dBoxW = Math.round(drawBayW - 24), dBoxH = Math.max(32, Math.round(dH - 20));
+          [0, 1, 2].forEach(di => {
+            const dy = legH + slabT + 4 + dH * (di + 0.5) + di * 4;
+            const dFz = caseZ + cD / 2 - 46;
+            add('Drawer Front', Math.max(20, drawBayW - 6), 18, Math.max(30, Math.round(dH - 4)), drawCX, dy, dFz, 0, 0, 0, 'accent');
+            add('Drawer Side', 12, dBoxD, dBoxH, drawCX - dBoxW / 2 + 6, dy - 4, dFz - 9 - dBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Side', 12, dBoxD, dBoxH, drawCX + dBoxW / 2 - 6, dy - 4, dFz - 9 - dBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Back', Math.max(20, dBoxW - 24), 12, dBoxH, drawCX, dy - 4, dFz - 9 - dBoxD + 6, 0, 0, 0, 'primary');
+            add('Drawer Bottom', Math.max(20, dBoxW - 24), Math.max(20, dBoxD - 12), 6, drawCX, dy - 4 - dBoxH / 2 + 7, dFz - 9 - dBoxD / 2 + 6, 0, 0, 0, 'accent');
           });
+          add('Drawer Cap Shelf', drawBayW, cD - 50, 18, drawCX, legH + slabT + stackH + 9, caseZ - 14, 0, 0, 0, 'accent');
+          // 2 shelves in narrow cubby, center bay, and right bay
+          const nCX = d1X + sideT / 2 + narrowW / 2;
+          const mCX = d2X + sideT / 2 + midBayW / 2;
+          const rCX = d3X + sideT / 2 + rightBayW / 2;
+          [0.33, 0.66].forEach(frac => {
+            const sy = legH + slabT + innerH * frac;
+            add('Narrow Cubby Shelf', narrowW, cD - 52, 16, nCX, sy, caseZ - 14, 0, 0, 0, 'accent');
+            add('Center Shelf', midBayW, cD - 52, 18, mCX, sy, caseZ - 14, 0, 0, 0, 'accent');
+            add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, sy, caseZ - 14, 0, 0, 0, 'accent');
+          });
+          // 3 wide sliding doors with vertical wooden finger-pull stiles
+          const doorW = Math.round((cW - 2 * sideT) / 3 + 10);
           [-1, 0, 1].forEach(bi => {
-            const bx = bi * (bayW + sideT);
-            if (bi === 0) {
-              const dH = (innerH - 36) / 3, dBoxD = Math.max(160, cD - 85), dBoxW = Math.round(bayW - 26), dBoxH = Math.max(36, Math.round(dH - 22));
-              [0, 1, 2].forEach(di => {
-                const dy = legH + slabT + 9 + dH * (di + 0.5) + di * 9;
-                const dFz = cD / 2 - ovZ * 0.25 - 48;
-                add('Drawer Front', Math.round(bayW - 10), 16, Math.max(36, Math.round(dH - 4)), bx, dy, dFz, 0, 0, 0, 'accent');
-                add('Drawer Side', 12, dBoxD, dBoxH, bx - dBoxW / 2 + 6, dy - 4, dFz - 8 - dBoxD / 2, 0, 0, 0, 'primary');
-                add('Drawer Side', 12, dBoxD, dBoxH, bx + dBoxW / 2 - 6, dy - 4, dFz - 8 - dBoxD / 2, 0, 0, 0, 'primary');
-                add('Drawer Back', Math.max(20, dBoxW - 24), 12, dBoxH, bx, dy - 4, dFz - 8 - dBoxD + 6, 0, 0, 0, 'primary');
-                add('Drawer Bottom', Math.max(20, dBoxW - 24), Math.max(20, dBoxD - 12), 6, bx, dy - 4 - dBoxH / 2 + 7, dFz - 8 - dBoxD / 2 + 6, 0, 0, 0, 'accent');
-              });
-            } else {
-              add('Interior Shelf', Math.round(bayW), cD - 52, 18, bx, bodyCY, -ovZ * 0.25 - 14, 0, 0, 0, 'accent');
-            }
-            const doorZ = (bi === 0) ? (cD / 2 - ovZ * 0.25 - 28) : (cD / 2 - ovZ * 0.25 - 12);
-            const doorW = Math.round(bayW + sideT * 0.85);
-            add('Sliding Door', doorW, 18, innerH - 4, bx, bodyCY, doorZ, 0, 0, 0, 'primary');
-            add('Door Pull Stile', 18, 12, innerH - 8, bx + doorW / 2 - 12, bodyCY, doorZ + 12, 0, 0, 0, 'accent');
+            const doorX = bi * ((cW - 2 * sideT) / 3);
+            const doorZ = (bi === 0) ? (caseZ + cD / 2 - 28) : (caseZ + cD / 2 - 12);
+            add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
+            add('Door Pull Stile', 18, 12, innerH - 8, doorX + doorW / 2 - 12, bodyCY, doorZ + 12, 0, 0, 0, 'accent');
           });
           return out;
         },
@@ -12914,52 +12935,70 @@ Rules:
       }
 
       if (modelId === 'perriand_bcc_sideboard') {
-        // Charlotte Perriand BCC Sideboard (ca. 1947): overhanging top/bottom slabs, 2 splayed solid slab legs, 3 sliding doors w/ vertical pulls
-        const legH = H * 0.24, caseH = H - legH;
-        const slabT = Math.max(0.026, T), sideT = Math.max(0.020, T);
-        const ovX = 0.024, ovZ = 0.020, cW = W - 2 * ovX, cD = D - ovZ;
-        const legT = 0.062, legX = W * 0.36, legD = cD * 0.86, splay = 0.14;
+        // Charlotte Perriand BCC Sideboard (ca. 1947, Galerie Downtown IMG_9770/9771/9772):
+        // Overhanging top/bottom slabs, 2 inward-splayed solid slab legs + stretcher rail,
+        // left 3-drawer stack + top cubby, narrow 3-tier cubby, center & right 3-tier shelves, 3 sliding doors w/ vertical pulls
+        const legH = H * 0.25, caseH = H - legH;
+        const slabT = Math.max(0.028, T), sideT = Math.max(0.022, T);
+        const ovX = 0.028, ovZ = 0.024, cW = W - 2 * ovX, cD = D - ovZ;
+        const legT = 0.064, legX = W * 0.36, legD = cD * 0.84, splay = 0.16;
         const innerH = Math.max(0.080, caseH - 2 * slabT);
         const bodyCY = legH + slabT + innerH / 2;
-        const caseZ = -ovZ * 0.25;
-        // 2 thick splayed solid slab legs
+        const caseZ = -ovZ * 0.22;
+        // 2 thick solid slab legs angled INWARD toward the floor (-dir * splay) + connecting stretcher rail
         [-1, 1].forEach(dir => {
-          const legGeo = new THREE.BoxGeometry(legT, legH * 1.01, legD);
-          addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.60, legH / 2 - exp * 0.65, caseZ, 0, 0, dir * splay);
+          const legGeo = new THREE.BoxGeometry(legT, legH * 1.02, legD);
+          addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.65, caseZ, 0, 0, -dir * splay);
         });
+        addBox(legX * 1.92, 0.048, 0.054, 0, legH - 0.028 - exp * 0.50, caseZ, 'accent');
         // Overhanging Top & Bottom slabs
         addBox(W, slabT, D, 0, H - slabT / 2 + exp * 1.25, 0, 'primary');
         addBox(W, slabT, D, 0, legH + slabT / 2 - exp * 0.05, 0, 'primary');
-        // Left/Right side panels & back panel
+        // Side panels & Back panel
         addBox(sideT, innerH, cD, -cW / 2 + sideT / 2 - exp * 0.95, bodyCY + exp * 0.55, caseZ, 'primary');
         addBox(sideT, innerH, cD, cW / 2 - sideT / 2 + exp * 0.95, bodyCY + exp * 0.55, caseZ, 'primary');
         addBox(cW - 2 * sideT, innerH, 0.010, 0, bodyCY + exp * 0.55, caseZ - cD / 2 + 0.008 - exp * 1.05, 'accent');
-        // 2 internal vertical dividers
-        const bayW = (cW - 4 * sideT) / 3;
-        [-0.5, 0.5].forEach(k => {
-          const dx = k * (bayW + sideT);
-          addBox(sideT, innerH, cD - 0.042, dx, bodyCY + exp * 0.55, caseZ - 0.012 + exp * 0.15, 'primary');
+        // Interior dividers matching IMG_9771 / IMG_9772
+        const netW = cW - 5 * sideT;
+        const drawBayW = netW * 0.21;
+        const narrowW = Math.max(0.048, netW * 0.075);
+        const rightBayW = netW * 0.21;
+        const midBayW = Math.max(0.080, netW - drawBayW - narrowW - rightBayW);
+        const xL0 = -cW / 2 + sideT;
+        const d1X = xL0 + drawBayW + sideT / 2;
+        const d2X = d1X + sideT + narrowW;
+        const d3X = cW / 2 - sideT - rightBayW - sideT / 2;
+        [d1X, d2X, d3X].forEach(dx => addBox(sideT, innerH, cD - 0.042, dx, bodyCY + exp * 0.55, caseZ - 0.014 + exp * 0.15, 'primary'));
+        // Far-left bay: 3 stacked drawers occupying bottom 68% + cap shelf above leaving open top cubby
+        const drawCX = xL0 + drawBayW / 2;
+        const stackH = innerH * 0.68;
+        const dH = (stackH - 0.012) / 3;
+        [0, 1, 2].forEach(di => {
+          const dy = legH + slabT + 0.004 + dH * (di + 0.5) + di * 0.004 + exp * 0.55 + (di - 1) * exp * 0.12;
+          const dFz = caseZ + cD / 2 - 0.046 + exp * 0.72;
+          const dW = Math.max(0.040, drawBayW - 0.006);
+          addBox(dW, dH - 0.004, 0.018, drawCX, dy, dFz, 'accent');
+          addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.086));
         });
-        // Side bays: shelves; Center bay: 3 interior drawer boxes; Front: 3 sliding doors w/ vertical pulls
+        addBox(drawBayW, 0.018, cD - 0.050, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
+        // 2 horizontal shelves in narrow cubby, center bay, and right bay
+        const nCX = d1X + sideT / 2 + narrowW / 2;
+        const mCX = d2X + sideT / 2 + midBayW / 2;
+        const rCX = d3X + sideT / 2 + rightBayW / 2;
+        [0.33, 0.66].forEach(frac => {
+          const sy = legH + slabT + innerH * frac + exp * 0.55;
+          addBox(narrowW, 0.016, cD - 0.052, nCX, sy, caseZ - 0.014 + exp * 0.25, 'accent');
+          addBox(midBayW, 0.018, cD - 0.052, mCX, sy, caseZ - 0.014 + exp * 0.25, 'accent');
+          addBox(rightBayW, 0.018, cD - 0.052, rCX, sy, caseZ - 0.014 + exp * 0.25, 'accent');
+        });
+        // 3 wide sliding doors with vertical wooden finger-pull stiles
+        const doorW = (cW - 2 * sideT) / 3 + 0.010;
         [-1, 0, 1].forEach(bi => {
-          const bx = bi * (bayW + sideT);
-          if (bi === 0) {
-            const dH = (innerH - 0.036) / 3;
-            [0, 1, 2].forEach(di => {
-              const dy = legH + slabT + 0.009 + dH * (di + 0.5) + di * 0.009 + exp * 0.55 + (di - 1) * exp * 0.14;
-              const dFz = caseZ + cD / 2 - 0.048 + exp * 0.65;
-              const dW = bayW - 0.010;
-              addBox(dW, dH - 0.004, 0.016, bx, dy, dFz, 'accent');
-              addDrawerBox(bx, dy, dFz - 0.008, dW - 0.016, dH - 0.008, Math.max(0.16, cD - 0.085));
-            });
-          } else {
-            addBox(bayW, 0.018, cD - 0.052, bx, bodyCY + exp * 0.55, caseZ - 0.014 + exp * 0.28, 'accent');
-          }
+          const doorX = bi * ((cW - 2 * sideT) / 3);
           const doorExp = bi === 0 ? exp * 1.15 : exp * 1.48;
           const doorZ = caseZ + cD / 2 - (bi === 0 ? 0.028 : 0.012) + doorExp;
-          const doorW = bayW + sideT * 0.85;
-          addBox(doorW, innerH - 0.004, 0.018, bx, bodyCY + exp * 0.55, doorZ, 'primary');
-          addBox(0.018, innerH - 0.008, 0.012, bx + doorW / 2 - 0.012, bodyCY + exp * 0.55, doorZ + 0.012, 'accent');
+          addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'primary');
+          addBox(0.018, innerH - 0.008, 0.012, doorX + doorW / 2 - 0.012, bodyCY + exp * 0.55, doorZ + 0.012, 'accent');
         });
         return true;
       }
