@@ -819,6 +819,10 @@
               </div>
               <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
             </div>
+            <div class="flex items-center justify-between text-[10px]">
+              <span id="activeWoodPriceLabel" class="font-medium text-neutral-300">Price for active wood</span>
+              <button id="resetWoodPriceBtn" type="button" class="hidden text-[9px] font-medium text-crimson hover:underline">Reset to EU avg</button>
+            </div>
             <div class="grid grid-cols-3 gap-1.5 text-[10px]">
               <label class="space-y-0.5">
                 <span class="text-neutral-400">€/Sheet</span>
@@ -840,7 +844,7 @@
                   <span>Compare by Wood</span>
                   <span id="toggleWoodCompareIcon" class="text-neutral-500">▾</span>
                 </button>
-                <span class="text-[9px] text-neutral-500">Indicative EU · Tap to apply</span>
+                <span class="text-[9px] text-neutral-500">Your prices / EU avg · Tap to apply</span>
               </div>
               <div id="woodCostCompareList" class="grid grid-cols-1 gap-1 max-h-[210px] overflow-y-auto pr-0.5 text-[10px]"></div>
             </div>
@@ -6463,11 +6467,72 @@
         wenge:         { solid: 4600, sheet: 145 },
         teak:          { solid: 5400, sheet: 165 }
       };
+      const _getCustomWoodPrices = () => {
+        try { return JSON.parse(localStorage.getItem('woodflow_custom_wood_prices_v1') || '{}') || {}; } catch { return {}; }
+      };
+      const _saveCustomWoodPrices = (map) => {
+        try { localStorage.setItem('woodflow_custom_wood_prices_v1', JSON.stringify(map)); } catch {}
+        if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
+      };
+      const _customWP = _getCustomWoodPrices();
+      const _curWoodId = state.primaryWood || 'whiteOak';
+      const _curBaseP = WOOD_EU_PRICES[_curWoodId] || { solid: 2400, sheet: 84 };
+      const _curCustom = _curWoodId && _customWP[_curWoodId];
+      const _curWoodLabelEl = document.getElementById('activeWoodPriceLabel');
+      const _resetWPBtn = document.getElementById('resetWoodPriceBtn');
+      const _curWoodName = (typeof WOODS === 'object' && WOODS[_curWoodId] && WOODS[_curWoodId].name) ? WOODS[_curWoodId].name : _curWoodId;
+      if (_curWoodLabelEl) _curWoodLabelEl.textContent = `${_curWoodName}${_curCustom ? ' · Custom price' : ' · EU avg'}`;
+      if (_resetWPBtn) {
+        _resetWPBtn.classList.toggle('hidden', !_curCustom);
+        _resetWPBtn.onclick = () => {
+          const map = _getCustomWoodPrices();
+          delete map[_curWoodId];
+          _saveCustomWoodPrices(map);
+          state.sheetPrice = _curBaseP.sheet;
+          state.solidPriceM3 = _curBaseP.solid;
+          const spIn = document.getElementById('sheetPriceInput');
+          const wpIn = document.getElementById('solidPriceInput');
+          if (spIn) spIn.value = String(_curBaseP.sheet);
+          if (wpIn) wpIn.value = String(_curBaseP.solid);
+          renderAll();
+          showToast(`Reset ${_curWoodName} to EU avg (€${_curBaseP.sheet}/sheet · €${_curBaseP.solid}/m³)`);
+        };
+      }
+      const _spBind = document.getElementById('sheetPriceInput');
+      const _wpBind = document.getElementById('solidPriceInput');
+      if (_spBind && !_spBind.dataset.perWoodBound) {
+        _spBind.dataset.perWoodBound = '1';
+        _spBind.addEventListener('change', () => {
+          const wId = state.primaryWood || 'whiteOak';
+          const map = _getCustomWoodPrices();
+          const base = WOOD_EU_PRICES[wId] || { solid: 2400, sheet: 84 };
+          map[wId] = { sheet: Math.max(0, Number(_spBind.value) || 0), solid: (map[wId] && Number.isFinite(map[wId].solid)) ? map[wId].solid : (Number(state.solidPriceM3) || base.solid) };
+          _saveCustomWoodPrices(map);
+          renderAll();
+        });
+      }
+      if (_wpBind && !_wpBind.dataset.perWoodBound) {
+        _wpBind.dataset.perWoodBound = '1';
+        _wpBind.addEventListener('change', () => {
+          const wId = state.primaryWood || 'whiteOak';
+          const map = _getCustomWoodPrices();
+          const base = WOOD_EU_PRICES[wId] || { solid: 2400, sheet: 84 };
+          map[wId] = { solid: Math.max(0, Number(_wpBind.value) || 0), sheet: (map[wId] && Number.isFinite(map[wId].sheet)) ? map[wId].sheet : (Number(state.sheetPrice) || base.sheet) };
+          _saveCustomWoodPrices(map);
+          renderAll();
+        });
+      }
       const cmpListEl = document.getElementById('woodCostCompareList');
       if (cmpListEl && typeof WOODS === 'object') {
         const hwMult = 1 + ((Number(state.hwMarkupPct) || 0) / 100);
         const rows = Object.values(WOODS).map(w => {
-          const pr = WOOD_EU_PRICES[w.id] || { solid: 2400, sheet: 84 };
+          const basePr = WOOD_EU_PRICES[w.id] || { solid: 2400, sheet: 84 };
+          const customPr = _customWP[w.id];
+          const pr = {
+            solid: (customPr && Number.isFinite(customPr.solid)) ? customPr.solid : basePr.solid,
+            sheet: (customPr && Number.isFinite(customPr.sheet)) ? customPr.sheet : basePr.sheet,
+            isCustom: !!customPr,
+          };
           const wSheet = sheetCount * pr.sheet;
           const wSolid = solidVolM3 * pr.solid;
           const wTotal = (wSheet + wSolid) * hwMult;
@@ -6476,6 +6541,7 @@
         cmpListEl.innerHTML = rows.map(({ w, pr, total }) => {
           const isCur = w.id === state.primaryWood;
           const diff = Math.round(total - totalCost);
+          const customBadge = pr.isCustom ? '<span class="rounded bg-white/10 px-1 py-0 text-[8px] text-neutral-300">CUSTOM</span>' : '';
           const diffTxt = isCur
             ? '<span class="text-[9px] font-bold text-crimson">ACTIVE</span>'
             : `<span class="text-[9px] tabular-nums ${diff < 0 ? 'text-emerald-400' : 'text-neutral-400'}">${diff > 0 ? '+' : ''}€${diff}</span>`;
@@ -6484,6 +6550,7 @@
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="h-2.5 w-2.5 rounded-sm border border-white/25 shrink-0" style="background:${w.baseHex || '#B69469'}"></span>
                 <span class="truncate font-medium ${isCur ? 'text-white' : 'text-neutral-200'}">${w.name}</span>
+                ${customBadge}
               </div>
               <div class="flex items-center gap-2 shrink-0 font-mono">
                 ${diffTxt}
@@ -10481,7 +10548,15 @@ Rules:
           add('Left Sliding Door', bayW, 18, bodyH - 2 * Ti - 6, -(bayW + Ti), bodyY + bodyH / 2, D / 2 - 16, 0, 0, 0, 'primary');
           add('Right Sliding Door', bayW, 18, bodyH - 2 * Ti - 6, (bayW + Ti), bodyY + bodyH / 2, D / 2 - 16, 0, 0, 0, 'primary');
           const dH = Math.round((bodyH - 2 * Ti - 12) / 3);
-          [0, 1, 2].forEach(i => add('Drawer Front', bayW, 18, dH - 2, 0, bodyY + Ti + 3 + dH * (i + 0.5) + i * 3, D / 2 - 10, 0, 0, 0, 'accent'));
+          const fjBoxD = Math.max(160, D - 70), fjBoxW = bayW - 16, fjBoxH = Math.max(40, dH - 22);
+          [0, 1, 2].forEach(i => {
+            const dy = bodyY + Ti + 3 + dH * (i + 0.5) + i * 3;
+            add('Drawer Front', bayW, 18, dH - 2, 0, dy, D / 2 - 10, 0, 0, 0, 'accent');
+            add('Drawer Side', 12, fjBoxD, fjBoxH, -fjBoxW / 2 + 6, dy - 4, D / 2 - 19 - fjBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Side', 12, fjBoxD, fjBoxH, fjBoxW / 2 - 6, dy - 4, D / 2 - 19 - fjBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Back', Math.max(20, fjBoxW - 24), 12, fjBoxH, 0, dy - 4, D / 2 - 19 - fjBoxD + 6, 0, 0, 0, 'primary');
+            add('Drawer Bottom', Math.max(20, fjBoxW - 24), Math.max(20, fjBoxD - 12), 6, 0, dy - 4 - fjBoxH / 2 + 7, D / 2 - 19 - fjBoxD / 2 + 6, 0, 0, 0, 'accent');
+          });
           const lx = W / 2 - 130, lz = D / 2 - 70;
           add('Cradle Rail', Math.round(W * 0.84), 32, 36, 0, legH - 18, -lz * 0.85, 0, 0, 0, 'accent');
           add('Cradle Rail', Math.round(W * 0.84), 32, 36, 0, legH - 18, lz * 0.85, 0, 0, 0, 'accent');
@@ -10637,6 +10712,8 @@ Rules:
             add('Rear Post', 56, 56, H, dir * lx, H / 2, -lz, 0, 0, 0, 'primary');
             add('Armrest', 98, D - 10, 26, dir * lx, armH + 13, 10, 0, 0, 0, 'primary');
             add('Side Rail', 26, lz * 2, 56, dir * lx, 160, 0, 0, 0, 0, 'accent');
+            add('Side Seat Rail', 26, lz * 2, 56, dir * lx, seatH - 28, 0, 0, 0, 0, 'accent');
+            [-80, 0, 80].forEach(sz => add('Side Slat', 16, 44, armH - seatH, dir * lx, seatH + (armH - seatH) / 2, sz, 0, 0, 0, 'accent'));
           });
           add('Seat Plank', lx * 2, D - 60, seatT, 0, seatH + seatT / 2, 10, 0, 0, 0, 'primary');
           add('Front Apron', lx * 2, 24, 68, 0, seatH - 34, lz, 0, 0, 0, 'accent');
@@ -10663,7 +10740,37 @@ Rules:
           add('Sliding Door', Math.round(lSpan * 0.52), 16, bodyH - 2 * Ti - 6, -W / 2 + Ti + lSpan * 0.26, baseH + bodyH / 2, D / 2 - 14, 0, 0, 0, 'primary');
           add('Sliding Door', Math.round(lSpan * 0.52), 16, bodyH - 2 * Ti - 6, divX - lSpan * 0.26, baseH + bodyH / 2, D / 2 - 28, 0, 0, 0, 'primary');
           const rSpan = (W / 2 - Ti) - divX, rCX = divX + rSpan / 2, dH = (bodyH - 2 * Ti - 10) / 3;
-          [0, 1, 2].forEach(i => add('Drawer Front', Math.round(rSpan - 6), 18, Math.round(dH - 2), rCX, baseH + Ti + 2 + dH * (i + 0.5) + i * 3, D / 2 - 8, 0, 0, 0, 'accent'));
+          const mtBoxD = Math.max(160, D - 70), mtBoxW = Math.round(rSpan - 22), mtBoxH = Math.max(40, Math.round(dH - 22));
+          [0, 1, 2].forEach(i => {
+            const dy = baseH + Ti + 2 + dH * (i + 0.5) + i * 3;
+            add('Drawer Front', Math.round(rSpan - 6), 18, Math.round(dH - 2), rCX, dy, D / 2 - 8, 0, 0, 0, 'accent');
+            add('Drawer Side', 12, mtBoxD, mtBoxH, rCX - mtBoxW / 2 + 6, dy - 4, D / 2 - 17 - mtBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Side', 12, mtBoxD, mtBoxH, rCX + mtBoxW / 2 - 6, dy - 4, D / 2 - 17 - mtBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Back', Math.max(20, mtBoxW - 24), 12, mtBoxH, rCX, dy - 4, D / 2 - 17 - mtBoxD + 6, 0, 0, 0, 'primary');
+            add('Drawer Bottom', Math.max(20, mtBoxW - 24), Math.max(20, mtBoxD - 12), 6, rCX, dy - 4 - mtBoxH / 2 + 7, D / 2 - 17 - mtBoxD / 2 + 6, 0, 0, 0, 'accent');
+          });
+          return out;
+        },
+        bed_frame(W, D, H, Ti) {
+          const out = [];
+          const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
+          const railY = 300, railH = 170, legT = 70;
+          const headH = Math.max(850, H), footH = Math.round(railY + railH * 0.65);
+          const lx = W / 2 - legT / 2, lz = D / 2 - legT / 2;
+          add('Headboard Post', legT, legT, headH, -lx, headH / 2, -lz, 0, 0, 0, 'accent');
+          add('Headboard Post', legT, legT, headH, lx, headH / 2, -lz, 0, 0, 0, 'accent');
+          add('Footboard Post', legT, legT, footH, -lx, footH / 2, lz, 0, 0, 0, 'accent');
+          add('Footboard Post', legT, legT, footH, lx, footH / 2, lz, 0, 0, 0, 'accent');
+          add('Headboard Panel', W - 2 * legT, Math.max(24, Ti), Math.round(headH - railY - 40), 0, railY + (headH - railY - 40) / 2, -lz, 0, 0, 0, 'primary');
+          add('Footboard Rail', W - 2 * legT, Math.max(24, Ti), railH, 0, railY, lz, 0, 0, 0, 'primary');
+          add('Side Rail', Math.max(28, Ti), D - 2 * legT, railH, -lx, railY, 0, 0, 0, 0, 'primary');
+          add('Side Rail', Math.max(28, Ti), D - 2 * legT, railH, lx, railY, 0, 0, 0, 0, 'primary');
+          add('Center Support Beam', 50, D - 2 * legT, 80, 0, railY - 40, 0, 0, 0, 0, 'accent');
+          const slatCount = 10, slatSpan = D - 2 * legT - 80;
+          for (let i = 0; i < slatCount; i++) {
+            const sz = -slatSpan / 2 + (slatSpan * i) / (slatCount - 1);
+            add('Bed Slat', W - 2 * legT - 10, 75, 20, 0, railY + 12, Math.round(sz), 0, 0, 0, 'accent');
+          }
           return out;
         },
         mingei_tea_shelving(W, D, H, Ti) {
@@ -10677,8 +10784,14 @@ Rules:
           add('Lower Staggered Shelf', Math.round(W * 0.62), D, Ti, -Math.round(W * 0.19), Math.round(H * 0.36), 0, 0, 0, 0, 'primary');
           add('Upper Staggered Shelf', Math.round(W * 0.56), D, Ti, Math.round(W * 0.22), Math.round(H * 0.58), 0, 0, 0, 0, 'primary');
           add('Top Shelf', W, D, Ti, 0, Math.round(H * 0.90), 0, 0, 0, 0, 'primary');
-          const bW = Math.round(W * 0.42), bH = Math.round(H * 0.28);
-          add('Tea Cabinet Box', bW, D - 20, bH, W / 2 - bW / 2 - 40, 60 + bH / 2, 0, 0, 0, 0, 'primary');
+          const bW = Math.round(W * 0.42), bH = Math.round(H * 0.28), bD = D - 20;
+          const bCX = W / 2 - bW / 2 - 40, bCY = 60 + bH / 2, pT = Math.min(Ti, 18), backT = 8, doorT = 16;
+          add('Tea Box Top', bW, bD, pT, bCX, bCY + bH / 2 - pT / 2, 0, 0, 0, 0, 'primary');
+          add('Tea Box Bottom', bW, bD, pT, bCX, bCY - bH / 2 + pT / 2, 0, 0, 0, 0, 'primary');
+          add('Tea Box Side', pT, bD, bH - 2 * pT, bCX - bW / 2 + pT / 2, bCY, 0, 0, 0, 0, 'primary');
+          add('Tea Box Side', pT, bD, bH - 2 * pT, bCX + bW / 2 - pT / 2, bCY, 0, 0, 0, 0, 'primary');
+          add('Tea Box Back', bW - 12, backT, bH - 12, bCX, bCY, -bD / 2 + backT / 2, 0, 0, 0, 'accent');
+          add('Tea Box Door', bW - 2 * pT - 4, doorT, bH - 2 * pT - 4, bCX, bCY, bD / 2 - doorT / 2, 0, 0, 0, 'primary');
           return out;
         },
       };
@@ -12007,7 +12120,16 @@ Rules:
       const preset = work.preset || 'bench';
       let shapes = '';
 
-      if (mid === 'perriand_meribel_stool') {
+      if (mid === 'bed_frame') {
+        shapes = `
+          <rect x="12" y="20" width="5" height="44" rx="1" fill="${aDk}"/>
+          <rect x="63" y="20" width="5" height="44" rx="1" fill="${aDk}"/>
+          <rect x="16" y="23" width="48" height="20" rx="1" fill="${pHi}" stroke="${pDk}" stroke-width="1"/>
+          <rect x="14" y="45" width="52" height="8" rx="1" fill="${p1}" stroke="${pDk}" stroke-width="1"/>
+          <line x1="20" y1="49" x2="60" y2="49" stroke="${a1}" stroke-width="2" stroke-dasharray="3 2"/>
+          <rect x="12" y="45" width="5" height="19" rx="1" fill="${a1}"/>
+          <rect x="63" y="45" width="5" height="19" rx="1" fill="${a1}"/>`;
+      } else if (mid === 'perriand_meribel_stool') {
         shapes = `
           <line x1="27" y1="36" x2="18" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
           <line x1="53" y1="36" x2="62" y2="66" stroke="${a1}" stroke-width="4.5" stroke-linecap="round"/>
@@ -12229,6 +12351,37 @@ Rules:
         if (addEdges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
         modelGroup.add(m);
         return m;
+      }
+
+      // Helper: real 4-panel drawer box (left side, right side, back, bottom) attached behind a drawer front
+      function addDrawerBox(cx, cy, frontBackZ, boxW, boxH, boxD) {
+        const st = 0.012, bt = 0.006, hBox = Math.max(0.04, boxH - 0.018);
+        const cz = frontBackZ - boxD / 2;
+        addBox(st, hBox, boxD, cx - boxW / 2 + st / 2, cy - 0.004, cz, 'primary');
+        addBox(st, hBox, boxD, cx + boxW / 2 - st / 2, cy - 0.004, cz, 'primary');
+        addBox(Math.max(0.02, boxW - 2 * st), hBox, st, cx, cy - 0.004, frontBackZ - boxD + st / 2, 'primary');
+        addBox(Math.max(0.02, boxW - 2 * st), bt, Math.max(0.02, boxD - st), cx, cy - 0.004 - hBox / 2 + bt / 2 + 0.004, cz + st / 2, 'accent');
+      }
+
+      if (modelId === 'bed_frame') {
+        const railY = Math.min(H * 0.36, 0.32), railH = 0.16, legT = 0.068;
+        const headH = Math.max(0.85, H), footH = railY + railH * 0.65;
+        const lx = W / 2 - legT / 2, lz = D / 2 - legT / 2;
+        addBox(legT, headH, legT, -lx - exp * 0.5, headH / 2, -lz - exp * 0.6, 'accent');
+        addBox(legT, headH, legT, lx + exp * 0.5, headH / 2, -lz - exp * 0.6, 'accent');
+        addBox(legT, footH, legT, -lx - exp * 0.5, footH / 2, lz + exp * 0.6, 'accent');
+        addBox(legT, footH, legT, lx + exp * 0.5, footH / 2, lz + exp * 0.6, 'accent');
+        addBox(W - 2 * legT, Math.max(0.32, headH - railY - 0.06), Math.max(0.024, T), 0, railY + (headH - railY - 0.06) / 2 + exp * 0.45, -lz - exp * 0.8, 'primary');
+        addBox(W - 2 * legT, railH, Math.max(0.024, T), 0, railY, lz + exp * 0.8, 'primary');
+        addBox(Math.max(0.028, T), railH, D - 2 * legT, -lx - exp * 0.75, railY, 0, 'primary');
+        addBox(Math.max(0.028, T), railH, D - 2 * legT, lx + exp * 0.75, railY, 0, 'primary');
+        addBox(0.05, 0.08, D - 2 * legT, 0, railY - 0.04 - exp * 0.35, 0, 'accent');
+        const nSlats = 8, span = D - 2 * legT - 0.12;
+        for (let i = 0; i < nSlats; i++) {
+          const sz = -span / 2 + (span * i) / (nSlats - 1);
+          addBox(W - 2 * legT - 0.015, 0.020, 0.075, 0, railY + 0.015 + exp * 0.55, sz, 'accent');
+        }
+        return true;
       }
 
       if (modelId === 'perriand_meribel_stool') {
@@ -12456,11 +12609,13 @@ Rules:
         const dH = (bodyH - 2 * T - 0.012) / 3;
         [0, 1, 2].forEach(i => {
           const dy = bodyY + T + 0.003 + dH * (i + 0.5) + i * 0.003 + (i - 1) * exp * 0.30 + exp * 0.60;
+          const dFz = D / 2 - 0.010 + exp * 1.45;
           if (i === 0) {
-            addBox(bayW, dH - 0.002, 0.018, 0, dy, D / 2 - 0.010 + exp * 1.45, 'accent');
+            addBox(bayW, dH - 0.002, 0.018, 0, dy, dFz, 'accent');
           } else {
-            addMesh(new THREE.BoxGeometry(bayW, dH - 0.002, 0.018), i === 1 ? trayBlue : trayCream, 0, dy, D / 2 - 0.010 + exp * 1.45);
+            addMesh(new THREE.BoxGeometry(bayW, dH - 0.002, 0.018), i === 1 ? trayBlue : trayCream, 0, dy, dFz);
           }
+          addDrawerBox(0, dy, dFz - 0.009, bayW - 0.016, dH - 0.004, Math.max(0.16, D - 0.07));
           addMesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 16), brassMat, 0, dy, D / 2 + 0.003 + exp * 1.45, Math.PI / 2, 0, 0, false);
         });
         const lx = W / 2 - 0.13, lz = D / 2 - 0.07;
@@ -12592,8 +12747,9 @@ Rules:
           addBox(legS, H, legS, dir * lx + dir * exp * 0.75, H / 2 - exp * 0.20, -lz - exp * 0.55, 'primary');
           addBox(0.098, 0.026, D * 0.98, dir * lx + dir * exp * 0.95, armH + 0.013 + exp * 0.85, 0.01, 'primary');
           addBox(0.026, 0.056, lz * 2, dir * lx + dir * exp * 0.75, 0.16 - exp * 0.75, 0, 'accent');
+          addBox(0.026, 0.056, lz * 2, dir * lx + dir * exp * 0.75, seatH - 0.028, 0, 'accent');
           [-0.08, 0, 0.08].forEach(sz => {
-            addBox(0.016, armH - seatH - 0.02, 0.044, dir * lx + dir * exp * 1.35, seatH + (armH - seatH) / 2, sz, 'accent');
+            addBox(0.016, armH - seatH, 0.044, dir * lx + dir * exp * 1.35, seatH + (armH - seatH) / 2, sz, 'accent');
           });
         });
         addBox(lx * 2, seatT, D - 0.06, 0, seatH + seatT / 2 + exp * 0.45, 0.01 + exp * 0.15, 'primary');
@@ -12631,7 +12787,9 @@ Rules:
         const dH = (bodyH - 2 * T - 0.010) / 3;
         [0, 1, 2].forEach(i => {
           const dy = baseH + T + 0.002 + dH * (i + 0.5) + i * 0.003 + (i - 1) * exp * 0.28 + exp * 0.55;
-          addBox(rSpan - 0.006, dH - 0.002, 0.018, rCX, dy, D / 2 - 0.008 + exp * 1.45, 'accent');
+          const dW = rSpan - 0.006, dFz = D / 2 - 0.008 + exp * 1.45;
+          addBox(dW, dH - 0.002, 0.018, rCX, dy, dFz, 'accent');
+          addDrawerBox(rCX, dy, dFz - 0.009, dW - 0.016, dH - 0.004, Math.max(0.16, D - 0.07));
           addMesh(new THREE.BoxGeometry(0.068, 0.010, 0.014), metalDark, rCX, dy, D / 2 + 0.006 + exp * 1.45, 0, 0, 0, false);
         });
         return true;
@@ -12649,9 +12807,18 @@ Rules:
         addBox(W * 0.62, T, D, -W * 0.19, H * 0.36 - exp * 0.15, exp * 0.20, 'primary');
         addBox(W * 0.56, T, D, W * 0.22, H * 0.58 + exp * 0.40, exp * 0.20, 'primary');
         addBox(W, T, D, 0, H * 0.90 + exp * 1.05, 0, 'primary');
-        const bW = W * 0.42, bH = H * 0.28;
-        addBox(bW, bH, D - 0.02, W / 2 - bW / 2 - 0.04, 0.06 + bH / 2 - exp * 0.35, exp * 1.15, 'primary');
-        addMesh(new THREE.BoxGeometry(0.014, 0.044, 0.010), metalDark, W / 2 - bW * 0.34 - 0.04, 0.06 + bH / 2 - exp * 0.35, D / 2 - 0.004 + exp * 1.15, 0, 0, 0, false);
+        const bW = W * 0.42, bH = H * 0.28, bD = D - 0.02;
+        const bCX = W / 2 - bW / 2 - 0.04, bCY = 0.06 + bH / 2 - exp * 0.35, bCZ = exp * 1.15;
+        const pT = Math.min(T, 0.018), backT = 0.008, doorT = 0.016;
+        // Tea cabinet box built as 6 real panels that explode outward
+        addBox(bW, pT, bD, bCX, bCY + bH / 2 - pT / 2 + exp * 0.26, bCZ, 'primary');
+        addBox(bW, pT, bD, bCX, bCY - bH / 2 + pT / 2 - exp * 0.20, bCZ, 'primary');
+        addBox(pT, bH - 2 * pT, bD, bCX - bW / 2 + pT / 2 - exp * 0.28, bCY, bCZ, 'primary');
+        addBox(pT, bH - 2 * pT, bD, bCX + bW / 2 - pT / 2 + exp * 0.28, bCY, bCZ, 'primary');
+        addBox(bW - 0.012, bH - 0.012, backT, bCX, bCY, bCZ - bD / 2 + backT / 2 - exp * 0.30, 'accent');
+        const doorZ = bCZ + bD / 2 - doorT / 2 + exp * 0.42;
+        addBox(bW - 2 * pT - 0.004, bH - 2 * pT - 0.004, doorT, bCX, bCY, doorZ, 'primary');
+        addMesh(new THREE.BoxGeometry(0.014, 0.044, 0.010), metalDark, W / 2 - bW * 0.34 - 0.04, bCY, doorZ + doorT / 2 + 0.003, 0, 0, 0, false);
         return true;
       }
 
@@ -12792,36 +12959,30 @@ Rules:
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-inf-id="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-viz-btn rounded-md bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Studio 3D</button>
-              ${w.isCustom ? `<button type="button" data-inf-wdel="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-work-del-btn flex h-6 w-6 items-center justify-center rounded-md border border-borderline text-xs text-neutral-400 hover:border-crimson hover:text-crimson transition" title="Remove item">&times;</button>` : ''}
+              <button type="button" data-inf-wdel="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-work-del-btn flex h-6 w-6 items-center justify-center rounded-md border border-borderline text-xs text-neutral-400 hover:border-crimson hover:text-crimson transition" title="Delete item">&times;</button>
             </div>
           </div>`;
         }).join('');
 
         const addWorkForm = formOpen ? `
           <div class="mt-1.5 rounded-xl border border-crimson/40 bg-obsidian p-2.5 space-y-2 text-[11px]">
-            <input id="infWorkAddTitle" type="text" placeholder="Item title (e.g. LC2 Armchair Study)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+            <input id="infWorkAddTitle" type="text" placeholder="Item title (e.g. Platform Bed Frame)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             <div class="grid grid-cols-2 gap-1.5">
-              <select id="infWorkAddPreset" class="rounded-lg border border-borderline bg-surface px-2 py-1.5 text-white outline-none focus:border-crimson">
-                <option value="stool">Stool / Low Seat</option>
-                <option value="bench">Bench</option>
-                <option value="diningTable">Table / Desk</option>
-                <option value="credenza">Credenza</option>
-                <option value="cabinet">Cabinet on Stand</option>
-                <option value="wallShelf">Open Shelving</option>
-                <option value="workbench">Workbench</option>
-              </select>
+              <input id="infWorkAddType" type="text" placeholder="Type (e.g. Bed Frame, Desk, Chair…)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               <label class="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-borderline bg-surface px-2 py-1.5 text-[10px] text-neutral-300 hover:border-crimson">
                 <span id="infWorkAddPhotoLbl">${infWorkDraftPhoto ? '✓ Photo ready' : '+ Image'}</span>
                 <input id="infWorkAddPhotoInput" type="file" accept="image/*" class="hidden" />
               </label>
             </div>
+            <input id="infWorkAddSourceUrl" type="url" placeholder="Official source link (https://… optional)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             <div class="grid grid-cols-3 gap-1.5">
               <input id="infWorkAddW" type="number" min="100" placeholder="W mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
               <input id="infWorkAddD" type="number" min="100" placeholder="D mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
               <input id="infWorkAddH" type="number" min="100" placeholder="H mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
             </div>
+            <p class="text-[9px] text-neutral-500">Auto-builds icon &amp; 3D model from your type/image. Direct image URLs load as thumbnails; webpage links save as clickable source.</p>
             <div class="flex items-center gap-1.5">
-              <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">Save Item</button>
+              <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">Save &amp; Build 3D</button>
               <button type="button" class="inf-work-cancel-btn rounded-lg border border-borderline px-2.5 py-1.5 text-[11px] text-neutral-300 hover:text-white transition">Cancel</button>
             </div>
           </div>` : '';
@@ -12905,23 +13066,52 @@ Rules:
           const id = _wSave.dataset.infWsave;
           const title = (document.getElementById('infWorkAddTitle')?.value || '').trim();
           if (!title) { showToast('Enter an item title'); return; }
-          const preset = document.getElementById('infWorkAddPreset')?.value || 'bench';
-          const pr = (typeof PRESETS !== 'undefined' && PRESETS[preset]) ? PRESETS[preset] : { W: 1200, D: 450, H: 450, T: 28 };
-          const W = Number(document.getElementById('infWorkAddW')?.value) || pr.W;
-          const D = Number(document.getElementById('infWorkAddD')?.value) || pr.D;
-          const H = Number(document.getElementById('infWorkAddH')?.value) || pr.H;
+          const rawType = (document.getElementById('infWorkAddType')?.value || '').trim();
+          const sourceUrl = (document.getElementById('infWorkAddSourceUrl')?.value || '').trim();
+          const hint = `${rawType} ${title}`.toLowerCase();
+          let preset = 'bench', modelId = '';
+          if (/bed|mattress|headboard|frame/i.test(hint)) { preset = 'bench'; modelId = 'bed_frame'; }
+          else if (/stool|tabouret|pouf/i.test(hint)) preset = 'stool';
+          else if (/bench|settee|pew|daybed/i.test(hint)) preset = 'bench';
+          else if (/table|desk|console|nightstand|dining/i.test(hint)) preset = 'diningTable';
+          else if (/credenza|sideboard|dresser|chest|drawer|tansu|commode/i.test(hint)) preset = 'credenza';
+          else if (/cabinet|wardrobe|armoire|cupboard|vitrine/i.test(hint)) preset = 'cabinet';
+          else if (/shelf|shelving|bookcase|bookshelf|etagere|rack/i.test(hint)) preset = 'wallShelf';
+          else if (/workbench|worktable/i.test(hint)) preset = 'workbench';
+          const defaultDims = modelId === 'bed_frame'
+            ? { W: 1680, D: 2080, H: 960, T: 28 }
+            : ((typeof PRESETS !== 'undefined' && PRESETS[preset]) ? PRESETS[preset] : { W: 1200, D: 450, H: 450, T: 28 });
+          const W = Number(document.getElementById('infWorkAddW')?.value) || defaultDims.W;
+          const D = Number(document.getElementById('infWorkAddD')?.value) || defaultDims.D;
+          const H = Number(document.getElementById('infWorkAddH')?.value) || defaultDims.H;
+          let sourceLabel = '';
+          let photoFinal = infWorkDraftPhoto || '';
+          if (sourceUrl) {
+            try {
+              const u = new URL(sourceUrl);
+              const host = u.hostname.replace(/^www\./i, '');
+              sourceLabel = host.split('.')[0].replace(/^./, c => c.toUpperCase());
+              if (!photoFinal && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(u.pathname + u.search)) {
+                photoFinal = sourceUrl;
+              }
+            } catch {}
+          }
           const list = getInfluences();
           const target = list.find(x => x.id === id);
           if (!target) return;
           if (!Array.isArray(target.works)) target.works = [];
           target.works.push({
             title,
+            customType: rawType,
             preset,
+            modelId,
             W, D, H,
-            T: pr.T || 20,
+            T: defaultDims.T || 22,
             primaryWood: state.primaryWood || 'whiteOak',
             accentWood: state.accentWood || 'maple',
-            photo: infWorkDraftPhoto || '',
+            photo: photoFinal,
+            sourceUrl: sourceUrl || '',
+            sourceLabel: sourceLabel || '',
             isCustom: true,
           });
           saveInfluences(list);
@@ -13051,7 +13241,8 @@ Rules:
       'woodflow_spec_prices_v1',
       'woodflow_spec_qtys_v1',
       'woodflow_shop_v1',
-      'woodflow_influences_v1'
+      'woodflow_influences_v1',
+      'woodflow_custom_wood_prices_v1'
     ];
     let _syncTimer = null;
     let _syncInProgress = false;
