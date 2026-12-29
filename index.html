@@ -321,6 +321,8 @@
     }
     /* v12.9 Studio tab: visualization preview — allow Explode toggle, hide joint/move editors */
     #tab-studio.studio-view-mode #moveModeToggleBtn,
+    #tab-studio.studio-view-mode #pointsModeToggleBtn,
+    #tab-studio.studio-view-mode #pointsPartsBar,
     #tab-studio.studio-view-mode #joineryBar,
     #tab-studio.studio-view-mode #movePartsBar {
       display: none !important;
@@ -517,6 +519,9 @@
               <button id="moveModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle Move Pieces mode">
                 <i data-lucide="move" class="h-3 w-3"></i> Move
               </button>
+              <button id="pointsModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Drag surface points & curves directly on any piece">
+                <i data-lucide="spline" class="h-3 w-3"></i> Points
+              </button>
               <button id="fullscreenToggleBtn" type="button" class="flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
                 <i data-lucide="maximize-2" class="h-3 w-3"></i>
               </button>
@@ -646,6 +651,13 @@
               <span id="moveDeltaText" class="truncate text-white tabular-nums">ΔX 0 · ΔY 0 · ΔZ 0 mm</span>
               <span id="moveRotText" class="shrink-0 text-neutral-400 tabular-nums">R 0°·0°·0°</span>
             </div>
+          <div id="pointsPartsBar" class="hidden flex items-center justify-between gap-2 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0 text-[10px]">
+            <span id="pointsStatusText" class="truncate font-mono text-neutral-200">Tap any piece to drag its points</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="pointsMirrorBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-0.5 font-semibold text-white transition" title="Mirror curve edits symmetrically">Mirror</button>
+              <button type="button" id="pointsResetBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Reset curves on selected piece">Reset</button>
+            </div>
+          </div>
           </div>
 
           <!-- 3D Canvas Container -->
@@ -2507,6 +2519,10 @@
       moveAxis: 'free',       // 'free' | 'x' | 'y' | 'z'
       moveSnap: true,         // magnetic face/center + 10mm grid snap
       partOffsets: {},        // { [childIndex]: [dx, dy, dz] } in meters
+      pointsMode: false,
+      pointsMirror: true,
+      pointsSelectedIdx: null,
+      partSculpts: {},        // { [childIndex]: { centerY, edgeX, edgeZ, bowX, bowZ } } in meters
       partOffsetsKey: '',
       deletedPartIdxs: {},    // { [childIndex]: true }
       partRotations: {},      // { [childIndex]: [rxDeg, ryDeg, rzDeg] }
@@ -3636,8 +3652,314 @@
 
         window.__wfApplySavedPartOffsets = applySavedPartOffsets;
 
+        // ===== v17.4 POINTS MODE: Direct touch/mouse dragging of surface points & curves =====
+        const pointsGroup = new THREE.Group();
+        pointsGroup.name = '__wfPointsOverlay';
+        scene.add(pointsGroup);
+        let pointsHandles = []; // { mesh, hitMesh, kind }
+        let pointsGuideLine = null;
+        let activePointDrag = null; // { kind, partIdx, startY, startX, startSculpt, plane, hitOffset }
+        const ptsRay = new THREE.Raycaster();
+        const ptsNdc = new THREE.Vector2();
+
+        function ensureSubdividedBox(mesh) {
+          if (!mesh || !mesh.geometry) return false;
+          if (mesh.userData.__wfBasePos) return true;
+          const p = mesh.geometry.parameters;
+          if (!p || !Number.isFinite(p.width) || !Number.isFinite(p.height) || !Number.isFinite(p.depth)) return false;
+          const segX = 18, segY = 3, segZ = 18;
+          const subGeo = new THREE.BoxGeometry(p.width, p.height, p.depth, segX, segY, segZ);
+          mesh.geometry.dispose();
+          mesh.geometry = subGeo;
+          mesh.userData.__wfBasePos = new Float32Array(subGeo.attributes.position.array);
+          mesh.userData.__wfBoxDims = { w: p.width, h: p.height, d: p.depth };
+          // Hide blocky straight edge segments once sculpted so smooth curves stay crisp
+          mesh.children.forEach(ch => { if (ch.isLineSegments) ch.visible = false; });
+          return true;
+        }
+
+        function applySculptToMesh(mesh, sc) {
+          if (!mesh || !sc) return;
+          if (!ensureSubdividedBox(mesh)) return;
+          const base = mesh.userData.__wfBasePos;
+          const dims = mesh.userData.__wfBoxDims;
+          const pos = mesh.geometry.attributes.position;
+          const arr = pos.array;
+          const hw = Math.max(0.001, dims.w / 2);
+          const hh = Math.max(0.001, dims.h / 2);
+          const hd = Math.max(0.001, dims.d / 2);
+          const cY = Number(sc.centerY) || 0;
+          const eX = Number(sc.edgeX) || 0;
+          const eZ = Number(sc.edgeZ) || 0;
+          const bX = Number(sc.bowX) || 0;
+          const bZ = Number(sc.bowZ) || 0;
+          const eX_L = (sc.edgeXL !== undefined) ? Number(sc.edgeXL) : eX;
+          const eX_R = (sc.edgeXR !== undefined) ? Number(sc.edgeXR) : eX;
+          const eZ_F = (sc.edgeZF !== undefined) ? Number(sc.edgeZF) : eZ;
+          const eZ_B = (sc.edgeZB !== undefined) ? Number(sc.edgeZB) : eZ;
+          const bX_L = (sc.bowXL !== undefined) ? Number(sc.bowXL) : bX;
+          const bX_R = (sc.bowXR !== undefined) ? Number(sc.bowXR) : bX;
+          const bZ_F = (sc.bowZF !== undefined) ? Number(sc.bowZF) : bZ;
+          const bZ_B = (sc.bowZB !== undefined) ? Number(sc.bowZB) : bZ;
+          for (let i = 0; i < arr.length; i += 3) {
+            const bx = base[i], by = base[i + 1], bz = base[i + 2];
+            const u = Math.max(-1, Math.min(1, bx / hw));
+            const v = Math.max(-1, Math.min(1, bz / hd));
+            const wTop = Math.max(0, (by + hh) / (2 * hh)); // 1 on top face, 0 on bottom face
+            const cBell = Math.cos(u * Math.PI * 0.5) * Math.cos(v * Math.PI * 0.5);
+            const midZ = Math.cos(v * Math.PI * 0.5);
+            const midX = Math.cos(u * Math.PI * 0.5);
+            // Smooth Y displacement (center arch/scoop + edge curves)
+            let dy = cY * cBell * cBell;
+            dy += (u < 0 ? eX_L : eX_R) * (u * u) * midZ;
+            dy += (v > 0 ? eZ_F : eZ_B) * (v * v) * midX;
+            // Smooth X/Z edge bowing (live-edge / convex taper)
+            const dx = (u < 0 ? -bX_L : bX_R) * midZ * Math.abs(u);
+            const dz = (v > 0 ? bZ_F : -bZ_B) * midX * Math.abs(v);
+            arr[i] = bx + dx;
+            arr[i + 1] = by + dy * (0.25 + 0.75 * wTop);
+            arr[i + 2] = bz + dz;
+          }
+          pos.needsUpdate = true;
+          mesh.geometry.computeVertexNormals();
+          mesh.geometry.computeBoundingSphere();
+        }
+
+        function clearPointsOverlay() {
+          while (pointsGroup.children.length > 0) {
+            const ch = pointsGroup.children[0];
+            if (ch.geometry) ch.geometry.dispose();
+            pointsGroup.remove(ch);
+          }
+          pointsHandles = [];
+          pointsGuideLine = null;
+        }
+
+        function getSculptHandleWorldPoints(mesh, sc) {
+          const p = mesh.userData.__wfBoxDims || (mesh.geometry && mesh.geometry.parameters ? { w: mesh.geometry.parameters.width, h: mesh.geometry.parameters.height, d: mesh.geometry.parameters.depth } : null);
+          if (!p) return null;
+          const hw = p.w / 2, hh = p.h / 2, hd = p.d / 2;
+          const cY = Number(sc?.centerY) || 0;
+          const eX = Number(sc?.edgeX) || 0;
+          const eZ = Number(sc?.edgeZ) || 0;
+          const bX = Number(sc?.bowX) || 0;
+          const bZ = Number(sc?.bowZ) || 0;
+          const locals = {
+            center: new THREE.Vector3(0, hh + cY, 0),
+            left:   new THREE.Vector3(-hw - ((sc?.bowXL !== undefined ? sc.bowXL : bX)), hh + ((sc?.edgeXL !== undefined ? sc.edgeXL : eX)), 0),
+            right:  new THREE.Vector3(hw + ((sc?.bowXR !== undefined ? sc.bowXR : bX)), hh + ((sc?.edgeXR !== undefined ? sc.edgeXR : eX)), 0),
+            front:  new THREE.Vector3(0, hh + ((sc?.edgeZF !== undefined ? sc.edgeZF : eZ)), hd + ((sc?.bowZF !== undefined ? sc.bowZF : bZ))),
+            back:   new THREE.Vector3(0, hh + ((sc?.edgeZB !== undefined ? sc.edgeZB : eZ)), -hd - ((sc?.bowZB !== undefined ? sc.bowZB : bZ))),
+          };
+          mesh.updateWorldMatrix(true, false);
+          const out = {};
+          Object.keys(locals).forEach(k => { out[k] = locals[k].clone().applyMatrix4(mesh.matrixWorld); });
+          return out;
+        }
+
+        function updatePointsUi() {
+          const bar = document.getElementById('pointsPartsBar');
+          const btn = document.getElementById('pointsModeToggleBtn');
+          const st = document.getElementById('pointsStatusText');
+          const rst = document.getElementById('pointsResetBtn');
+          const mir = document.getElementById('pointsMirrorBtn');
+          if (bar) bar.classList.toggle('hidden', !state.pointsMode);
+          if (btn) {
+            btn.classList.toggle('border-crimson', !!state.pointsMode);
+            btn.classList.toggle('bg-crimson/20', !!state.pointsMode);
+            btn.classList.toggle('text-white', !!state.pointsMode);
+          }
+          if (mir) {
+            mir.classList.toggle('border-crimson', !!state.pointsMirror);
+            mir.classList.toggle('bg-crimson/25', !!state.pointsMirror);
+            mir.classList.toggle('text-white', !!state.pointsMirror);
+            mir.classList.toggle('text-neutral-400', !state.pointsMirror);
+            mir.textContent = state.pointsMirror ? 'Mirror' : 'Single';
+          }
+          const idx = state.pointsSelectedIdx;
+          const sc = (idx !== null && state.partSculpts) ? state.partSculpts[idx] : null;
+          if (rst) rst.disabled = !sc;
+          if (st) {
+            if (idx === null) {
+              st.textContent = 'Tap any piece to drag its points';
+            } else if (!sc) {
+              st.textContent = `Piece #${idx + 1} · Drag crimson dots`;
+            } else {
+              const cMm = Math.round((sc.centerY || 0) * 1000);
+              const eMm = Math.round(((sc.edgeX || sc.edgeZ || 0)) * 1000);
+              const bMm = Math.round(((sc.bowX || sc.bowZ || 0)) * 1000);
+              st.textContent = `Arch ${cMm >= 0 ? '+' : ''}${cMm} mm · Edge ${eMm >= 0 ? '+' : ''}${eMm} · Bow ${bMm >= 0 ? '+' : ''}${bMm}`;
+            }
+          }
+        }
+
+        function refreshPointsOverlay() {
+          clearPointsOverlay();
+          if (!state.pointsMode) { updatePointsUi(); return; }
+          const items = getMoveableChildren();
+          const idx = state.pointsSelectedIdx;
+          const mesh = (idx !== null && items[idx] && items[idx].visible !== false) ? items[idx] : null;
+          if (!mesh) { updatePointsUi(); return; }
+          const sc = (state.partSculpts && state.partSculpts[idx]) || {};
+          const pts = getSculptHandleWorldPoints(mesh, sc);
+          if (!pts) { updatePointsUi(); return; }
+          const camDist = camera ? camera.position.distanceTo(pts.center) : 1.5;
+          const r = Math.max(0.014, Math.min(0.036, camDist * 0.018));
+          const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, depthTest: false });
+          const linePts = [pts.left, pts.center, pts.right, pts.center, pts.front, pts.center, pts.back];
+          const lineGeo = new THREE.BufferGeometry().setFromPoints(linePts);
+          pointsGuideLine = new THREE.LineSegments(lineGeo, lineMat);
+          pointsGuideLine.renderOrder = 998;
+          pointsGroup.add(pointsGuideLine);
+          const dotMat = new THREE.MeshBasicMaterial({ color: 0xe11d2e, depthTest: false });
+          const centerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false });
+          const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false });
+          Object.keys(pts).forEach(kind => {
+            const g = new THREE.SphereGeometry(kind === 'center' ? r * 1.18 : r, 14, 14);
+            const dot = new THREE.Mesh(g, kind === 'center' ? centerMat : dotMat);
+            dot.position.copy(pts[kind]);
+            dot.renderOrder = 999;
+            pointsGroup.add(dot);
+            const hg = new THREE.SphereGeometry(r * 2.5, 10, 10);
+            const hit = new THREE.Mesh(hg, hitMat);
+            hit.position.copy(pts[kind]);
+            hit.userData.__wfPointKind = kind;
+            pointsGroup.add(hit);
+            pointsHandles.push({ mesh: dot, hitMesh: hit, kind });
+          });
+          updatePointsUi();
+        }
+
+        function applySavedPartSculpts() {
+          const items = getMoveableChildren();
+          if (state.partSculpts) {
+            Object.keys(state.partSculpts).forEach(k => {
+              const i = parseInt(k, 10);
+              const sc = state.partSculpts[i];
+              if (sc && items[i] && items[i].visible !== false) applySculptToMesh(items[i], sc);
+            });
+          }
+          if (state.pointsMode) refreshPointsOverlay();
+          else clearPointsOverlay();
+        }
+        window.__wfApplySavedPartSculpts = applySavedPartSculpts;
+
+        function setPointsMode(on) {
+          state.pointsMode = !!on;
+          if (state.pointsMode && state.moveMode) setMoveMode(false);
+          if (!state.pointsMode) {
+            activePointDrag = null;
+            clearPointsOverlay();
+            if (controls) controls.enabled = true;
+          } else {
+            refreshPointsOverlay();
+            showToast('Points mode: tap a piece, then drag its dots');
+          }
+          updatePointsUi();
+        }
+        window.__wfSetPointsMode = setPointsMode;
+
+        const _ptsToggleBtn = document.getElementById('pointsModeToggleBtn');
+        if (_ptsToggleBtn) _ptsToggleBtn.addEventListener('click', () => setPointsMode(!state.pointsMode));
+        const _ptsMirrorBtn = document.getElementById('pointsMirrorBtn');
+        if (_ptsMirrorBtn) _ptsMirrorBtn.addEventListener('click', () => { state.pointsMirror = !state.pointsMirror; updatePointsUi(); });
+        const _ptsResetBtn = document.getElementById('pointsResetBtn');
+        if (_ptsResetBtn) _ptsResetBtn.addEventListener('click', () => {
+          if (state.pointsSelectedIdx === null) return;
+          if (state.partSculpts) delete state.partSculpts[state.pointsSelectedIdx];
+          rebuild3DModel();
+          refreshPointsOverlay();
+          showToast('Piece curves reset');
+        });
+
+        function _ptsEventToNdc(ev) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          ptsNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+          ptsNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+        renderer.domElement.addEventListener('pointerdown', (ev) => {
+          if (!state.pointsMode) return;
+          _ptsEventToNdc(ev);
+          ptsRay.setFromCamera(ptsNdc, camera);
+          // 1) Check if grabbing a control dot
+          if (pointsHandles.length > 0) {
+            const hits = ptsRay.intersectObjects(pointsHandles.map(h => h.hitMesh), false);
+            if (hits.length > 0) {
+              ev.stopImmediatePropagation();
+              const kind = hits[0].object.userData.__wfPointKind;
+              const idx = state.pointsSelectedIdx;
+              const existing = (state.partSculpts && state.partSculpts[idx]) ? { ...state.partSculpts[idx] } : {};
+              activePointDrag = { kind, partIdx: idx, startX: ev.clientX, startY: ev.clientY, startSculpt: existing };
+              if (controls) controls.enabled = false;
+              renderer.domElement.setPointerCapture?.(ev.pointerId);
+              return;
+            }
+          }
+          // 2) Otherwise tap a wooden piece to select it for sculpting
+          const items = getMoveableChildren().filter(m => m.visible !== false);
+          const partHits = ptsRay.intersectObjects(items, false);
+          if (partHits.length > 0) {
+            const picked = partHits[0].object;
+            const pIdx = picked.userData.__wfPartIdx;
+            if (typeof pIdx === 'number') {
+              state.pointsSelectedIdx = pIdx;
+              refreshPointsOverlay();
+            }
+          }
+        }, true);
+        renderer.domElement.addEventListener('pointermove', (ev) => {
+          if (!state.pointsMode || !activePointDrag) return;
+          ev.stopImmediatePropagation();
+          const dxPx = ev.clientX - activePointDrag.startX;
+          const dyPx = activePointDrag.startY - ev.clientY; // up = positive
+          const scale = 0.0008; // ~0.8 mm per screen pixel for fine thumb control
+          const clampC = (v) => Math.max(-0.18, Math.min(0.18, v));
+          const sc = { ...activePointDrag.startSculpt };
+          const k = activePointDrag.kind;
+          if (k === 'center') {
+            sc.centerY = clampC((sc.centerY || 0) + dyPx * scale);
+          } else if (k === 'left' || k === 'right') {
+            const vY = clampC(((k === 'left' ? sc.edgeXL : sc.edgeXR) ?? sc.edgeX ?? 0) + dyPx * scale);
+            const bowDelta = (k === 'right' ? dxPx : -dxPx) * scale;
+            const vB = clampC(((k === 'left' ? sc.bowXL : sc.bowXR) ?? sc.bowX ?? 0) + bowDelta);
+            if (state.pointsMirror) {
+              sc.edgeX = vY; delete sc.edgeXL; delete sc.edgeXR;
+              sc.bowX = vB; delete sc.bowXL; delete sc.bowXR;
+            } else {
+              if (k === 'left') { sc.edgeXL = vY; sc.bowXL = vB; }
+              else { sc.edgeXR = vY; sc.bowXR = vB; }
+            }
+          } else if (k === 'front' || k === 'back') {
+            const vY = clampC(((k === 'front' ? sc.edgeZF : sc.edgeZB) ?? sc.edgeZ ?? 0) + dyPx * scale);
+            const bowDelta = (k === 'front' ? -dyPx * 0 : dxPx * scale);
+            const vB = clampC(((k === 'front' ? sc.bowZF : sc.bowZB) ?? sc.bowZ ?? 0) + bowDelta);
+            if (state.pointsMirror) {
+              sc.edgeZ = vY; delete sc.edgeZF; delete sc.edgeZB;
+              sc.bowZ = vB; delete sc.bowZF; delete sc.bowZB;
+            } else {
+              if (k === 'front') { sc.edgeZF = vY; sc.bowZF = vB; }
+              else { sc.edgeZB = vY; sc.bowZB = vB; }
+            }
+          }
+          if (!state.partSculpts) state.partSculpts = {};
+          state.partSculpts[activePointDrag.partIdx] = sc;
+          const items = getMoveableChildren();
+          const mesh = items[activePointDrag.partIdx];
+          if (mesh) applySculptToMesh(mesh, sc);
+          refreshPointsOverlay();
+        }, true);
+        const _endPointDrag = (ev) => {
+          if (!activePointDrag) return;
+          activePointDrag = null;
+          if (controls) controls.enabled = true;
+          try { renderer.domElement.releasePointerCapture?.(ev.pointerId); } catch (_) {}
+        };
+        renderer.domElement.addEventListener('pointerup', _endPointDrag, true);
+        renderer.domElement.addEventListener('pointercancel', _endPointDrag, true);
+
+
         const _moveToggleBtn = document.getElementById('moveModeToggleBtn');
-        if (_moveToggleBtn) _moveToggleBtn.addEventListener('click', () => setMoveMode(!state.moveMode));
+        if (_moveToggleBtn) _moveToggleBtn.addEventListener('click', () => { if (!state.moveMode && typeof window.__wfSetPointsMode === 'function') window.__wfSetPointsMode(false); setMoveMode(!state.moveMode); });
         const _moveRotStepBtn = document.getElementById('moveRotStepBtn');
         if (_moveRotStepBtn) _moveRotStepBtn.addEventListener('click', () => {
           const steps = [15, 45, 90];
@@ -5505,7 +5827,7 @@
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideTopY + T * 0.45, z, matPrimary);
-                else addPartBox(T * 0.98, 0.004, fw * 0.92, xEnd, topY - T / 2 - 0.001, z, slotMat, false);
+                else addPartBox(T * 0.98, 0.0012, fw * 0.92, xEnd, topY - T / 2 - 0.0004, z, slotMat, false);
               }
             } else if (jtTop === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
@@ -5515,15 +5837,15 @@
             } else if (jtTop === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideTopY + 0.012, z, 'y', beechMat);
-                addPartBox(0.009, 0.003, 0.026, xEnd, topY - T / 2 - 0.001, z, slotMat, false);
+                addPartBox(0.009, 0.0012, 0.026, xEnd, topY - T / 2 - 0.0004, z, slotMat, false);
               });
             } else if (jtTop === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideTopY + T * 0.44, z, matPrimary);
-                addPartBox(T * 0.52, 0.004, 0.048, xEnd, topY - T / 2 - 0.001, z, slotMat, false);
+                addPartBox(T * 0.52, 0.0012, 0.048, xEnd, topY - T / 2 - 0.0004, z, slotMat, false);
               });
             } else if (jtTop === 'dado') {
-              addPartBox(T * 0.98, 0.004, D * 0.96, xEnd, topY - T / 2 - 0.001, 0, slotMat, false);
+              addPartBox(T * 0.98, 0.0012, D * 0.96, xEnd, topY - T / 2 - 0.0004, 0, slotMat, false);
               addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideTopY + 0.004, 0, matPrimary);
             }
 
@@ -5542,7 +5864,7 @@
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideBotY - T * 0.45, z, matPrimary);
-                else addPartBox(T * 0.98, 0.004, fw * 0.92, xEnd, botY + T / 2 + 0.001, z, slotMat, false);
+                else addPartBox(T * 0.98, 0.0012, fw * 0.92, xEnd, botY + T / 2 + 0.0004, z, slotMat, false);
               }
             } else if (jtBot === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
@@ -5552,21 +5874,21 @@
             } else if (jtBot === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideBotY - 0.012, z, 'y', beechMat);
-                addPartBox(0.009, 0.003, 0.026, xEnd, botY + T / 2 + 0.001, z, slotMat, false);
+                addPartBox(0.009, 0.0012, 0.026, xEnd, botY + T / 2 + 0.0004, z, slotMat, false);
               });
             } else if (jtBot === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideBotY - T * 0.44, z, matPrimary);
-                addPartBox(T * 0.52, 0.004, 0.048, xEnd, botY + T / 2 + 0.001, z, slotMat, false);
+                addPartBox(T * 0.52, 0.0012, 0.048, xEnd, botY + T / 2 + 0.0004, z, slotMat, false);
               });
             } else if (jtBot === 'dado') {
-              addPartBox(T * 0.98, 0.004, D * 0.96, xEnd, botY + T / 2 + 0.001, 0, slotMat, false);
+              addPartBox(T * 0.98, 0.0012, D * 0.96, xEnd, botY + T / 2 + 0.0004, 0, slotMat, false);
               addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideBotY - 0.004, 0, matPrimary);
             }
 
             // --- ZONE 3: SHELVES (Side inner face <-> Both shelf ends) ---
             if (hasShelf && jtShelf === 'dado') {
-              addPartBox(0.004, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
+              addPartBox(0.0012, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
               addPartBox(0.008, T * 0.76, D * 0.86, xShelfEnd + side * 0.004, shelfY, -0.005, matPrimary);
             } else if (hasShelf && jtShelf === 'dowels') {
               [-D * 0.28, D * 0.28].forEach(z => {
@@ -5576,15 +5898,15 @@
             } else if (hasShelf && jtShelf === 'domino') {
               [-D * 0.24, D * 0.24].forEach(z => {
                 addRealDomino(xShelfEnd + side * 0.012, shelfY, z, 'x', beechMat);
-                addPartBox(0.003, 0.009, 0.026, xInnerFace, shelfY, z, slotMat, false);
+                addPartBox(0.0012, 0.009, 0.026, xInnerFace, shelfY, z, slotMat, false);
               });
             } else if (hasShelf && jtShelf === 'mortise') {
               [-D * 0.22, D * 0.22].forEach(z => {
                 addPartBox(0.018, T * 0.56, 0.044, xShelfEnd + side * 0.009, shelfY, z, matPrimary);
-                addPartBox(0.004, T * 0.62, 0.048, xInnerFace, shelfY, z, slotMat, false);
+                addPartBox(0.0012, T * 0.62, 0.048, xInnerFace, shelfY, z, slotMat, false);
               });
             } else if (jtShelf === 'dovetail') {
-              addPartBox(0.004, T * 0.98, D * 0.88, xInnerFace, shelfY, -0.005, slotMat, false);
+              addPartBox(0.0012, T * 0.98, D * 0.88, xInnerFace, shelfY, -0.005, slotMat, false);
               addDovetailTail(xShelfEnd + side * 0.006, shelfY - T * 0.45, -0.005, T * 0.55, T * 0.85, 0.012, D * 0.82, matPrimary, 'horizontalEnd');
             } else if (jtShelf === 'box') {
               const fingers = 5, fw = (D * 0.82) / fingers;
@@ -5668,6 +5990,7 @@
       }
 
       if (typeof window.__wfApplySavedPartOffsets === 'function') window.__wfApplySavedPartOffsets();
+      if (typeof window.__wfApplySavedPartSculpts === 'function') window.__wfApplySavedPartSculpts();
 
       // Optional 3D Bounding Box Caliper overlay around ANY model
       if (state.showBBox && modelGroup.children.length > 0) {
@@ -10801,7 +11124,7 @@ Rules:
           const ovX = 28, ovZ = 24, cW = W - 2 * ovX, cD = D - ovZ;
           const legT = 64, legX = Math.round(W * 0.36), legD = Math.round(cD * 0.84), splay = 0.16;
           // Two solid splayed slab legs angled inward toward the floor + connecting stretcher rail
-          [-1, 1].forEach(dir => add('Splayed Slab Leg', legT, legD, legH, dir * legX, legH / 2, -ovZ * 0.22, 0, 0, -dir * splay, 'accent'));
+          [-1, 1].forEach(dir => add('Splayed Slab Leg', legT, legD, legH, dir * legX, legH / 2, -ovZ * 0.22, 0, 0, dir * splay, 'accent'));
           add('Under-Case Stretcher', Math.round(legX * 1.92), 54, 48, 0, legH - 28, -ovZ * 0.22, 0, 0, 0, 'accent');
           // Overhanging top & bottom slabs
           add('Top Slab', W, D, slabT, 0, H - slabT / 2, 0, 0, 0, 0, 'primary');
@@ -10838,15 +11161,18 @@ Rules:
             add('Drawer Bottom', Math.max(20, dBoxW - 24), Math.max(20, dBoxD - 12), 6, drawCX, dy - 4 - dBoxH / 2 + 7, dFz - 9 - dBoxD / 2 + 6, 0, 0, 0, 'accent');
           });
           add('Drawer Cap Shelf', drawBayW, cD - 50, 18, drawCX, legH + slabT + stackH + 9, caseZ - 14, 0, 0, 0, 'accent');
-          // 2 shelves in narrow cubby, center bay, and right bay
+          // Exact shelf counts from Galerie Downtown reference:
+          // Narrow cubby: 3 shelves (4 equal slots); Wide center bay: 1 middle shelf; Right bay: 2 shelves
           const nCX = d1X + sideT / 2 + narrowW / 2;
-          const mCX = d2X + sideT / 2 + midBayW / 2;
+          const mW_exact = Math.max(40, (d3X - d2X) - sideT);
+          const mCX = (d2X + d3X) / 2;
           const rCX = d3X + sideT / 2 + rightBayW / 2;
+          [0.25, 0.50, 0.75].forEach(frac => {
+            add('Narrow Cubby Shelf', narrowW, cD - 52, 16, nCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
+          });
+          add('Center Shelf', mW_exact, cD - 52, 18, mCX, legH + slabT + innerH * 0.50, caseZ - 14, 0, 0, 0, 'accent');
           [0.33, 0.66].forEach(frac => {
-            const sy = legH + slabT + innerH * frac;
-            add('Narrow Cubby Shelf', narrowW, cD - 52, 16, nCX, sy, caseZ - 14, 0, 0, 0, 'accent');
-            add('Center Shelf', midBayW, cD - 52, 18, mCX, sy, caseZ - 14, 0, 0, 0, 'accent');
-            add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, sy, caseZ - 14, 0, 0, 0, 'accent');
+            add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
           });
           // 3 wide sliding doors with vertical wooden finger-pull stiles
           const doorW = Math.round((cW - 2 * sideT) / 3 + 10);
@@ -12948,7 +13274,7 @@ Rules:
         // 2 thick solid slab legs angled INWARD toward the floor (-dir * splay) + connecting stretcher rail
         [-1, 1].forEach(dir => {
           const legGeo = new THREE.BoxGeometry(legT, legH * 1.02, legD);
-          addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.65, caseZ, 0, 0, -dir * splay);
+          addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.65, caseZ, 0, 0, dir * splay);
         });
         addBox(legX * 1.92, 0.048, 0.054, 0, legH - 0.028 - exp * 0.50, caseZ, 'accent');
         // Overhanging Top & Bottom slabs
@@ -12981,15 +13307,18 @@ Rules:
           addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.086));
         });
         addBox(drawBayW, 0.018, cD - 0.050, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
-        // 2 horizontal shelves in narrow cubby, center bay, and right bay
+        // Exact shelf counts from Galerie Downtown reference:
+        // Narrow cubby: 3 shelves (4 equal slots); Wide center bay: 1 middle shelf; Right bay: 2 shelves
         const nCX = d1X + sideT / 2 + narrowW / 2;
-        const mCX = d2X + sideT / 2 + midBayW / 2;
+        const mW_exact = Math.max(0.040, (d3X - d2X) - sideT);
+        const mCX = (d2X + d3X) / 2;
         const rCX = d3X + sideT / 2 + rightBayW / 2;
+        [0.25, 0.50, 0.75].forEach(frac => {
+          addBox(narrowW, 0.016, cD - 0.052, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
+        });
+        addBox(mW_exact, 0.018, cD - 0.052, mCX, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
         [0.33, 0.66].forEach(frac => {
-          const sy = legH + slabT + innerH * frac + exp * 0.55;
-          addBox(narrowW, 0.016, cD - 0.052, nCX, sy, caseZ - 0.014 + exp * 0.25, 'accent');
-          addBox(midBayW, 0.018, cD - 0.052, mCX, sy, caseZ - 0.014 + exp * 0.25, 'accent');
-          addBox(rightBayW, 0.018, cD - 0.052, rCX, sy, caseZ - 0.014 + exp * 0.25, 'accent');
+          addBox(rightBayW, 0.018, cD - 0.052, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
         });
         // 3 wide sliding doors with vertical wooden finger-pull stiles
         const doorW = (cW - 2 * sideT) / 3 + 0.010;
