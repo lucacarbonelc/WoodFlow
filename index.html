@@ -516,10 +516,10 @@
               <button id="explodeToggleBtn" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition">
                 <i data-lucide="layers" class="h-3 w-3"></i> Explode
               </button>
-              <button id="moveModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle Move Pieces mode">
+              <button id="moveModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 transition" title="Toggle Move Pieces mode">
                 <i data-lucide="move" class="h-3 w-3"></i> Move
               </button>
-              <button id="pointsModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Drag surface points & curves directly on any piece">
+              <button id="pointsModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 transition" title="Drag surface points & curves directly on any piece">
                 <i data-lucide="spline" class="h-3 w-3"></i> Points
               </button>
               <button id="fullscreenToggleBtn" type="button" class="flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
@@ -651,13 +651,25 @@
               <span id="moveDeltaText" class="truncate text-white tabular-nums">ΔX 0 · ΔY 0 · ΔZ 0 mm</span>
               <span id="moveRotText" class="shrink-0 text-neutral-400 tabular-nums">R 0°·0°·0°</span>
             </div>
+          </div>
           <div id="pointsPartsBar" class="hidden flex items-center justify-between gap-2 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0 text-[10px]">
             <span id="pointsStatusText" class="truncate font-mono text-neutral-200">Tap any piece to drag its points</span>
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="pointsLockCamBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-300 hover:border-crimson hover:text-white transition" title="Lock camera orbit while dragging points">Lock</button>
               <button type="button" id="pointsMirrorBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-0.5 font-semibold text-white transition" title="Mirror curve edits symmetrically">Mirror</button>
               <button type="button" id="pointsResetBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Reset curves on selected piece">Reset</button>
             </div>
           </div>
+          <div id="hfGhostBar" class="hidden flex items-center justify-between gap-2 border-b border-cyan-500/35 bg-[#071316] px-2.5 py-1.5 shrink-0 text-[10px]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <button type="button" id="hfGhostToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-cyan-400/70 bg-cyan-500/20 px-1.5 py-0.5 font-semibold text-cyan-200 transition">Ghost</button>
+              <span class="truncate font-mono text-cyan-100/90">HF Mesh Overlay</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input id="hfGhostOpacity" type="range" min="0" max="100" value="40" class="w-20 accent-cyan-400" title="Adjust HF mesh overlay opacity" />
+              <span id="hfGhostPct" class="w-7 text-right font-mono text-cyan-200 tabular-nums">40%</span>
+              <button type="button" id="hfGhostClearBtn" class="rounded border border-borderline px-1.5 py-0.5 text-neutral-400 hover:border-crimson hover:text-white transition" title="Remove HF mesh overlay">×</button>
+            </div>
           </div>
 
           <!-- 3D Canvas Container -->
@@ -2521,6 +2533,7 @@
       partOffsets: {},        // { [childIndex]: [dx, dy, dz] } in meters
       pointsMode: false,
       pointsMirror: true,
+      pointsLockCam: false,
       pointsSelectedIdx: null,
       partSculpts: {},        // { [childIndex]: { centerY, edgeX, edgeZ, bowX, bowZ } } in meters
       partOffsetsKey: '',
@@ -3763,11 +3776,25 @@
           const st = document.getElementById('pointsStatusText');
           const rst = document.getElementById('pointsResetBtn');
           const mir = document.getElementById('pointsMirrorBtn');
+          const lck = document.getElementById('pointsLockCamBtn');
           if (bar) bar.classList.toggle('hidden', !state.pointsMode);
           if (btn) {
-            btn.classList.toggle('border-crimson', !!state.pointsMode);
-            btn.classList.toggle('bg-crimson/20', !!state.pointsMode);
-            btn.classList.toggle('text-white', !!state.pointsMode);
+            const on = !!state.pointsMode;
+            btn.classList.toggle('border-crimson', on);
+            btn.classList.toggle('bg-crimson/20', on);
+            btn.classList.toggle('text-white', on);
+            btn.classList.toggle('border-borderline', !on);
+            btn.classList.toggle('bg-transparent', !on);
+            btn.classList.toggle('text-neutral-300', !on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          }
+          if (lck) {
+            lck.classList.toggle('border-crimson', !!state.pointsLockCam);
+            lck.classList.toggle('bg-crimson/25', !!state.pointsLockCam);
+            lck.classList.toggle('text-white', !!state.pointsLockCam);
+            lck.classList.toggle('font-semibold', !!state.pointsLockCam);
+            lck.classList.toggle('text-neutral-300', !state.pointsLockCam);
+            lck.textContent = state.pointsLockCam ? 'Locked' : 'Lock';
           }
           if (mir) {
             mir.classList.toggle('border-crimson', !!state.pointsMirror);
@@ -3820,7 +3847,7 @@
             dot.position.copy(pts[kind]);
             dot.renderOrder = 999;
             pointsGroup.add(dot);
-            const hg = new THREE.SphereGeometry(r * 2.5, 10, 10);
+            const hg = new THREE.SphereGeometry(r * 3.4, 10, 10);
             const hit = new THREE.Mesh(hg, hitMat);
             hit.position.copy(pts[kind]);
             hit.userData.__wfPointKind = kind;
@@ -3844,23 +3871,38 @@
         }
         window.__wfApplySavedPartSculpts = applySavedPartSculpts;
 
+        let _prevTouchAction = '';
         function setPointsMode(on) {
           state.pointsMode = !!on;
           if (state.pointsMode && state.moveMode) setMoveMode(false);
           if (!state.pointsMode) {
             activePointDrag = null;
+            state.pointsLockCam = false;
             clearPointsOverlay();
+            if (renderer?.domElement) renderer.domElement.style.touchAction = _prevTouchAction || '';
             if (controls) controls.enabled = true;
           } else {
+            if (renderer?.domElement) {
+              _prevTouchAction = renderer.domElement.style.touchAction || '';
+              renderer.domElement.style.touchAction = 'none';
+            }
+            if (controls) controls.enabled = !state.pointsLockCam;
             refreshPointsOverlay();
-            showToast('Points mode: tap a piece, then drag its dots');
+            showToast('Points mode: tap a piece, drag dots (or tap Lock to freeze camera)');
           }
           updatePointsUi();
         }
         window.__wfSetPointsMode = setPointsMode;
 
         const _ptsToggleBtn = document.getElementById('pointsModeToggleBtn');
-        if (_ptsToggleBtn) _ptsToggleBtn.addEventListener('click', () => setPointsMode(!state.pointsMode));
+        if (_ptsToggleBtn) _ptsToggleBtn.addEventListener('click', () => { setPointsMode(!state.pointsMode); _ptsToggleBtn.blur(); });
+        const _ptsLockBtn = document.getElementById('pointsLockCamBtn');
+        if (_ptsLockBtn) _ptsLockBtn.addEventListener('click', () => {
+          state.pointsLockCam = !state.pointsLockCam;
+          if (controls && !activePointDrag) controls.enabled = !state.pointsLockCam;
+          updatePointsUi();
+          showToast(state.pointsLockCam ? 'Camera locked for sculpting' : 'Camera unlocked');
+        });
         const _ptsMirrorBtn = document.getElementById('pointsMirrorBtn');
         if (_ptsMirrorBtn) _ptsMirrorBtn.addEventListener('click', () => { state.pointsMirror = !state.pointsMirror; updatePointsUi(); });
         const _ptsResetBtn = document.getElementById('pointsResetBtn');
@@ -3872,27 +3914,24 @@
           showToast('Piece curves reset');
         });
 
-        function _ptsEventToNdc(ev) {
+        function _ptsClientToNdc(clientX, clientY) {
           const rect = renderer.domElement.getBoundingClientRect();
-          ptsNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-          ptsNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+          ptsNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+          ptsNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
         }
-        renderer.domElement.addEventListener('pointerdown', (ev) => {
-          if (!state.pointsMode) return;
-          _ptsEventToNdc(ev);
+        function _tryStartPointDrag(clientX, clientY, source, id) {
+          _ptsClientToNdc(clientX, clientY);
           ptsRay.setFromCamera(ptsNdc, camera);
           // 1) Check if grabbing a control dot
           if (pointsHandles.length > 0) {
             const hits = ptsRay.intersectObjects(pointsHandles.map(h => h.hitMesh), false);
             if (hits.length > 0) {
-              ev.stopImmediatePropagation();
               const kind = hits[0].object.userData.__wfPointKind;
               const idx = state.pointsSelectedIdx;
               const existing = (state.partSculpts && state.partSculpts[idx]) ? { ...state.partSculpts[idx] } : {};
-              activePointDrag = { kind, partIdx: idx, startX: ev.clientX, startY: ev.clientY, startSculpt: existing };
+              activePointDrag = { kind, partIdx: idx, startX: clientX, startY: clientY, startSculpt: existing, source, id };
               if (controls) controls.enabled = false;
-              renderer.domElement.setPointerCapture?.(ev.pointerId);
-              return;
+              return true;
             }
           }
           // 2) Otherwise tap a wooden piece to select it for sculpting
@@ -3906,12 +3945,12 @@
               refreshPointsOverlay();
             }
           }
-        }, true);
-        renderer.domElement.addEventListener('pointermove', (ev) => {
-          if (!state.pointsMode || !activePointDrag) return;
-          ev.stopImmediatePropagation();
-          const dxPx = ev.clientX - activePointDrag.startX;
-          const dyPx = activePointDrag.startY - ev.clientY; // up = positive
+          return false;
+        }
+        function _applyPointDrag(clientX, clientY) {
+          if (!activePointDrag) return;
+          const dxPx = clientX - activePointDrag.startX;
+          const dyPx = activePointDrag.startY - clientY; // up = positive
           const scale = 0.0008; // ~0.8 mm per screen pixel for fine thumb control
           const clampC = (v) => Math.max(-0.18, Math.min(0.18, v));
           const sc = { ...activePointDrag.startSculpt };
@@ -3947,12 +3986,88 @@
           const mesh = items[activePointDrag.partIdx];
           if (mesh) applySculptToMesh(mesh, sc);
           refreshPointsOverlay();
-        }, true);
-        const _endPointDrag = (ev) => {
+        }
+        function _finishPointDrag(pointerId) {
           if (!activePointDrag) return;
           activePointDrag = null;
-          if (controls) controls.enabled = true;
-          try { renderer.domElement.releasePointerCapture?.(ev.pointerId); } catch (_) {}
+          if (controls) controls.enabled = !(state.pointsMode && state.pointsLockCam);
+          if (pointerId !== undefined) {
+            try { renderer.domElement.releasePointerCapture?.(pointerId); } catch (_) {}
+          }
+        }
+
+        // Capture-phase TOUCH listeners so iOS Safari OrbitControls never grabs control dots first
+        renderer.domElement.addEventListener('touchstart', (ev) => {
+          if (!state.pointsMode) return;
+          if (ev.touches.length !== 1) {
+            if (state.pointsLockCam) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+            return;
+          }
+          const t = ev.touches[0];
+          const grabbed = _tryStartPointDrag(t.clientX, t.clientY, 'touch', t.identifier);
+          if (grabbed || state.pointsLockCam) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            if (controls) controls.enabled = false;
+          }
+        }, { capture: true, passive: false });
+        renderer.domElement.addEventListener('touchmove', (ev) => {
+          if (!state.pointsMode) return;
+          if (activePointDrag && activePointDrag.source === 'touch') {
+            let t = null;
+            for (let i = 0; i < ev.touches.length; i++) {
+              if (ev.touches[i].identifier === activePointDrag.id) { t = ev.touches[i]; break; }
+            }
+            if (!t && ev.touches.length > 0) t = ev.touches[0];
+            if (t) {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              _applyPointDrag(t.clientX, t.clientY);
+            }
+          } else if (state.pointsLockCam) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+          }
+        }, { capture: true, passive: false });
+        const _endTouchPointDrag = (ev) => {
+          if (!activePointDrag || activePointDrag.source !== 'touch') return;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          _finishPointDrag();
+        };
+        renderer.domElement.addEventListener('touchend', _endTouchPointDrag, { capture: true, passive: false });
+        renderer.domElement.addEventListener('touchcancel', _endTouchPointDrag, { capture: true, passive: false });
+
+        // Capture-phase POINTER listeners (desktop mouse / stylus / pointer-first browsers)
+        renderer.domElement.addEventListener('pointerdown', (ev) => {
+          if (!state.pointsMode) return;
+          if (ev.pointerType === 'touch' && activePointDrag && activePointDrag.source === 'touch') {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            return;
+          }
+          const grabbed = _tryStartPointDrag(ev.clientX, ev.clientY, 'pointer', ev.pointerId);
+          if (grabbed || state.pointsLockCam) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            if (controls) controls.enabled = false;
+            if (grabbed) renderer.domElement.setPointerCapture?.(ev.pointerId);
+          }
+        }, { capture: true, passive: false });
+        renderer.domElement.addEventListener('pointermove', (ev) => {
+          if (!state.pointsMode) return;
+          if (activePointDrag && activePointDrag.source === 'pointer' && activePointDrag.id === ev.pointerId) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            _applyPointDrag(ev.clientX, ev.clientY);
+          } else if (activePointDrag || state.pointsLockCam) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+          }
+        }, { capture: true, passive: false });
+        const _endPointDrag = (ev) => {
+          if (!activePointDrag || activePointDrag.source !== 'pointer') return;
+          _finishPointDrag(ev.pointerId);
         };
         renderer.domElement.addEventListener('pointerup', _endPointDrag, true);
         renderer.domElement.addEventListener('pointercancel', _endPointDrag, true);
@@ -12788,7 +12903,21 @@ Rules:
 
       if (modelId === '__custom_ai__' && Array.isArray(state.customParts) && state.customParts.length > 0) {
         state.customParts.forEach(p => {
-          const geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
+          let geo;
+          if (p.shape === 'extrude' && Array.isArray(p.profile) && p.profile.length >= 3) {
+            const shp = new THREE.Shape();
+            const pts = p.profile;
+            shp.moveTo(Number(pts[0][0]) / 1000, Number(pts[0][1]) / 1000);
+            for (let pi = 1; pi < pts.length; pi++) {
+              shp.lineTo(Number(pts[pi][0]) / 1000, Number(pts[pi][1]) / 1000);
+            }
+            shp.closePath();
+            const depthM = Math.max(0.006, (Number(p.depth || p.d) || 24) / 1000);
+            geo = new THREE.ExtrudeGeometry(shp, { depth: depthM, bevelEnabled: false, curveSegments: 16 });
+            geo.translate(0, 0, -depthM / 2);
+          } else {
+            geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
+          }
           const m = new THREE.Mesh(geo, p.role === 'accent' ? matAccent : matPrimary);
           m.position.set(
             (p.x / 1000) + (p.ex || 0) * exp,
@@ -12996,72 +13125,122 @@ Rules:
 
       if (modelId === 'krenov_cabinet_on_stand') {
         // Authentic James Krenov "Oak Cabinet in a Stand" (thekrenovarchive.org):
-        // 4 full-height slender posts past top rail, delicate top side rails, lower 2-drawer stand bay,
-        // floating upper cabinet with gently arched top, 2 interior shelves & 2 book-matched doors w/ dark pulls
-        const postS = Math.max(0.024, Math.min(0.034, W * 0.052));
-        const standBotY = H * 0.44;
-        const drawerBandH = H * 0.12;
+        // Swept tapered sabre legs below stand box, stepped slender upper posts rising past top side rails,
+        // lower 2-drawer stand bay with solid filler strip underneath, tall floating arched-top cabinet w/ 2 doors
+        const postS = Math.max(0.028, Math.min(0.036, W * 0.058));
+        const upperPostS = Math.max(0.018, postS * 0.68);
+        const standBotY = H * 0.455;
+        const drawerBandH = H * 0.105;
         const caseBaseY = standBotY + drawerBandH;
-        const caseH = H * 0.38;
-        const caseW = Math.max(0.18, W - postS * 2 - 0.020);
-        const caseD = Math.max(0.14, D - postS * 2 - 0.006);
+        const caseH = H * 0.395;
+        const caseW = Math.max(0.18, W - postS * 2 - 0.026);
+        const caseD = Math.max(0.14, D - postS * 2 - 0.008);
         const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
-        // 4 full-height slender posts with subtle Krenov downward taper/flare
+        const sabreFlareX = Math.max(0.032, W * 0.068);
+        const footS = Math.max(0.012, postS * 0.42);
+        const upperH = H - caseBaseY;
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0xb8964c, roughness: 0.35, metalness: 0.72 });
+
+        // 4 curved, tapered sabre legs (floor -> standBotY) + stepped square post section + slender upper post
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
           const sx = Math.sign(px), sz = Math.sign(pz);
-          const legGeo = new THREE.BoxGeometry(postS, H, postS);
-          addMesh(legGeo, matAccent, px + sx * exp * 0.85, H / 2, pz + sz * exp * 0.70, sz * 0.012, 0, -sx * 0.016);
+          const ox = px + sx * exp * 0.85;
+          const oz = pz + sz * exp * 0.70;
+          // Curved sabre lower leg sweeping gracefully outward in X & tapering toward the floor
+          const shp = new THREE.Shape();
+          const hwTop = postS / 2;
+          const hwBot = footS / 2;
+          const outBot = sx * sabreFlareX;
+          if (sx > 0) {
+            shp.moveTo(-hwTop, standBotY);
+            shp.lineTo(hwTop, standBotY);
+            shp.quadraticCurveTo(hwTop + outBot * 0.18, standBotY * 0.45, outBot + hwBot, 0);
+            shp.lineTo(outBot - hwBot, 0);
+            shp.quadraticCurveTo(-hwTop + outBot * 0.18, standBotY * 0.45, -hwTop, standBotY);
+          } else {
+            shp.moveTo(-hwTop, standBotY);
+            shp.lineTo(hwTop, standBotY);
+            shp.quadraticCurveTo(hwTop + outBot * 0.18, standBotY * 0.45, outBot + hwBot, 0);
+            shp.lineTo(outBot - hwBot, 0);
+            shp.quadraticCurveTo(-hwTop + outBot * 0.18, standBotY * 0.45, -hwTop, standBotY);
+          }
+          shp.closePath();
+          const legGeo = new THREE.ExtrudeGeometry(shp, { depth: postS * 0.92, bevelEnabled: false, curveSegments: 16 });
+          legGeo.translate(0, 0, -postS * 0.46);
+          addMesh(legGeo, matAccent, ox, 0, oz);
+          // Full-thickness post shoulder through the drawer stand band
+          addBox(postS, drawerBandH + 0.008, postS, ox, standBotY + drawerBandH / 2, oz, 'accent');
+          // Stepped, slightly thinner slender upper post rising above stand box past top side rail
+          const upGeo = new THREE.BoxGeometry(upperPostS, upperH, upperPostS);
+          addMesh(upGeo, matAccent, ox + sx * 0.002, caseBaseY + upperH / 2, oz + sz * 0.002);
         });
-        // Delicate top side cap rails framing the floating cabinet
+        // Delicate top side cap rails connecting front & back slender upper posts near the top
         [-lx, lx].forEach(px => {
           const sx = Math.sign(px);
-          addBox(postS - 0.004, 0.026, lz * 2 - postS, px + sx * exp * 0.85, H - 0.034 + exp * 0.55, 0, 'accent');
+          addBox(upperPostS * 0.85, 0.022, lz * 2 - upperPostS, px + sx * exp * 0.85 + sx * 0.002, H - 0.042 + exp * 0.55, 0, 'accent');
         });
         // Lower stand frame rails (below & above the 2-drawer bay)
-        addBox(lx * 2 - postS, 0.024, postS - 0.004, 0, standBotY + 0.012 - exp * 0.25, lz + exp * 0.65, 'accent');
-        addBox(lx * 2 - postS, 0.024, postS - 0.004, 0, standBotY + 0.012 - exp * 0.25, -lz - exp * 0.65, 'accent');
-        addBox(lx * 2 - postS, 0.020, postS - 0.004, 0, caseBaseY - 0.010, lz + exp * 0.65, 'accent');
-        addBox(lx * 2 - postS, 0.020, postS - 0.004, 0, caseBaseY - 0.010, -lz - exp * 0.65, 'accent');
+        const railBotH = 0.022, railTopH = 0.020;
+        addBox(lx * 2 - postS, railBotH, postS - 0.006, 0, standBotY + railBotH / 2 - exp * 0.25, lz + exp * 0.65, 'accent');
+        addBox(lx * 2 - postS, railBotH, postS - 0.006, 0, standBotY + railBotH / 2 - exp * 0.25, -lz - exp * 0.65, 'accent');
+        addBox(lx * 2 - postS, railTopH, postS - 0.006, 0, caseBaseY - railTopH / 2, lz + exp * 0.65, 'accent');
+        addBox(lx * 2 - postS, railTopH, postS - 0.006, 0, caseBaseY - railTopH / 2, -lz - exp * 0.65, 'accent');
+        // Side infill panels of stand box
         [-lx, lx].forEach(px => {
           const sx = Math.sign(px);
-          addBox(0.018, drawerBandH, lz * 2 - postS, px + sx * exp * 0.85, standBotY + drawerBandH / 2 - exp * 0.12, 0, 'primary');
+          addBox(0.016, drawerBandH - railBotH - railTopH + 0.008, lz * 2 - postS, px + sx * exp * 0.85, standBotY + drawerBandH / 2 - exp * 0.12, 0, 'primary');
         });
-        // 2 side-by-side small drawers with real 4-panel drawer boxes & tiny carved dark pulls
-        const dBayW = lx * 2 - postS - 0.006;
+        // Solid lower filler strip directly below the 2 side-by-side drawers (signature Krenov detail)
+        const dBayW = lx * 2 - postS - 0.004;
+        const innerBayH = drawerBandH - railBotH - railTopH;
+        const fillerH = Math.max(0.020, innerBayH * 0.34);
+        const dh = Math.max(0.036, innerBayH - fillerH - 0.004);
+        addBox(dBayW, fillerH, 0.016, 0, standBotY + railBotH + fillerH / 2 - exp * 0.12, lz - 0.004 + exp * 0.90, 'primary');
+        // 2 side-by-side small drawers with real 4-panel drawer boxes & tiny carved dark oval pulls
         const dw = Math.max(0.06, (dBayW - 0.006) / 2);
-        const dh = Math.max(0.04, drawerBandH - 0.050);
         const dBoxD = Math.max(0.12, caseD - 0.036);
-        const dy = standBotY + drawerBandH / 2 - exp * 0.12;
+        const dy = standBotY + railBotH + fillerH + 0.002 + dh / 2 - exp * 0.12;
         [-1, 1].forEach(dir => {
-          const dx = dir * (dw / 2 + 0.002 + exp * 0.18);
-          const dFz = lz - 0.002 + exp * 1.15;
+          const dx = dir * (dw / 2 + 0.0015 + exp * 0.18);
+          const dFz = lz - 0.003 + exp * 1.15;
           addBox(dw, dh, 0.016, dx, dy, dFz, 'primary');
           addDrawerBox(dx, dy, dFz - 0.008, dw - 0.012, dh - 0.006, dBoxD);
-          addMesh(new THREE.CylinderGeometry(0.007, 0.005, 0.012, 12), metalDark, dx, dy, dFz + 0.012, Math.PI / 2, 0, 0, false);
+          addMesh(new THREE.CylinderGeometry(0.0065, 0.005, 0.012, 12), metalDark, dx, dy, dFz + 0.012, Math.PI / 2, 0, 0, false);
         });
-        // Floating upper cabinet: gently ARCHED top slab (real ExtrudeGeometry!), bottom, sides, back, 2 shelves, 2 doors
-        const archW = caseW + 0.012, archRise = Math.min(0.028, caseH * 0.075), archBaseT = Math.max(0.020, T);
+        // Floating upper cabinet: moulded bottom lip, gently ARCHED top slab, sides, back, 2 shelves, 2 doors w/ brass hinges
+        const lipH = 0.014;
+        addBox(caseW + 0.020, lipH, caseD + 0.014, 0, caseBaseY + lipH / 2 + exp * 0.10, 0, 'primary');
+        const cBotY = caseBaseY + lipH;
+        const cH = caseH - lipH;
+        const archW = caseW + 0.010, archRise = Math.min(0.026, cH * 0.052), archBaseT = Math.max(0.018, T);
         const archShp = new THREE.Shape();
         archShp.moveTo(-archW / 2, 0);
         archShp.lineTo(archW / 2, 0);
         archShp.lineTo(archW / 2, archBaseT);
         archShp.quadraticCurveTo(0, archBaseT + archRise * 2, -archW / 2, archBaseT);
         archShp.closePath();
-        const archGeo = new THREE.ExtrudeGeometry(archShp, { depth: caseD + 0.008, bevelEnabled: false });
-        archGeo.translate(0, 0, -(caseD + 0.008) / 2);
-        addMesh(archGeo, matPrimary, 0, caseBaseY + caseH - archBaseT + exp * 1.20, 0);
-        addBox(caseW + 0.012, T, caseD + 0.008, 0, caseBaseY + T / 2 + exp * 0.18, 0, 'primary');
-        addBox(T, caseH - 2 * T, caseD, -caseW / 2 + T / 2 - exp * 0.90, caseBaseY + caseH / 2 + exp * 0.60, 0, 'primary');
-        addBox(T, caseH - 2 * T, caseD, caseW / 2 - T / 2 + exp * 0.90, caseBaseY + caseH / 2 + exp * 0.60, 0, 'primary');
-        addBox(caseW - 0.012, caseH - 0.012, 0.008, 0, caseBaseY + caseH / 2 + exp * 0.60, -caseD / 2 + 0.008 - exp * 1.05, 'accent');
+        const archGeo = new THREE.ExtrudeGeometry(archShp, { depth: caseD + 0.006, bevelEnabled: false, curveSegments: 20 });
+        archGeo.translate(0, 0, -(caseD + 0.006) / 2);
+        addMesh(archGeo, matPrimary, 0, cBotY + cH - archBaseT + exp * 1.20, 0);
+        addBox(caseW + 0.008, T, caseD + 0.004, 0, cBotY + T / 2 + exp * 0.18, 0, 'primary');
+        addBox(T, cH - 2 * T, caseD, -caseW / 2 + T / 2 - exp * 0.90, cBotY + cH / 2 + exp * 0.60, 0, 'primary');
+        addBox(T, cH - 2 * T, caseD, caseW / 2 - T / 2 + exp * 0.90, cBotY + cH / 2 + exp * 0.60, 0, 'primary');
+        addBox(caseW - 0.012, cH - 0.012, 0.008, 0, cBotY + cH / 2 + exp * 0.60, -caseD / 2 + 0.008 - exp * 1.05, 'accent');
         [0.34, 0.67].forEach(f => {
-          addBox(caseW - 2 * T, 0.014, caseD - 0.032, 0, caseBaseY + caseH * f + exp * 0.60, -0.008 + exp * 0.45, 'accent');
+          addBox(caseW - 2 * T, 0.013, caseD - 0.032, 0, cBotY + cH * f + exp * 0.60, -0.008 + exp * 0.45, 'accent');
         });
         const doorW = Math.max(0.06, (caseW - 2 * T - 0.004) / 2);
         [-1, 1].forEach(dir => {
           const dx = dir * (doorW / 2 + 0.001 + exp * 0.25);
-          addBox(doorW, caseH - 2 * T - 0.006, 0.018, dx, caseBaseY + caseH / 2 + exp * 0.60, caseD / 2 - 0.002 + exp * 1.25, 'primary');
-          addMesh(new THREE.CylinderGeometry(0.008, 0.006, 0.014, 12), metalDark, dir * (0.022 + exp * 0.25), caseBaseY + caseH * 0.56 + exp * 0.60, caseD / 2 + 0.012 + exp * 1.25, Math.PI / 2, 0, 0, false);
+          const dFz = caseD / 2 - 0.002 + exp * 1.25;
+          addBox(doorW, cH - 2 * T - 0.006, 0.018, dx, cBotY + cH / 2 + exp * 0.60, dFz, 'primary');
+          // Small dark round knobs positioned slightly above mid-height
+          addMesh(new THREE.CylinderGeometry(0.0075, 0.0055, 0.014, 12), metalDark, dir * (0.022 + exp * 0.25), cBotY + cH * 0.56 + exp * 0.60, dFz + 0.012, Math.PI / 2, 0, 0, false);
+          // Delicate brass butt hinge pin on outer door edge
+          const hingeX = dir * (caseW / 2 - T + 0.001 + exp * 0.25);
+          [0.24, 0.76].forEach(hf => {
+            addMesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.026, 8), brassMat, hingeX, cBotY + cH * hf + exp * 0.60, dFz + 0.008, 0, 0, 0, false);
+          });
         });
         return true;
       }
@@ -13457,9 +13636,10 @@ Rules:
       }
       state.loadedProjectId = null;
       state.loadedProjectName = `${authorName} — ${work.title}`;
-      state.W = Number(work.W) || PRESETS[key].W;
-      state.D = Number(work.D) || PRESETS[key].D;
-      state.H = Number(work.H) || PRESETS[key].H;
+      const _fixKrenovDims = _exactModelId === 'krenov_cabinet_on_stand' && (Number(work.H) || 0) < 900;
+      state.W = _fixKrenovDims ? 560 : (Number(work.W) || PRESETS[key].W);
+      state.D = _fixKrenovDims ? 320 : (Number(work.D) || PRESETS[key].D);
+      state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
       state.T = Number(work.T) || PRESETS[key].T;
       state.primaryWood = work.primaryWood || 'whiteOak';
       state.accentWood = work.accentWood || 'maple';
@@ -13765,6 +13945,9 @@ Rules:
 
           let hfDone = false;
           let hfRatioNote = '';
+          let hfSliceSummary = '';
+          let hfOrthoParts = [];
+          let hfProfiles = null;
           let hfBlob = null;
 
           // ===== STEP 1: Hugging Face ZeroGPU (Hunyuan3D) accurate sculpted 3D mesh =====
@@ -13829,11 +14012,19 @@ Rules:
                         box.getSize(sz);
                         if (sz.x > 0 && sz.y > 0 && sz.z > 0) {
                           hfRatioNote = `HF 3D mesh bounding ratio W:D:H ≈ ${sz.x.toFixed(2)} : ${sz.z.toFixed(2)} : ${sz.y.toFixed(2)}.`;
-                          // Auto-load sculpted HF mesh into viewer right away
-                          if (typeof loadGlbIntoViewer === 'function') {
-                            try { loadGlbIntoViewer(objUrl, title || 'HF Model'); } catch (_) {}
-                          } else {
-                            state.lastGlbBlobUrl = objUrl;
+                          state.lastGlbBlobUrl = objUrl;
+                          const _cadBtn = document.getElementById('cadViewToggleBtn');
+                          if (_cadBtn) _cadBtn.classList.remove('hidden');
+                          if (window.wfHfPipeline) {
+                            setSt('Phase 1/3: Locking scale & rendering orthographic grids…');
+                            const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, W, D, H);
+                            window.wfHfPipeline.attachGhostOverlay(norm.root);
+                            hfOrthoParts = window.wfHfPipeline.renderOrthoGridViews(norm.root, W, D, H);
+                            setSt('Phase 2/3: Slicing mesh cross-sections in mm…');
+                            const sliced = window.wfHfPipeline.sliceNormalizedMesh(norm.root, 16);
+                            hfSliceSummary = sliced.summaryText || '';
+                            setSt('Phase 3/3: Extracting curved silhouettes…');
+                            hfProfiles = window.wfHfPipeline.extractCurvedProfiles(sliced);
                           }
                         }
                         resolve();
@@ -13869,18 +14060,23 @@ Rules:
               rawType ? `Type: ${rawType}` : '',
               sourceUrl ? `Reference URL (context only): ${sourceUrl}` : '',
               hfRatioNote,
+              hfSliceSummary,
               `Overall bounding dimensions in MILLIMETERS: W=${W}, D=${D}, H=${H}.`,
               `Coordinate system: X = left/right centered at 0 (-W/2..+W/2), Y = height from floor (0..H, floor is Y=0), Z = depth centered at 0 (-D/2 back .. +D/2 front).`,
               `Return ONLY valid JSON: {"recommendedJoint":"mortise","parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
               `Rules: recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians. role is "primary" or "accent". ex/ey/ez are explode offsets in meters (-0.6..+0.6). Keep it crisp and fast: return 10 to 24 key parts.`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
+            if (hfOrthoParts.length > 0) {
+              contentParts.push({ text: 'CALIBRATED ORTHOGRAPHIC GRID VIEWS RENDERED FROM THE HF 3D MESH (Front, Side, Top, Iso):' });
+              hfOrthoParts.forEach(op => contentParts.push(op));
+            }
             const imgs = infWorkDraftPhotos.slice(0, 3);
             for (let ii = 0; ii < imgs.length; ii++) {
               setSt(`Step 2/2: Preparing image ${ii + 1}/${imgs.length}…`);
               try {
                 if (typeof dataUrlToInlinePart === 'function') {
-                  contentParts.push(await dataUrlToInlinePart(imgs[ii], 512, 0.72));
+                  contentParts.push(await dataUrlToInlinePart(imgs[ii], 768, 0.78));
                 } else {
                   const m = String(imgs[ii] || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
                   if (m) contentParts.push({ inline_data: { mime_type: m[1], data: m[2] } });
@@ -13960,6 +14156,27 @@ Rules:
                 ex: Number(ex.toFixed(3)), ey: Number(ey.toFixed(3)), ez: Number(ez.toFixed(3)),
               };
             });
+            if (hfProfiles) {
+              clean.forEach(cp => {
+                const nm = String(cp.name || '').toLowerCase();
+                if (hfProfiles.archedTop && /top|crown|arch/.test(nm) && cp.y > H * 0.7) {
+                  cp.shape = 'extrude';
+                  cp.profile = hfProfiles.archedTop.profile;
+                  cp.depth = hfProfiles.archedTop.depth;
+                  cp.x = 0; cp.y = 0;
+                } else if (hfProfiles.curvedLegLeft && /leg|post/.test(nm) && cp.x < 0 && cp.y < H * 0.55) {
+                  cp.shape = 'extrude';
+                  cp.profile = hfProfiles.curvedLegLeft.profile;
+                  cp.depth = hfProfiles.curvedLegLeft.depth;
+                  cp.x = 0; cp.y = 0;
+                } else if (hfProfiles.curvedLegRight && /leg|post/.test(nm) && cp.x > 0 && cp.y < H * 0.55) {
+                  cp.shape = 'extrude';
+                  cp.profile = hfProfiles.curvedLegRight.profile;
+                  cp.depth = hfProfiles.curvedLegRight.depth;
+                  cp.x = 0; cp.y = 0;
+                }
+              });
+            }
             infWorkDraftParts = clean;
             const validJoints = ['none', 'dowels', 'mortise', 'dovetail', 'box', 'dado', 'domino'];
             if (rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) && state.jointType) {
@@ -14442,6 +14659,303 @@ Rules:
         e.preventDefault();
       }, { passive: false });
     })();
+  
+    // ===== v18.2: 3-PHASE HIGH-ACCURACY HF MESH -> ORTHO GRID + SLICER + EXTRUDE PROFILES + GHOST OVERLAY =====
+    window.wfHfPipeline = (() => {
+      let _ghostGroup = null;
+      let _ghostVisible = true;
+      let _ghostOpacity = 0.40;
+      let _lastNormScene = null;
+
+      function _ensureGhostBar() {
+        const bar = document.getElementById('hfGhostBar');
+        const tog = document.getElementById('hfGhostToggleBtn');
+        const sld = document.getElementById('hfGhostOpacity');
+        const pct = document.getElementById('hfGhostPct');
+        const clr = document.getElementById('hfGhostClearBtn');
+        if (bar) bar.classList.toggle('hidden', !_ghostGroup);
+        if (tog) {
+          tog.textContent = _ghostVisible ? 'Ghost' : 'Hidden';
+          tog.classList.toggle('border-cyan-400/70', _ghostVisible);
+          tog.classList.toggle('bg-cyan-500/20', _ghostVisible);
+          tog.classList.toggle('text-cyan-200', _ghostVisible);
+          tog.classList.toggle('border-borderline', !_ghostVisible);
+          tog.classList.toggle('text-neutral-400', !_ghostVisible);
+        }
+        if (sld) sld.value = String(Math.round(_ghostOpacity * 100));
+        if (pct) pct.textContent = `${Math.round(_ghostOpacity * 100)}%`;
+        if (bar && !bar._wfBound) {
+          bar._wfBound = true;
+          if (tog) tog.addEventListener('click', () => {
+            _ghostVisible = !_ghostVisible;
+            if (_ghostGroup) _ghostGroup.visible = _ghostVisible;
+            _ensureGhostBar();
+          });
+          if (sld) sld.addEventListener('input', () => {
+            _ghostOpacity = Math.max(0, Math.min(1, Number(sld.value) / 100));
+            if (_ghostGroup) {
+              _ghostGroup.traverse(o => {
+                if (o.isMesh && o.material) {
+                  o.material.opacity = _ghostOpacity;
+                  o.material.transparent = _ghostOpacity < 0.99;
+                }
+              });
+            }
+            if (pct) pct.textContent = `${Math.round(_ghostOpacity * 100)}%`;
+          });
+          if (clr) clr.addEventListener('click', () => clearGhost());
+        }
+      }
+
+      function clearGhost() {
+        try {
+          if (_ghostGroup && _ghostGroup.parent) _ghostGroup.parent.remove(_ghostGroup);
+        } catch (_) {}
+        _ghostGroup = null;
+        _lastNormScene = null;
+        _ensureGhostBar();
+      }
+
+      function normalizeGlbToDims(gltfScene, Wmm, Dmm, Hmm) {
+        const root = gltfScene.clone(true);
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(root);
+        const sz = new THREE.Vector3();
+        const ctr = new THREE.Vector3();
+        box.getSize(sz);
+        box.getCenter(ctr);
+        if (sz.x <= 0 || sz.y <= 0 || sz.z <= 0) return { root, rawRatio: { x: 1, y: 1, z: 1 } };
+        const tW = Math.max(0.05, (Number(Wmm) || 600) / 1000);
+        const tD = Math.max(0.05, (Number(Dmm) || 400) / 1000);
+        const tH = Math.max(0.05, (Number(Hmm) || 750) / 1000);
+        const wrap = new THREE.Group();
+        root.position.set(-ctr.x, -box.min.y, -ctr.z);
+        wrap.add(root);
+        // Uniform scale based on target height when aspect ratio is plausible, else non-uniform exact bounding lock
+        const scaleX = tW / sz.x, scaleY = tH / sz.y, scaleZ = tD / sz.z;
+        const maxRatio = Math.max(scaleX / scaleY, scaleY / scaleX, scaleZ / scaleY, scaleY / scaleZ);
+        if (maxRatio < 1.35) {
+          wrap.scale.set(scaleX, scaleY, scaleZ);
+        } else {
+          // Respect mesh proportions anchored to H so sculpted silhouette isn't distorted
+          wrap.scale.set(scaleY, scaleY, scaleY);
+        }
+        wrap.updateMatrixWorld(true);
+        return { root: wrap, rawRatio: { x: sz.x, y: sz.y, z: sz.z } };
+      }
+
+      function attachGhostOverlay(normGroup) {
+        clearGhost();
+        if (typeof scene === 'undefined' || !scene || !normGroup) return;
+        const g = normGroup.clone(true);
+        const ghostMat = new THREE.MeshBasicMaterial({
+          color: 0x22d3ee,
+          transparent: true,
+          opacity: _ghostOpacity,
+          wireframe: false,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        g.traverse(o => {
+          if (o.isMesh) {
+            o.material = ghostMat;
+            o.castShadow = false;
+            o.receiveShadow = false;
+            o.raycast = () => {}; // Never interfere with Points/Move raycasting!
+          }
+        });
+        g.visible = _ghostVisible;
+        scene.add(g);
+        _ghostGroup = g;
+        _lastNormScene = normGroup;
+        _ensureGhostBar();
+      }
+
+      // Phase 2: Sample normalized mesh vertices into 16 horizontal Y-slices (exact mm measurements)
+      function sliceNormalizedMesh(normGroup, numSlices = 16) {
+        normGroup.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(normGroup);
+        const sz = new THREE.Vector3();
+        box.getSize(sz);
+        const H = sz.y * 1000, W = sz.x * 1000, D = sz.z * 1000;
+        const pts = [];
+        const v = new THREE.Vector3();
+        normGroup.traverse(o => {
+          if (!o.isMesh || !o.geometry || !o.geometry.attributes?.position) return;
+          const pos = o.geometry.attributes.position;
+          const step = Math.max(1, Math.floor(pos.count / 12000));
+          for (let i = 0; i < pos.count; i += step) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+            pts.push([v.x * 1000, v.y * 1000, v.z * 1000]);
+          }
+        });
+        if (!pts.length) return { W: Math.round(W), D: Math.round(D), H: Math.round(H), slices: [], summaryText: '' };
+        const slices = [];
+        const bandH = Math.max(1, H / numSlices);
+        for (let b = 0; b < numSlices; b++) {
+          const y0 = b * bandH, y1 = (b + 1) * bandH;
+          let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, cnt = 0;
+          let negX = 0, posX = 0, midX = 0;
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            if (p[1] >= y0 && p[1] < y1) {
+              if (p[0] < minX) minX = p[0];
+              if (p[0] > maxX) maxX = p[0];
+              if (p[2] < minZ) minZ = p[2];
+              if (p[2] > maxZ) maxZ = p[2];
+              if (Math.abs(p[0]) < W * 0.18) midX++;
+              else if (p[0] < 0) negX++;
+              else posX++;
+              cnt++;
+            }
+          }
+          if (!cnt) continue;
+          const wSpan = Math.round(maxX - minX);
+          const dSpan = Math.round(maxZ - minZ);
+          const centerFrac = cnt > 0 ? midX / cnt : 0;
+          const openLegZone = centerFrac < 0.08 && (negX + posX) > cnt * 0.65;
+          slices.push({
+            band: b,
+            y0: Math.round(y0), y1: Math.round(y1),
+            minX: Math.round(minX), maxX: Math.round(maxX),
+            wMm: wSpan, dMm: dSpan,
+            openLegZone,
+            count: cnt,
+          });
+        }
+        const transitions = [];
+        for (let i = 1; i < slices.length; i++) {
+          const prev = slices[i - 1], cur = slices[i];
+          if (prev.openLegZone && !cur.openLegZone) transitions.push(`Legs->Body at Y≈${cur.y0} mm`);
+          if (!prev.openLegZone && cur.openLegZone) transitions.push(`Body->Open at Y≈${cur.y0} mm`);
+          if (Math.abs(cur.wMm - prev.wMm) > Math.max(40, W * 0.12)) {
+            transitions.push(`Width step ${prev.wMm}->${cur.wMm} mm at Y≈${cur.y0} mm`);
+          }
+        }
+        const lines = slices.map(s =>
+          `Y ${s.y0}-${s.y1}mm: W=${s.wMm}mm (X ${s.minX}..${s.maxX}), D=${s.dMm}mm${s.openLegZone ? ' [OPEN LEGS/POSTS]' : ' [SOLID/CASE]'}`
+        );
+        const summaryText = [
+          `EXACT HF MESH SLICES (floor Y=0, total W=${Math.round(W)}mm, D=${Math.round(D)}mm, H=${Math.round(H)}mm):`,
+          transitions.length ? `Transitions: ${transitions.join('; ')}` : '',
+          ...lines,
+        ].filter(Boolean).join('\n');
+        return { W: Math.round(W), D: Math.round(D), H: Math.round(H), slices, transitions, summaryText, pts };
+      }
+
+      // Phase 3: Extract curved 2D silhouettes (sabre legs / arched top) from sampled mesh slices
+      function extractCurvedProfiles(sliceResult) {
+        const out = { curvedLegLeft: null, curvedLegRight: null, archedTop: null };
+        if (!sliceResult || !sliceResult.slices || sliceResult.slices.length < 4) return out;
+        const { W, D, H, slices, pts } = sliceResult;
+        const legSlices = slices.filter(s => s.openLegZone && s.y1 < H * 0.65);
+        if (legSlices.length >= 3) {
+          const minXs = legSlices.map(s => s.minX);
+          const flare = Math.max(...minXs) - Math.min(...minXs);
+          if (flare >= 14) {
+            const halfT = Math.max(12, Math.min(22, W * 0.025));
+            const rightOuter = legSlices.map(s => [Math.round(s.maxX), Math.round((s.y0 + s.y1) / 2)]);
+            const rightInner = legSlices.slice().reverse().map(s => [Math.round(s.maxX - halfT * 2), Math.round((s.y0 + s.y1) / 2)]);
+            out.curvedLegRight = { profile: [...rightOuter, ...rightInner], depth: Math.round(Math.max(20, Math.min(36, D * 0.08))) };
+            const leftOuter = legSlices.map(s => [Math.round(s.minX), Math.round((s.y0 + s.y1) / 2)]);
+            const leftInner = legSlices.slice().reverse().map(s => [Math.round(s.minX + halfT * 2), Math.round((s.y0 + s.y1) / 2)]);
+            out.curvedLegLeft = { profile: [...leftOuter, ...leftInner], depth: Math.round(Math.max(20, Math.min(36, D * 0.08))) };
+          }
+        }
+        // Detect arched top across X bins near the top 15% of H
+        if (Array.isArray(pts) && pts.length > 0) {
+          const bins = 9;
+          const topPts = [];
+          for (let b = 0; b < bins; b++) {
+            const x0 = -W / 2 + (W / bins) * b;
+            const x1 = x0 + (W / bins);
+            let maxY = -Infinity;
+            for (let i = 0; i < pts.length; i++) {
+              const p = pts[i];
+              if (p[1] > H * 0.78 && p[0] >= x0 && p[0] <= x1 && p[1] > maxY) maxY = p[1];
+            }
+            if (maxY > -Infinity) topPts.push([Math.round((x0 + x1) / 2), Math.round(maxY)]);
+          }
+          if (topPts.length >= 5) {
+            const edgeY = Math.min(topPts[0][1], topPts[topPts.length - 1][1]);
+            const peakY = Math.max(...topPts.map(p => p[1]));
+            if (peakY - edgeY >= 10 && peakY - edgeY < H * 0.16) {
+              const baseY = edgeY - 22;
+              out.archedTop = {
+                profile: [...topPts, [topPts[topPts.length - 1][0], baseY], [topPts[0][0], baseY]],
+                depth: Math.round(D * 0.90),
+                archRiseMm: Math.round(peakY - edgeY),
+              };
+            }
+          }
+        }
+        return out;
+      }
+
+      // Phase 1: Render 4 calibrated orthographic PNG grid views (Front, Side, Top, Iso) from the HF GLB mesh
+      function renderOrthoGridViews(normGroup, Wmm, Dmm, Hmm) {
+        const out = [];
+        try {
+          const size = 448;
+          const off = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+          off.setSize(size, size, false);
+          off.setClearColor(0x0b0b0c, 1);
+          const sc = new THREE.Scene();
+          sc.add(new THREE.AmbientLight(0xffffff, 0.85));
+          const dl = new THREE.DirectionalLight(0xffffff, 0.95);
+          dl.position.set(2, 4, 3);
+          sc.add(dl);
+          const dl2 = new THREE.DirectionalLight(0xc7d2fe, 0.45);
+          dl2.position.set(-2, 2, -2);
+          sc.add(dl2);
+          const cloned = normGroup.clone(true);
+          const clayMat = new THREE.MeshStandardMaterial({ color: 0xd4b08c, roughness: 0.65, metalness: 0.05 });
+          cloned.traverse(o => { if (o.isMesh) o.material = clayMat; });
+          sc.add(cloned);
+          const box = new THREE.Box3().setFromObject(cloned);
+          const sz = new THREE.Vector3(), ctr = new THREE.Vector3();
+          box.getSize(sz); box.getCenter(ctr);
+          const maxDim = Math.max(sz.x, sz.y, sz.z, 0.2) * 1.25;
+          const cam = new THREE.OrthographicCamera(-maxDim / 2, maxDim / 2, maxDim / 2, -maxDim / 2, 0.01, 20);
+          const views = [
+            { label: `FRONT (W=${Math.round(Wmm)}mm, H=${Math.round(Hmm)}mm)`, pos: [ctr.x, ctr.y, ctr.z + maxDim * 2] },
+            { label: `SIDE (D=${Math.round(Dmm)}mm, H=${Math.round(Hmm)}mm)`, pos: [ctr.x + maxDim * 2, ctr.y, ctr.z] },
+            { label: `TOP (W=${Math.round(Wmm)}mm, D=${Math.round(Dmm)}mm)`, pos: [ctr.x, ctr.y + maxDim * 2, ctr.z + 0.001] },
+            { label: 'ISO 3/4 VIEW', pos: [ctr.x + maxDim * 1.4, ctr.y + maxDim * 1.1, ctr.z + maxDim * 1.4] },
+          ];
+          const cv = document.createElement('canvas');
+          cv.width = size; cv.height = size;
+          const ctx = cv.getContext('2d');
+          views.forEach(vw => {
+            cam.position.set(vw.pos[0], vw.pos[1], vw.pos[2]);
+            cam.lookAt(ctr);
+            off.render(sc, cam);
+            ctx.drawImage(off.domElement, 0, 0);
+            // Subtle calibrated grid overlay
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
+            ctx.lineWidth = 1;
+            for (let g = 1; g < 8; g++) {
+              const p = (size / 8) * g;
+              ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, size); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(size, p); ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillRect(0, 0, size, 22);
+            ctx.fillStyle = '#67e8f9';
+            ctx.font = 'bold 11px ui-monospace, monospace';
+            ctx.fillText(vw.label, 8, 15);
+            const dataUrl = cv.toDataURL('image/jpeg', 0.80);
+            const m = dataUrl.match(/^data:(image\/jpeg);base64,(.+)$/);
+            if (m) out.push({ inline_data: { mime_type: m[1], data: m[2] } });
+          });
+          off.dispose();
+        } catch (_) {}
+        return out;
+      }
+
+      return { normalizeGlbToDims, attachGhostOverlay, clearGhost, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
+    })();
+
   </script>
 </body>
 </html>
