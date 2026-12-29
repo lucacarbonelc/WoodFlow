@@ -12080,6 +12080,7 @@ Rules:
     }
     let infDraftPhoto = '';
     let infOpenWorkFormId = null;
+    let infEditWorkIdx = null;
     let infWorkDraftPhoto = '';
     let infPreviewTarget = null;
 
@@ -12839,7 +12840,7 @@ Rules:
               let worksChanged = false;
               const nextWorks = (item.works || []).map(w => {
                 const dw = defWorksByTitle.get(w.title);
-                if (dw && (w.modelId !== dw.modelId || w.W !== dw.W || w.D !== dw.D || w.H !== dw.H || w.sourceUrl !== dw.sourceUrl || w.sourceLabel !== dw.sourceLabel)) {
+                if (dw && !w.userEdited && (w.modelId !== dw.modelId || w.W !== dw.W || w.D !== dw.D || w.H !== dw.H || w.sourceUrl !== dw.sourceUrl || w.sourceLabel !== dw.sourceLabel)) {
                   worksChanged = true;
                   return Object.assign({}, w, { modelId: dw.modelId, W: dw.W, D: dw.D, H: dw.H, T: dw.T, sourceUrl: dw.sourceUrl, sourceLabel: dw.sourceLabel });
                 }
@@ -12959,30 +12960,36 @@ Rules:
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-inf-id="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-viz-btn rounded-md bg-crimson px-2 py-1 text-[10px] font-semibold text-white hover:bg-crimson-hover transition">Studio 3D</button>
+              <button type="button" data-inf-wedit="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-work-edit-btn flex h-6 w-6 items-center justify-center rounded-md border border-borderline text-[11px] text-neutral-400 hover:border-white hover:text-white transition" title="Edit item">&#9998;</button>
               <button type="button" data-inf-wdel="${escInfHtml(inf.id)}" data-work-idx="${wi}" class="inf-work-del-btn flex h-6 w-6 items-center justify-center rounded-md border border-borderline text-xs text-neutral-400 hover:border-crimson hover:text-crimson transition" title="Delete item">&times;</button>
             </div>
           </div>`;
         }).join('');
 
+        const editingWork = (formOpen && infEditWorkIdx !== null && Array.isArray(inf.works)) ? inf.works[infEditWorkIdx] : null;
         const addWorkForm = formOpen ? `
           <div class="mt-1.5 rounded-xl border border-crimson/40 bg-obsidian p-2.5 space-y-2 text-[11px]">
-            <input id="infWorkAddTitle" type="text" placeholder="Item title (e.g. Platform Bed Frame)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+            ${editingWork ? `<div class="text-[9.5px] font-semibold uppercase tracking-wide text-crimson">Editing: ${escInfHtml(editingWork.title)}</div>` : ''}
+            <input id="infWorkAddTitle" type="text" value="${editingWork ? escInfHtml(editingWork.title || '') : ''}" placeholder="Item title (e.g. Platform Bed Frame)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             <div class="grid grid-cols-2 gap-1.5">
-              <input id="infWorkAddType" type="text" placeholder="Type (e.g. Bed Frame, Desk, Chair…)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+              <input id="infWorkAddType" type="text" value="${editingWork ? escInfHtml(editingWork.customType || editingWork.preset || '') : ''}" placeholder="Type (e.g. Bed Frame, Desk, Chair…)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               <label class="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-borderline bg-surface px-2 py-1.5 text-[10px] text-neutral-300 hover:border-crimson">
                 <span id="infWorkAddPhotoLbl">${infWorkDraftPhoto ? '✓ Photo ready' : '+ Image'}</span>
                 <input id="infWorkAddPhotoInput" type="file" accept="image/*" class="hidden" />
               </label>
             </div>
-            <input id="infWorkAddSourceUrl" type="url" placeholder="Official source link (https://… optional)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+            <input id="infWorkAddSourceUrl" type="url" value="${editingWork ? escInfHtml(editingWork.sourceUrl || '') : ''}" placeholder="Official source link (https://… optional)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[10px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             <div class="grid grid-cols-3 gap-1.5">
-              <input id="infWorkAddW" type="number" min="100" placeholder="W mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
-              <input id="infWorkAddD" type="number" min="100" placeholder="D mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
-              <input id="infWorkAddH" type="number" min="100" placeholder="H mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
+              <input id="infWorkAddW" type="number" min="100" value="${editingWork && editingWork.W ? editingWork.W : ''}" placeholder="W mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
+              <input id="infWorkAddD" type="number" min="100" value="${editingWork && editingWork.D ? editingWork.D : ''}" placeholder="D mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
+              <input id="infWorkAddH" type="number" min="100" value="${editingWork && editingWork.H ? editingWork.H : ''}" placeholder="H mm" class="rounded-lg border border-borderline bg-surface px-2 py-1 font-mono text-[10px] text-white outline-none focus:border-crimson" />
             </div>
-            <p class="text-[9px] text-neutral-500">Auto-builds icon &amp; 3D model from your type/image. Direct image URLs load as thumbnails; webpage links save as clickable source.</p>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[9px] text-neutral-500">Auto-builds icon &amp; 3D model from your type/image. Direct image URLs load as thumbnails.</p>
+              ${infWorkDraftPhoto ? `<button type="button" id="infWorkClearPhotoBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Clear photo</button>` : ''}
+            </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">Save &amp; Build 3D</button>
+              <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">${editingWork ? 'Save Changes' : 'Save &amp; Build 3D'}</button>
               <button type="button" class="inf-work-cancel-btn rounded-lg border border-borderline px-2.5 py-1.5 text-[11px] text-neutral-300 hover:text-white transition">Cancel</button>
             </div>
           </div>` : '';
@@ -13024,6 +13031,21 @@ Rules:
           visualizeInfluenceWork(inf.works[parseInt(btn.dataset.workIdx, 10)], inf.name);
         });
       });
+      grid.querySelectorAll('.inf-work-edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.infWedit;
+          const wi = parseInt(btn.dataset.workIdx, 10);
+          const item = getInfluences().find(x => x.id === id);
+          const w = item && item.works ? item.works[wi] : null;
+          if (!w) return;
+          infOpenWorkFormId = id;
+          infEditWorkIdx = wi;
+          infWorkDraftPhoto = w.photo || '';
+          renderInfluences();
+          const titleEl = document.getElementById('infWorkAddTitle');
+          if (titleEl) { titleEl.focus(); titleEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        });
+      });
       grid.querySelectorAll('.inf-work-del-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.infWdel;
@@ -13032,6 +13054,11 @@ Rules:
           const item = list.find(x => x.id === id);
           if (!item || !item.works) return;
           item.works.splice(wi, 1);
+          if (infOpenWorkFormId === id && infEditWorkIdx === wi) {
+            infOpenWorkFormId = null;
+            infEditWorkIdx = null;
+            infWorkDraftPhoto = '';
+          }
           saveInfluences(list);
           renderInfluences();
           showToast('Item removed');
@@ -13040,14 +13067,25 @@ Rules:
       grid.querySelectorAll('.inf-work-toggle-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.infWadd;
-          infOpenWorkFormId = (infOpenWorkFormId === id) ? null : id;
+          const closing = (infOpenWorkFormId === id && infEditWorkIdx === null);
+          infOpenWorkFormId = closing ? null : id;
+          infEditWorkIdx = null;
           infWorkDraftPhoto = '';
           renderInfluences();
         });
       });
       const _wCancel = grid.querySelector('.inf-work-cancel-btn');
       if (_wCancel) {
-        _wCancel.addEventListener('click', () => { infOpenWorkFormId = null; infWorkDraftPhoto = ''; renderInfluences(); });
+        _wCancel.addEventListener('click', () => { infOpenWorkFormId = null; infEditWorkIdx = null; infWorkDraftPhoto = ''; renderInfluences(); });
+      }
+      const _wClearPhoto = document.getElementById('infWorkClearPhotoBtn');
+      if (_wClearPhoto) {
+        _wClearPhoto.addEventListener('click', () => {
+          infWorkDraftPhoto = '';
+          const lbl = document.getElementById('infWorkAddPhotoLbl');
+          if (lbl) lbl.textContent = '+ Image';
+          _wClearPhoto.remove();
+        });
       }
       const _wPhoto = document.getElementById('infWorkAddPhotoInput');
       if (_wPhoto) {
@@ -13100,25 +13138,44 @@ Rules:
           const target = list.find(x => x.id === id);
           if (!target) return;
           if (!Array.isArray(target.works)) target.works = [];
-          target.works.push({
-            title,
-            customType: rawType,
-            preset,
-            modelId,
-            W, D, H,
-            T: defaultDims.T || 22,
-            primaryWood: state.primaryWood || 'whiteOak',
-            accentWood: state.accentWood || 'maple',
-            photo: photoFinal,
-            sourceUrl: sourceUrl || '',
-            sourceLabel: sourceLabel || '',
-            isCustom: true,
-          });
+          const wasEdit = (infEditWorkIdx !== null && target.works[infEditWorkIdx]);
+          if (wasEdit) {
+            const prev = target.works[infEditWorkIdx];
+            const typeChanged = (rawType || '') !== (prev.customType || prev.preset || '');
+            target.works[infEditWorkIdx] = Object.assign({}, prev, {
+              title,
+              customType: rawType,
+              preset: typeChanged ? preset : (prev.preset || preset),
+              modelId: typeChanged ? modelId : (prev.modelId || modelId),
+              W, D, H,
+              T: prev.T || defaultDims.T || 22,
+              photo: photoFinal,
+              sourceUrl: sourceUrl || '',
+              sourceLabel: sourceLabel || (sourceUrl ? prev.sourceLabel : ''),
+              userEdited: true,
+            });
+          } else {
+            target.works.push({
+              title,
+              customType: rawType,
+              preset,
+              modelId,
+              W, D, H,
+              T: defaultDims.T || 22,
+              primaryWood: state.primaryWood || 'whiteOak',
+              accentWood: state.accentWood || 'maple',
+              photo: photoFinal,
+              sourceUrl: sourceUrl || '',
+              sourceLabel: sourceLabel || '',
+              isCustom: true,
+            });
+          }
           saveInfluences(list);
           infOpenWorkFormId = null;
+          infEditWorkIdx = null;
           infWorkDraftPhoto = '';
           renderInfluences();
-          showToast(`Added "${title}" to ${target.name}`);
+          showToast(wasEdit ? `Updated "${title}"` : `Added "${title}" to ${target.name}`);
         });
       }
       grid.querySelectorAll('.inf-del-btn').forEach(btn => {
