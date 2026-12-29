@@ -13185,10 +13185,25 @@ Rules:
         addBox(lx * 2 - postS, railBotH, postS - 0.006, 0, standBotY + railBotH / 2 - exp * 0.25, -lz - exp * 0.65, 'accent');
         addBox(lx * 2 - postS, railTopH, postS - 0.006, 0, caseBaseY - railTopH / 2, lz + exp * 0.65, 'accent');
         addBox(lx * 2 - postS, railTopH, postS - 0.006, 0, caseBaseY - railTopH / 2, -lz - exp * 0.65, 'accent');
-        // Side infill panels of stand box
+        // Side infill panels of stand box (sealed tightly between posts and top/bottom rails)
+        const standInW = lx * 2 - postS + 0.012;
+        const standInD = lz * 2 - postS + 0.012;
+        const standInH = drawerBandH - railBotH - railTopH + 0.012;
+        const standMidY = standBotY + railBotH + (drawerBandH - railBotH - railTopH) / 2 - exp * 0.12;
         [-lx, lx].forEach(px => {
           const sx = Math.sign(px);
-          addBox(0.016, drawerBandH - railBotH - railTopH + 0.008, lz * 2 - postS, px + sx * exp * 0.85, standBotY + drawerBandH / 2 - exp * 0.12, 0, 'primary');
+          addBox(0.018, standInH, standInD, px + sx * exp * 0.85, standMidY, 0, 'primary');
+        });
+        // Solid rear infill panel closing the back of the lower drawer stand box (matching photo)
+        addBox(standInW, standInH, 0.018, 0, standMidY, -lz + 0.002 - exp * 0.72, 'primary');
+        // Solid top deck & bottom dust panel sealing the stand box (eliminates open gaps under upper cabinet)
+        addBox(standInW + 0.004, 0.016, standInD + 0.004, 0, caseBaseY - 0.008 - exp * 0.04, 0, 'primary');
+        addBox(standInW + 0.004, 0.014, standInD + 0.004, 0, standBotY + 0.007 - exp * 0.30, 0, 'primary');
+        // Side rails framing the top & bottom edges of the stand box
+        [-lx, lx].forEach(px => {
+          const sx = Math.sign(px);
+          addBox(postS - 0.004, railBotH, standInD, px + sx * exp * 0.85, standBotY + railBotH / 2 - exp * 0.25, 0, 'accent');
+          addBox(postS - 0.004, railTopH, standInD, px + sx * exp * 0.85, caseBaseY - railTopH / 2, 0, 'accent');
         });
         // Solid lower filler strip directly below the 2 side-by-side drawers (signature Krenov detail)
         const dBayW = lx * 2 - postS - 0.004;
