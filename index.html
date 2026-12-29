@@ -10836,26 +10836,50 @@ Rules:
         krenov_cabinet_on_stand(W, D, H, Ti) {
           const out = [];
           const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
-          const standH = Math.round(H * 0.46), caseH = H - standH;
-          const cW = Math.round(W * 0.96), cD = Math.round(D * 0.94), baseY = standH;
-          add('Top Panel', cW + 24, cD + 16, Ti, 0, baseY + caseH - Ti / 2, 0, 0, 0, 0, 'primary');
-          add('Bottom Panel', cW + 14, cD + 8, Ti, 0, baseY + Ti / 2, 0, 0, 0, 0, 'primary');
-          add('Left Side Panel', Ti, cD, caseH - 2 * Ti, -cW / 2 + Ti / 2, baseY + caseH / 2, 0, 0, 0, 0, 'primary');
-          add('Right Side Panel', Ti, cD, caseH - 2 * Ti, cW / 2 - Ti / 2, baseY + caseH / 2, 0, 0, 0, 0, 'primary');
-          add('Shelf Panel', cW - 2 * Ti, cD - 40, 14, 0, baseY + caseH * 0.48, -10, 0, 0, 0, 'accent');
-          add('Back Panel', cW - 12, 8, caseH - 12, 0, baseY + caseH / 2, -cD / 2 + 8, 0, 0, 0, 'accent');
-          const dW = Math.round((cW - 2 * Ti - 8) / 2);
-          add('Left Door', dW, 18, caseH - 2 * Ti - 8, -(dW / 2 + 2), baseY + caseH / 2, cD / 2 - 4, 0, 0, 0, 'primary');
-          add('Right Door', dW, 18, caseH - 2 * Ti - 8, (dW / 2 + 2), baseY + caseH / 2, cD / 2 - 4, 0, 0, 0, 'primary');
-          const lx = cW / 2 - 42, lz = cD / 2 - 40;
-          [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', 28, 28, standH, x, standH / 2, z, 0, 0, 0, 'accent'));
-          add('Apron Rail', lx * 2, 20, 44, 0, standH - 22, lz, 0, 0, 0, 'accent');
-          add('Apron Rail', lx * 2, 20, 44, 0, standH - 22, -lz, 0, 0, 0, 'accent');
-          add('Side Apron', 20, lz * 2, 44, -lx, standH - 22, 0, 0, 0, 0, 'accent');
-          add('Side Apron', 20, lz * 2, 44, lx, standH - 22, 0, 0, 0, 0, 'accent');
-          add('Lower Stretcher', lx * 2, 22, 26, 0, Math.round(standH * 0.34), 0, 0, 0, 0, 'accent');
-          add('Side Stretcher', 22, lz * 2, 26, -lx, Math.round(standH * 0.34), 0, 0, 0, 0, 'accent');
-          add('Side Stretcher', 22, lz * 2, 26, lx, Math.round(standH * 0.34), 0, 0, 0, 0, 'accent');
+          // Authentic James Krenov "Oak Cabinet in a Stand" proportions (thekrenovarchive.org):
+          // Full-height slender posts past top rail, floating 2-drawer apron box, tall arched-top upper cabinet w/ 2 doors & 2 shelves
+          const postS = Math.max(24, Math.min(34, Math.round(W * 0.052)));
+          const standBotY = Math.round(H * 0.44);
+          const drawerBandH = Math.round(H * 0.12);
+          const caseBaseY = standBotY + drawerBandH;
+          const caseH = Math.round(H * 0.38);
+          const caseW = Math.round(W - postS * 2 - 20);
+          const caseD = Math.round(D - postS * 2 - 6);
+          const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
+          // 4 full-height slender corner posts
+          [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Full-Height Post', postS, postS, H, x, H / 2, z, 0, 0, 0, 'accent'));
+          // Upper side cap rails connecting front & back posts near top
+          [-lx, lx].forEach(x => add('Top Side Rail', postS - 4, lz * 2 - postS, 26, x, H - 34, 0, 0, 0, 0, 'accent'));
+          // Lower drawer stand frame (front/back/side rails)
+          add('Lower Front Rail', lx * 2 - postS, postS - 4, 24, 0, standBotY + 12, lz, 0, 0, 0, 'accent');
+          add('Lower Back Rail', lx * 2 - postS, postS - 4, 24, 0, standBotY + 12, -lz, 0, 0, 0, 'accent');
+          add('Upper Stand Front Rail', lx * 2 - postS, postS - 4, 20, 0, caseBaseY - 10, lz, 0, 0, 0, 'accent');
+          add('Upper Stand Back Rail', lx * 2 - postS, postS - 4, 20, 0, caseBaseY - 10, -lz, 0, 0, 0, 'accent');
+          [-lx, lx].forEach(x => add('Stand Side Panel', 18, lz * 2 - postS, drawerBandH, x, standBotY + drawerBandH / 2, 0, 0, 0, 0, 'primary'));
+          // 2 side-by-side small drawers in the lower stand bay
+          const dBayW = lx * 2 - postS - 6;
+          const dw = Math.round((dBayW - 6) / 2);
+          const dh = Math.max(40, drawerBandH - 50);
+          const dBoxD = Math.max(120, caseD - 36);
+          const dy = standBotY + drawerBandH / 2;
+          [-1, 1].forEach(dir => {
+            const dx = dir * (dw / 2 + 2);
+            add('Drawer Front', dw, 16, dh, dx, dy, lz - 2, 0, 0, 0, 'primary');
+            add('Drawer Side', 10, dBoxD, dh - 8, dx - dw / 2 + 5, dy, lz - 10 - dBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Side', 10, dBoxD, dh - 8, dx + dw / 2 - 5, dy, lz - 10 - dBoxD / 2, 0, 0, 0, 'primary');
+            add('Drawer Back', Math.max(20, dw - 20), 10, dh - 8, dx, dy, lz - 10 - dBoxD + 5, 0, 0, 0, 'primary');
+            add('Drawer Bottom', Math.max(20, dw - 20), Math.max(20, dBoxD - 10), 6, dx, dy - (dh - 8) / 2 + 5, lz - 10 - dBoxD / 2 + 5, 0, 0, 0, 'accent');
+          });
+          // Tall narrow upper cabinet with arched top, 2 interior shelves & 2 book-matched doors
+          add('Arched Top Panel', caseW + 12, caseD + 8, Math.max(22, Ti + 6), 0, caseBaseY + caseH - Ti / 2, 0, 0, 0, 0, 'primary');
+          add('Bottom Panel', caseW + 12, caseD + 8, Ti, 0, caseBaseY + Ti / 2, 0, 0, 0, 0, 'primary');
+          add('Left Side Panel', Ti, caseD, caseH - 2 * Ti, -caseW / 2 + Ti / 2, caseBaseY + caseH / 2, 0, 0, 0, 0, 'primary');
+          add('Right Side Panel', Ti, caseD, caseH - 2 * Ti, caseW / 2 - Ti / 2, caseBaseY + caseH / 2, 0, 0, 0, 0, 'primary');
+          add('Back Panel', caseW - 12, 8, caseH - 12, 0, caseBaseY + caseH / 2, -caseD / 2 + 8, 0, 0, 0, 'accent');
+          [0.34, 0.67].forEach(f => add('Interior Shelf', caseW - 2 * Ti, caseD - 32, 14, 0, caseBaseY + caseH * f, -8, 0, 0, 0, 'accent'));
+          const doorW = Math.round((caseW - 2 * Ti - 4) / 2);
+          add('Left Door', doorW, 18, caseH - 2 * Ti - 6, -(doorW / 2 + 1), caseBaseY + caseH / 2, caseD / 2 - 2, 0, 0, 0, 'primary');
+          add('Right Door', doorW, 18, caseH - 2 * Ti - 6, (doorW / 2 + 1), caseBaseY + caseH / 2, caseD / 2 - 2, 0, 0, 0, 'primary');
           return out;
         },
         finnjuhl_credenza(W, D, H, Ti) {
@@ -12417,7 +12441,7 @@ Rules:
         era: '1920–2009 · Sweden / USA',
         notes: 'Intimate, poetic cabinetmaking: quiet grain-matched doors, hand-planed textures, delicate proportions, and cabinets elevated on slender stands.',
         works: [
-          { title: 'Cabinet on Stand', modelId: 'krenov_cabinet_on_stand', preset: 'cabinet', W: 640, D: 360, H: 1180, T: 18, primaryWood: 'cherry', accentWood: 'maple', sourceLabel: 'Smithsonian SAAM', sourceUrl: 'https://americanart.si.edu/artwork/cabinet-86014' },
+          { title: 'Cabinet on Stand', modelId: 'krenov_cabinet_on_stand', preset: 'cabinet', W: 560, D: 320, H: 1480, T: 18, primaryWood: 'cherry', accentWood: 'maple', sourceLabel: 'Smithsonian SAAM', sourceUrl: 'https://americanart.si.edu/artwork/cabinet-86014' },
           { title: 'Display Wall Shelf', modelId: 'krenov_wall_shelf', preset: 'wallShelf', W: 900, D: 240, H: 720, T: 18, primaryWood: 'maple', accentWood: 'cherry', sourceLabel: 'The Krenov School', sourceUrl: 'https://thekrenovschool.org/about/founder-james-krenov/' },
         ],
       },
@@ -12971,37 +12995,74 @@ Rules:
       }
 
       if (modelId === 'krenov_cabinet_on_stand') {
-        // James Krenov Cabinet on Stand: every case panel, door, leg, apron & stretcher detaches cleanly
-        const standH = H * 0.46;
-        const caseH = H - standH;
-        const caseW = W * 0.96, caseD = D * 0.94;
-        const baseY = standH;
-        addBox(caseW + 0.024, T, caseD + 0.016, 0, baseY + caseH - T / 2 + exp * 1.25, 0, 'primary');
-        addBox(caseW + 0.014, T, caseD + 0.008, 0, baseY + T / 2 + exp * 0.18, 0, 'primary');
-        addBox(T, caseH - 2 * T, caseD, -caseW / 2 + T / 2 - exp * 1.05, baseY + caseH / 2 + exp * 0.60, 0, 'primary');
-        addBox(T, caseH - 2 * T, caseD, caseW / 2 - T / 2 + exp * 1.05, baseY + caseH / 2 + exp * 0.60, 0, 'primary');
-        addBox(caseW - 2 * T, 0.014, caseD - 0.04, 0, baseY + caseH * 0.48 + exp * 0.60, -0.01 + exp * 0.50, 'accent');
-        addBox(caseW - 0.012, caseH - 0.012, 0.008, 0, baseY + caseH / 2 + exp * 0.60, -caseD / 2 + 0.008 - exp * 1.10, 'accent');
-        const dW = (caseW - 2 * T - 0.008) / 2;
-        [-1, 1].forEach(dir => {
-          const dx = dir * (dW / 2 + 0.002 + exp * 0.30);
-          addBox(dW, caseH - 2 * T - 0.008, 0.018, dx, baseY + caseH / 2 + exp * 0.60, caseD / 2 - 0.004 + exp * 1.25, 'primary');
-          addMesh(new THREE.BoxGeometry(0.010, 0.068, 0.016), metalDark, dir * (0.022 + exp * 0.30), baseY + caseH * 0.50 + exp * 0.60, caseD / 2 + 0.010 + exp * 1.25, 0, 0, 0, false);
-        });
-        const lx = caseW / 2 - 0.042, lz = caseD / 2 - 0.040;
+        // Authentic James Krenov "Oak Cabinet in a Stand" (thekrenovarchive.org):
+        // 4 full-height slender posts past top rail, delicate top side rails, lower 2-drawer stand bay,
+        // floating upper cabinet with gently arched top, 2 interior shelves & 2 book-matched doors w/ dark pulls
+        const postS = Math.max(0.024, Math.min(0.034, W * 0.052));
+        const standBotY = H * 0.44;
+        const drawerBandH = H * 0.12;
+        const caseBaseY = standBotY + drawerBandH;
+        const caseH = H * 0.38;
+        const caseW = Math.max(0.18, W - postS * 2 - 0.020);
+        const caseD = Math.max(0.14, D - postS * 2 - 0.006);
+        const lx = W / 2 - postS / 2, lz = D / 2 - postS / 2;
+        // 4 full-height slender posts with subtle Krenov downward taper/flare
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
-          const legGeo = new THREE.BoxGeometry(0.028, standH, 0.028);
-          addMesh(legGeo, matAccent, px + Math.sign(px) * exp * 0.90, standH / 2 - exp * 0.55, pz + Math.sign(pz) * exp * 0.75, Math.sign(pz) * 0.022, 0, -Math.sign(px) * 0.022);
+          const sx = Math.sign(px), sz = Math.sign(pz);
+          const legGeo = new THREE.BoxGeometry(postS, H, postS);
+          addMesh(legGeo, matAccent, px + sx * exp * 0.85, H / 2, pz + sz * exp * 0.70, sz * 0.012, 0, -sx * 0.016);
         });
-        // Upper aprons pull away from legs on their outward axes
-        addBox(lx * 2, 0.044, 0.020, 0, standH - 0.022 - exp * 0.18, lz + exp * 0.65, 'accent');
-        addBox(lx * 2, 0.044, 0.020, 0, standH - 0.022 - exp * 0.18, -lz - exp * 0.65, 'accent');
-        addBox(0.020, 0.044, lz * 2, -lx - exp * 0.85, standH - 0.022 - exp * 0.18, 0, 'accent');
-        addBox(0.020, 0.044, lz * 2, lx + exp * 0.85, standH - 0.022 - exp * 0.18, 0, 'accent');
-        // Lower cross-stretchers separate cleanly in X and Y
-        addBox(0.022, 0.026, lz * 2, -lx - exp * 0.85, standH * 0.34 - exp * 1.00, 0, 'accent');
-        addBox(0.022, 0.026, lz * 2, lx + exp * 0.85, standH * 0.34 - exp * 1.00, 0, 'accent');
-        addBox(lx * 2, 0.026, 0.022, 0, standH * 0.34 - exp * 1.25, 0, 'accent');
+        // Delicate top side cap rails framing the floating cabinet
+        [-lx, lx].forEach(px => {
+          const sx = Math.sign(px);
+          addBox(postS - 0.004, 0.026, lz * 2 - postS, px + sx * exp * 0.85, H - 0.034 + exp * 0.55, 0, 'accent');
+        });
+        // Lower stand frame rails (below & above the 2-drawer bay)
+        addBox(lx * 2 - postS, 0.024, postS - 0.004, 0, standBotY + 0.012 - exp * 0.25, lz + exp * 0.65, 'accent');
+        addBox(lx * 2 - postS, 0.024, postS - 0.004, 0, standBotY + 0.012 - exp * 0.25, -lz - exp * 0.65, 'accent');
+        addBox(lx * 2 - postS, 0.020, postS - 0.004, 0, caseBaseY - 0.010, lz + exp * 0.65, 'accent');
+        addBox(lx * 2 - postS, 0.020, postS - 0.004, 0, caseBaseY - 0.010, -lz - exp * 0.65, 'accent');
+        [-lx, lx].forEach(px => {
+          const sx = Math.sign(px);
+          addBox(0.018, drawerBandH, lz * 2 - postS, px + sx * exp * 0.85, standBotY + drawerBandH / 2 - exp * 0.12, 0, 'primary');
+        });
+        // 2 side-by-side small drawers with real 4-panel drawer boxes & tiny carved dark pulls
+        const dBayW = lx * 2 - postS - 0.006;
+        const dw = Math.max(0.06, (dBayW - 0.006) / 2);
+        const dh = Math.max(0.04, drawerBandH - 0.050);
+        const dBoxD = Math.max(0.12, caseD - 0.036);
+        const dy = standBotY + drawerBandH / 2 - exp * 0.12;
+        [-1, 1].forEach(dir => {
+          const dx = dir * (dw / 2 + 0.002 + exp * 0.18);
+          const dFz = lz - 0.002 + exp * 1.15;
+          addBox(dw, dh, 0.016, dx, dy, dFz, 'primary');
+          addDrawerBox(dx, dy, dFz - 0.008, dw - 0.012, dh - 0.006, dBoxD);
+          addMesh(new THREE.CylinderGeometry(0.007, 0.005, 0.012, 12), metalDark, dx, dy, dFz + 0.012, Math.PI / 2, 0, 0, false);
+        });
+        // Floating upper cabinet: gently ARCHED top slab (real ExtrudeGeometry!), bottom, sides, back, 2 shelves, 2 doors
+        const archW = caseW + 0.012, archRise = Math.min(0.028, caseH * 0.075), archBaseT = Math.max(0.020, T);
+        const archShp = new THREE.Shape();
+        archShp.moveTo(-archW / 2, 0);
+        archShp.lineTo(archW / 2, 0);
+        archShp.lineTo(archW / 2, archBaseT);
+        archShp.quadraticCurveTo(0, archBaseT + archRise * 2, -archW / 2, archBaseT);
+        archShp.closePath();
+        const archGeo = new THREE.ExtrudeGeometry(archShp, { depth: caseD + 0.008, bevelEnabled: false });
+        archGeo.translate(0, 0, -(caseD + 0.008) / 2);
+        addMesh(archGeo, matPrimary, 0, caseBaseY + caseH - archBaseT + exp * 1.20, 0);
+        addBox(caseW + 0.012, T, caseD + 0.008, 0, caseBaseY + T / 2 + exp * 0.18, 0, 'primary');
+        addBox(T, caseH - 2 * T, caseD, -caseW / 2 + T / 2 - exp * 0.90, caseBaseY + caseH / 2 + exp * 0.60, 0, 'primary');
+        addBox(T, caseH - 2 * T, caseD, caseW / 2 - T / 2 + exp * 0.90, caseBaseY + caseH / 2 + exp * 0.60, 0, 'primary');
+        addBox(caseW - 0.012, caseH - 0.012, 0.008, 0, caseBaseY + caseH / 2 + exp * 0.60, -caseD / 2 + 0.008 - exp * 1.05, 'accent');
+        [0.34, 0.67].forEach(f => {
+          addBox(caseW - 2 * T, 0.014, caseD - 0.032, 0, caseBaseY + caseH * f + exp * 0.60, -0.008 + exp * 0.45, 'accent');
+        });
+        const doorW = Math.max(0.06, (caseW - 2 * T - 0.004) / 2);
+        [-1, 1].forEach(dir => {
+          const dx = dir * (doorW / 2 + 0.001 + exp * 0.25);
+          addBox(doorW, caseH - 2 * T - 0.006, 0.018, dx, caseBaseY + caseH / 2 + exp * 0.60, caseD / 2 - 0.002 + exp * 1.25, 'primary');
+          addMesh(new THREE.CylinderGeometry(0.008, 0.006, 0.014, 12), metalDark, dir * (0.022 + exp * 0.25), caseBaseY + caseH * 0.56 + exp * 0.60, caseD / 2 + 0.012 + exp * 1.25, Math.PI / 2, 0, 0, false);
+        });
         return true;
       }
 
@@ -13380,8 +13441,10 @@ Rules:
       state.presetId = key;
       state.scanCadParts = [];
       state.viewAsCad = false;
-      const _isBcc = /\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(`${work.customType || ''} ${work.title || ''}`);
-      const _exactModelId = work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : null);
+      const _hintStr = `${work.customType || ''} ${work.title || ''}`;
+      const _isBcc = /\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_hintStr);
+      const _isKrenovStand = /oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_hintStr);
+      const _exactModelId = work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null));
       if (_exactModelId) {
         state.customParts = [];
         state.influenceModelId = _exactModelId;
@@ -13521,7 +13584,7 @@ Rules:
               ${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? `<button type="button" id="infWorkClearAiBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Reset AI</button>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="infWorkAiBuildBtn" class="rounded-lg border border-crimson/60 bg-crimson/10 px-2.5 py-1.5 text-[11px] font-semibold text-crimson hover:bg-crimson/20 transition">✨ AI Build 3D</button>
+              <button type="button" id="infWorkAiBuildBtn" class="rounded-lg border border-crimson/60 bg-crimson/10 px-2.5 py-1.5 text-[11px] font-semibold text-crimson hover:bg-crimson/20 transition">✨ HF + AI Build</button>
               <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">${editingWork ? 'Save Changes' : 'Save Item'}</button>
               <button type="button" class="inf-work-cancel-btn rounded-lg border border-borderline px-2.5 py-1.5 text-[11px] text-neutral-300 hover:text-white transition">Cancel</button>
             </div>
@@ -13675,11 +13738,12 @@ Rules:
       const _wAiBuild = document.getElementById('infWorkAiBuildBtn');
       if (_wAiBuild) {
         _wAiBuild.addEventListener('click', async () => {
-          const apiKey = (() => { try { return (localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return ''; } })();
-          if (!apiKey) {
-            showToast('Add your Gemini API key in Shop → Bridge / API first');
-            return;
-          }
+          const geminiKey = (() => { try { return (localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return ''; } })();
+          const hfUrl = (() => {
+            try { return (localStorage.getItem('woodflow_ai_url') || '').trim() || 'https://elpestocontrol-woodflow-3d.hf.space/image-to-3d'; }
+            catch (_) { return 'https://elpestocontrol-woodflow-3d.hf.space/image-to-3d'; }
+          })();
+          const hfKey = (() => { try { return (localStorage.getItem('woodflow_ai_key') || '').trim(); } catch (_) { return ''; } })();
           const title = (document.getElementById('infWorkAddTitle')?.value || '').trim();
           const rawType = (document.getElementById('infWorkAddType')?.value || '').trim();
           const sourceUrl = (document.getElementById('infWorkAddSourceUrl')?.value || '').trim();
@@ -13687,9 +13751,9 @@ Rules:
             showToast('Enter a title or attach at least one reference image');
             return;
           }
-          const W = Number(document.getElementById('infWorkAddW')?.value) || 1600;
-          const D = Number(document.getElementById('infWorkAddD')?.value) || 450;
-          const H = Number(document.getElementById('infWorkAddH')?.value) || 760;
+          let W = Number(document.getElementById('infWorkAddW')?.value) || 1600;
+          let D = Number(document.getElementById('infWorkAddD')?.value) || 450;
+          let H = Number(document.getElementById('infWorkAddH')?.value) || 760;
           const statusEl = document.getElementById('infWorkAiStatus');
           const setSt = (msg, ok = false) => {
             if (!statusEl) return;
@@ -13697,23 +13761,123 @@ Rules:
             statusEl.className = `text-[9.5px] ${ok ? 'text-emerald-400' : 'text-neutral-300'}`;
           };
           _wAiBuild.disabled = true;
-          _wAiBuild.textContent = 'Building…';
+          _wAiBuild.textContent = 'Running…';
+
+          let hfDone = false;
+          let hfRatioNote = '';
+          let hfBlob = null;
+
+          // ===== STEP 1: Hugging Face ZeroGPU (Hunyuan3D) accurate sculpted 3D mesh =====
+          if (infWorkDraftPhotos.length > 0 && hfUrl) {
+            try {
+              const shrink = async (src) => {
+                if (typeof dataUrlToInlinePart === 'function') {
+                  const p = await dataUrlToInlinePart(src, 768, 0.80);
+                  return `data:${p.inline_data.mime_type};base64,${p.inline_data.data}`;
+                }
+                return src;
+              };
+              setSt('Step 1/2: Uploading photos to HF ZeroGPU…');
+              const payload = { image: await shrink(infWorkDraftPhotos[0]) };
+              if (infWorkDraftPhotos.length > 1) {
+                payload.views = {};
+                if (infWorkDraftPhotos[1]) payload.views.left = await shrink(infWorkDraftPhotos[1]);
+                if (infWorkDraftPhotos[2]) payload.views.back = await shrink(infWorkDraftPhotos[2]);
+                if (infWorkDraftPhotos[3]) payload.views.right = await shrink(infWorkDraftPhotos[3]);
+              }
+              const headers = { 'Content-Type': 'application/json' };
+              if (hfKey) headers['Authorization'] = `Bearer ${hfKey}`;
+              const baseEp = hfUrl.replace(/\/+$/, '');
+              let handledAsync = false;
+              try {
+                const startRes = await fetch(`${baseEp}/start`, { method: 'POST', headers, body: JSON.stringify(payload) });
+                if (startRes.ok) {
+                  const sd = await startRes.json().catch(() => ({}));
+                  if (sd && sd.job_id) {
+                    handledAsync = true;
+                    for (let attempt = 0; attempt < 90; attempt++) {
+                      await new Promise(r => setTimeout(r, 2500));
+                      setSt(`Step 1/2: HF 3D mesh generating (${(attempt * 2.5) | 0}s)…`);
+                      const stRes = await fetch(`${baseEp}/status/${sd.job_id}`, { headers: hfKey ? { 'Authorization': `Bearer ${hfKey}` } : {} });
+                      if (!stRes.ok) continue;
+                      const st = await stRes.json().catch(() => ({}));
+                      if (st.status === 'done') {
+                        const rf = await fetch(`${baseEp}/result/${sd.job_id}`, { headers: hfKey ? { 'Authorization': `Bearer ${hfKey}` } : {} });
+                        if (rf.ok) hfBlob = await rf.blob();
+                        break;
+                      } else if (st.status === 'error') {
+                        break;
+                      }
+                    }
+                  }
+                }
+              } catch (_) {}
+              if (!handledAsync && !hfBlob) {
+                const syncRes = await fetch(hfUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
+                if (syncRes.ok) hfBlob = await syncRes.blob();
+              }
+              if (hfBlob && hfBlob.size > 500) {
+                hfDone = true;
+                // Measure exact W:D:H ratio directly from HF GLB mesh bounding box
+                if (typeof THREE !== 'undefined' && typeof THREE.GLTFLoader !== 'undefined') {
+                  try {
+                    const objUrl = URL.createObjectURL(hfBlob);
+                    await new Promise((resolve) => {
+                      new THREE.GLTFLoader().load(objUrl, (gltf) => {
+                        const box = new THREE.Box3().setFromObject(gltf.scene);
+                        const sz = new THREE.Vector3();
+                        box.getSize(sz);
+                        if (sz.x > 0 && sz.y > 0 && sz.z > 0) {
+                          hfRatioNote = `HF 3D mesh bounding ratio W:D:H ≈ ${sz.x.toFixed(2)} : ${sz.z.toFixed(2)} : ${sz.y.toFixed(2)}.`;
+                          // Auto-load sculpted HF mesh into viewer right away
+                          if (typeof loadGlbIntoViewer === 'function') {
+                            try { loadGlbIntoViewer(objUrl, title || 'HF Model'); } catch (_) {}
+                          } else {
+                            state.lastGlbBlobUrl = objUrl;
+                          }
+                        }
+                        resolve();
+                      }, undefined, () => resolve());
+                    });
+                  } catch (_) {}
+                }
+                showToast('Step 1 done: HF 3D mesh ready — separating boards…');
+              }
+            } catch (hfErr) {
+              setSt(`HF skipped (${hfErr?.message || 'offline'}) — continuing to Gemini…`);
+            }
+          }
+
+          // ===== STEP 2: Gemini Vision separates piece into individual wooden boards, cut list & joinery =====
+          if (!geminiKey) {
+            if (hfDone) {
+              setSt('✓ HF 3D mesh loaded (add Gemini key in Shop for board separation)', true);
+              showToast('HF 3D mesh loaded — add Gemini key in Shop for cut list & joinery');
+            } else {
+              setSt('Add your Gemini key in Shop → Bridge / API', false);
+              showToast('Add your Gemini API key in Shop → Bridge / API first');
+            }
+            const btnNow = document.getElementById('infWorkAiBuildBtn');
+            if (btnNow) { btnNow.disabled = false; btnNow.textContent = '✨ HF + AI Build'; }
+            return;
+          }
+
           try {
             const promptText = [
-              `You are a master cabinetmaker and 3D CAD engineer. Build a realistic wooden furniture blueprint made of INDIVIDUAL real boards/panels (NEVER a single solid box for a cabinet or drawer — include separate top, bottom, sides, back, dividers, shelves, doors, drawer fronts + drawer boxes, legs, stretchers, and pulls where visible).`,
+              `You are a master cabinetmaker and 3D CAD engineer. Separate this furniture piece into INDIVIDUAL real wooden boards/panels for a workshop cut list & joinery plan (NEVER a single solid box for a cabinet or drawer — include separate top, bottom, sides, back, dividers, shelves, doors, drawer fronts + drawer boxes, legs, stretchers, and pulls where visible).`,
               `Furniture piece: "${title || rawType}"`,
               rawType ? `Type: ${rawType}` : '',
               sourceUrl ? `Reference URL (context only): ${sourceUrl}` : '',
+              hfRatioNote,
               `Overall bounding dimensions in MILLIMETERS: W=${W}, D=${D}, H=${H}.`,
               `Coordinate system: X = left/right centered at 0 (-W/2..+W/2), Y = height from floor (0..H, floor is Y=0), Z = depth centered at 0 (-D/2 back .. +D/2 front).`,
-              `Return ONLY valid JSON: {"parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
-              `Rules: w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians (usually 0; subtle splay ~0.08–0.16 on angled legs). role is "primary" or "accent". ex/ey/ez are explode offsets in meters (between -0.6 and +0.6) so every part separates cleanly with visible air gap when exploded. Keep it crisp and fast: return 10 to 24 key parts.`,
+              `Return ONLY valid JSON: {"recommendedJoint":"mortise","parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
+              `Rules: recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians. role is "primary" or "accent". ex/ey/ez are explode offsets in meters (-0.6..+0.6). Keep it crisp and fast: return 10 to 24 key parts.`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
-            // Compact 512px JPEGs upload instantly and cut Vision latency dramatically
             const imgs = infWorkDraftPhotos.slice(0, 3);
             for (let ii = 0; ii < imgs.length; ii++) {
-              setSt(`Preparing image ${ii + 1}/${imgs.length}…`);
+              setSt(`Step 2/2: Preparing image ${ii + 1}/${imgs.length}…`);
               try {
                 if (typeof dataUrlToInlinePart === 'function') {
                   contentParts.push(await dataUrlToInlinePart(imgs[ii], 512, 0.72));
@@ -13735,10 +13899,10 @@ Rules:
                 const t0 = Date.now();
                 const tick = setInterval(() => {
                   const sec = Math.floor((Date.now() - t0) / 1000);
-                  setSt(`Building 3D parts (${mName}) · ${sec}s…`);
+                  setSt(`Step 2/2: Separating boards (${mName}) · ${sec}s…`);
                 }, 1000);
-                setSt(`Building 3D parts (${mName})…`);
-                const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                setSt(`Step 2/2: Separating boards (${mName})…`);
+                const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
                 const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
                 const tmr = ctrl ? setTimeout(() => ctrl.abort(), 120000) : null;
                 let res;
@@ -13797,15 +13961,23 @@ Rules:
               };
             });
             infWorkDraftParts = clean;
+            const validJoints = ['none', 'dowels', 'mortise', 'dovetail', 'box', 'dado', 'domino'];
+            if (rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) && state.jointType) {
+              // Store suggestion without overriding user's explicit halfLapDovetail rule
+              if (rawSpec.recommendedJoint !== 'halfLapDovetail') {
+                state.lastAiRecommendedJoint = rawSpec.recommendedJoint;
+              }
+            }
             _rerenderKeepDraft();
-            showToast(`AI built ${clean.length} parts — tap Save to keep`);
+            const jLbl = rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) ? ` · ${rawSpec.recommendedJoint}` : '';
+            showToast(hfDone ? `HF mesh + ${clean.length} boards${jLbl} ready!` : `Built ${clean.length} boards${jLbl} — tap Save to keep`);
           } catch (err) {
             const msg = (err && err.name === 'AbortError') ? 'Timed out — try fewer photos or Wi-Fi' : (err?.message || 'Network error — check API key / Private Relay');
             setSt(`Failed: ${msg}`, false);
             showToast(`AI Build failed: ${msg}`);
           } finally {
             const btnNow = document.getElementById('infWorkAiBuildBtn');
-            if (btnNow) { btnNow.disabled = false; btnNow.textContent = '✨ AI Build 3D'; }
+            if (btnNow) { btnNow.disabled = false; btnNow.textContent = '✨ HF + AI Build'; }
           }
         });
       }
