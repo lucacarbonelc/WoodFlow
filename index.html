@@ -13334,16 +13334,16 @@ Rules:
               `Overall bounding dimensions in MILLIMETERS: W=${W}, D=${D}, H=${H}.`,
               `Coordinate system: X = left/right centered at 0 (-W/2..+W/2), Y = height from floor (0..H, floor is Y=0), Z = depth centered at 0 (-D/2 back .. +D/2 front).`,
               `Return ONLY valid JSON: {"parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
-              `Rules: w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians (usually 0; subtle splay ~0.08–0.16 on angled legs). role is "primary" or "accent". ex/ey/ez are explode offsets in meters (between -0.6 and +0.6) so every part separates cleanly with visible air gap when exploded. Return 8 to 36 parts.`,
+              `Rules: w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians (usually 0; subtle splay ~0.08–0.16 on angled legs). role is "primary" or "accent". ex/ey/ez are explode offsets in meters (between -0.6 and +0.6) so every part separates cleanly with visible air gap when exploded. Keep it crisp and fast: return 10 to 24 key parts.`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
-            // Reuse app's dataUrlToInlinePart (resized JPEG + inline_data snake_case) so iOS Safari doesn't abort
-            const imgs = infWorkDraftPhotos.slice(0, 4);
+            // Compact 512px JPEGs upload instantly and cut Vision latency dramatically
+            const imgs = infWorkDraftPhotos.slice(0, 3);
             for (let ii = 0; ii < imgs.length; ii++) {
               setSt(`Preparing image ${ii + 1}/${imgs.length}…`);
               try {
                 if (typeof dataUrlToInlinePart === 'function') {
-                  contentParts.push(await dataUrlToInlinePart(imgs[ii], 768, 0.78));
+                  contentParts.push(await dataUrlToInlinePart(imgs[ii], 512, 0.72));
                 } else {
                   const m = String(imgs[ii] || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
                   if (m) contentParts.push({ inline_data: { mime_type: m[1], data: m[2] } });
@@ -13359,10 +13359,15 @@ Rules:
             for (let mi = 0; mi < tryModels.length; mi++) {
               const mName = tryModels[mi];
               try {
+                const t0 = Date.now();
+                const tick = setInterval(() => {
+                  const sec = Math.floor((Date.now() - t0) / 1000);
+                  setSt(`Building 3D parts (${mName}) · ${sec}s…`);
+                }, 1000);
                 setSt(`Building 3D parts (${mName})…`);
                 const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
                 const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-                const tmr = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
+                const tmr = ctrl ? setTimeout(() => ctrl.abort(), 120000) : null;
                 let res;
                 try {
                   res = await fetch(ep, {
@@ -13370,11 +13375,12 @@ Rules:
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                       contents: [{ parts: contentParts }],
-                      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+                      generationConfig: { responseMimeType: 'application/json', temperature: 0.1, maxOutputTokens: 4096 },
                     }),
                     signal: ctrl ? ctrl.signal : undefined,
                   });
                 } finally {
+                  clearInterval(tick);
                   if (tmr) clearTimeout(tmr);
                 }
                 const data = await res.json().catch(() => ({}));
