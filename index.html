@@ -13321,7 +13321,7 @@ Rules:
               if (m) contentParts.push({ inlineData: { mimeType: m[1], data: m[2] } });
             });
             const savedModel = (() => { try { return (localStorage.getItem('woodflow_gemini_model') || '').trim(); } catch (_) { return ''; } })();
-            const tryModels = Array.from(new Set([savedModel, 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean)));
+            const tryModels = Array.from(new Set([savedModel, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'].filter(m => m && !/^gemini-2\./i.test(m))));
             let rawSpec = null, lastErr = null;
             for (let mi = 0; mi < tryModels.length; mi++) {
               const mName = tryModels[mi];
