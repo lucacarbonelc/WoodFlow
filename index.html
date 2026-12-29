@@ -10816,7 +10816,20 @@ Rules:
           });
           [-1, 0, 1].forEach(bi => {
             const bx = bi * (bayW + sideT);
-            add('Interior Shelf', Math.round(bayW), cD - 52, 18, bx, bodyCY, -ovZ * 0.25 - 14, 0, 0, 0, 'accent');
+            if (bi === 0) {
+              const dH = (innerH - 36) / 3, dBoxD = Math.max(160, cD - 85), dBoxW = Math.round(bayW - 26), dBoxH = Math.max(36, Math.round(dH - 22));
+              [0, 1, 2].forEach(di => {
+                const dy = legH + slabT + 9 + dH * (di + 0.5) + di * 9;
+                const dFz = cD / 2 - ovZ * 0.25 - 48;
+                add('Drawer Front', Math.round(bayW - 10), 16, Math.max(36, Math.round(dH - 4)), bx, dy, dFz, 0, 0, 0, 'accent');
+                add('Drawer Side', 12, dBoxD, dBoxH, bx - dBoxW / 2 + 6, dy - 4, dFz - 8 - dBoxD / 2, 0, 0, 0, 'primary');
+                add('Drawer Side', 12, dBoxD, dBoxH, bx + dBoxW / 2 - 6, dy - 4, dFz - 8 - dBoxD / 2, 0, 0, 0, 'primary');
+                add('Drawer Back', Math.max(20, dBoxW - 24), 12, dBoxH, bx, dy - 4, dFz - 8 - dBoxD + 6, 0, 0, 0, 'primary');
+                add('Drawer Bottom', Math.max(20, dBoxW - 24), Math.max(20, dBoxD - 12), 6, bx, dy - 4 - dBoxH / 2 + 7, dFz - 8 - dBoxD / 2 + 6, 0, 0, 0, 'accent');
+              });
+            } else {
+              add('Interior Shelf', Math.round(bayW), cD - 52, 18, bx, bodyCY, -ovZ * 0.25 - 14, 0, 0, 0, 'accent');
+            }
             const doorZ = (bi === 0) ? (cD / 2 - ovZ * 0.25 - 28) : (cD / 2 - ovZ * 0.25 - 12);
             const doorW = Math.round(bayW + sideT * 0.85);
             add('Sliding Door', doorW, 18, innerH - 4, bx, bodyCY, doorZ, 0, 0, 0, 'primary');
@@ -12927,11 +12940,22 @@ Rules:
           const dx = k * (bayW + sideT);
           addBox(sideT, innerH, cD - 0.042, dx, bodyCY + exp * 0.55, caseZ - 0.012 + exp * 0.15, 'primary');
         });
-        // 3 interior shelves + 3 sliding doors with vertical wooden pull stiles
+        // Side bays: shelves; Center bay: 3 interior drawer boxes; Front: 3 sliding doors w/ vertical pulls
         [-1, 0, 1].forEach(bi => {
           const bx = bi * (bayW + sideT);
-          addBox(bayW, 0.018, cD - 0.052, bx, bodyCY + exp * 0.55, caseZ - 0.014 + exp * 0.28, 'accent');
-          const doorExp = bi === 0 ? exp * 0.95 : exp * 1.38;
+          if (bi === 0) {
+            const dH = (innerH - 0.036) / 3;
+            [0, 1, 2].forEach(di => {
+              const dy = legH + slabT + 0.009 + dH * (di + 0.5) + di * 0.009 + exp * 0.55 + (di - 1) * exp * 0.14;
+              const dFz = caseZ + cD / 2 - 0.048 + exp * 0.65;
+              const dW = bayW - 0.010;
+              addBox(dW, dH - 0.004, 0.016, bx, dy, dFz, 'accent');
+              addDrawerBox(bx, dy, dFz - 0.008, dW - 0.016, dH - 0.008, Math.max(0.16, cD - 0.085));
+            });
+          } else {
+            addBox(bayW, 0.018, cD - 0.052, bx, bodyCY + exp * 0.55, caseZ - 0.014 + exp * 0.28, 'accent');
+          }
+          const doorExp = bi === 0 ? exp * 1.15 : exp * 1.48;
           const doorZ = caseZ + cD / 2 - (bi === 0 ? 0.028 : 0.012) + doorExp;
           const doorW = bayW + sideT * 0.85;
           addBox(doorW, innerH - 0.004, 0.018, bx, bodyCY + exp * 0.55, doorZ, 'primary');
@@ -13074,10 +13098,7 @@ Rules:
         const formOpen = infOpenWorkFormId === inf.id;
         const worksHtml = (inf.works || []).map((w, wi) => {
           const wPhotos = Array.isArray(w.photos) && w.photos.length ? w.photos : (w.photo ? [w.photo] : []);
-          const mainPhoto = wPhotos[0] || '';
-          const thumb = mainPhoto
-            ? `<img src="${mainPhoto}" alt="${escInfHtml(w.title)}" class="h-11 w-11 rounded-lg object-cover border border-white/10 block" />`
-            : buildWorkSvgPreview(w, 44);
+          const thumb = buildWorkSvgPreview(w, 44);
           const countBadge = wPhotos.length > 1
             ? `<span class="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[8px] font-mono font-bold text-white leading-tight">${wPhotos.length}</span>`
             : '';
@@ -13122,13 +13143,8 @@ Rules:
               <p class="text-[9px] text-neutral-500">Attach up to 8 reference angles. Direct image URLs load as thumbnails; webpage links save as source.</p>
               ${infWorkDraftPhotos.length ? `<button type="button" id="infWorkClearPhotoBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Clear all</button>` : ''}
             </div>
-            <div class="flex items-center justify-between gap-2">
-              <span id="infWorkAiStatus" class="text-[9.5px] ${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? 'text-emerald-400' : 'text-neutral-500'}">${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? `✓ AI Blueprint ready (${infWorkDraftParts.length} parts)` : 'Uses Gemini key from Shop → Bridge / API'}</span>
-              ${Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? `<button type="button" id="infWorkClearAiBtn" class="shrink-0 text-[9px] text-neutral-400 hover:text-crimson underline">Reset AI</button>` : ''}
-            </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" id="infWorkAiBuildBtn" class="rounded-lg border border-crimson/60 bg-crimson/10 px-2.5 py-1.5 text-[11px] font-semibold text-crimson hover:bg-crimson/20 transition">✨ AI Build 3D</button>
-              <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">${editingWork ? 'Save Changes' : 'Save &amp; Build 3D'}</button>
+              <button type="button" data-inf-wsave="${escInfHtml(inf.id)}" class="inf-work-save-btn flex-1 rounded-lg bg-crimson py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">${editingWork ? 'Save Changes' : 'Save Item'}</button>
               <button type="button" class="inf-work-cancel-btn rounded-lg border border-borderline px-2.5 py-1.5 text-[11px] text-neutral-300 hover:text-white transition">Cancel</button>
             </div>
           </div>` : '';
@@ -13269,119 +13285,6 @@ Rules:
               }
             });
           });
-        });
-      }
-      const _wClearAi = document.getElementById('infWorkClearAiBtn');
-      if (_wClearAi) {
-        _wClearAi.addEventListener('click', () => {
-          infWorkDraftParts = null;
-          _rerenderKeepDraft();
-        });
-      }
-      const _wAiBuild = document.getElementById('infWorkAiBuildBtn');
-      if (_wAiBuild) {
-        _wAiBuild.addEventListener('click', async () => {
-          const apiKey = (() => { try { return (localStorage.getItem('woodflow_gemini_key') || '').trim(); } catch (_) { return ''; } })();
-          if (!apiKey) {
-            showToast('Add your Gemini API key in Shop → Bridge / API first');
-            return;
-          }
-          const title = (document.getElementById('infWorkAddTitle')?.value || '').trim();
-          const rawType = (document.getElementById('infWorkAddType')?.value || '').trim();
-          const sourceUrl = (document.getElementById('infWorkAddSourceUrl')?.value || '').trim();
-          if (!title && !infWorkDraftPhotos.length) {
-            showToast('Enter a title or attach at least one reference image');
-            return;
-          }
-          const W = Number(document.getElementById('infWorkAddW')?.value) || 1600;
-          const D = Number(document.getElementById('infWorkAddD')?.value) || 450;
-          const H = Number(document.getElementById('infWorkAddH')?.value) || 760;
-          const statusEl = document.getElementById('infWorkAiStatus');
-          const setSt = (msg, ok = false) => {
-            if (!statusEl) return;
-            statusEl.textContent = msg;
-            statusEl.className = `text-[9.5px] ${ok ? 'text-emerald-400' : 'text-neutral-300'}`;
-          };
-          _wAiBuild.disabled = true;
-          _wAiBuild.textContent = 'Building…';
-          try {
-            const promptText = [
-              `You are a master cabinetmaker and 3D CAD engineer. Build a realistic wooden furniture blueprint made of INDIVIDUAL real boards/panels (NEVER a single solid box for a cabinet or drawer — include separate top, bottom, sides, back, dividers, shelves, doors, drawer fronts + drawer boxes, legs, stretchers, and pulls where visible).`,
-              `Furniture piece: "${title || rawType}"`,
-              rawType ? `Type: ${rawType}` : '',
-              sourceUrl ? `Reference URL (context only): ${sourceUrl}` : '',
-              `Overall bounding dimensions in MILLIMETERS: W=${W}, D=${D}, H=${H}.`,
-              `Coordinate system: X = left/right centered at 0 (-W/2..+W/2), Y = height from floor (0..H, floor is Y=0), Z = depth centered at 0 (-D/2 back .. +D/2 front).`,
-              `Return ONLY valid JSON: {"parts":[{"name":"Top Slab","w":${W},"h":28,"d":${D},"x":0,"y":${H - 14},"z":0,"rx":0,"ry":0,"rz":0,"role":"primary","ex":0,"ey":0.4,"ez":0}]}`,
-              `Rules: w/h/d are board extents along X/Y/Z in mm (each >= 6). rx/ry/rz are radians (usually 0; subtle splay ~0.08–0.16 on angled legs). role is "primary" or "accent". ex/ey/ez are explode offsets in meters (between -0.6 and +0.6) so every part separates cleanly with visible air gap when exploded. Return 8 to 36 parts.`,
-            ].filter(Boolean).join('\n');
-            const contentParts = [{ text: promptText }];
-            infWorkDraftPhotos.forEach(src => {
-              const m = String(src || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-              if (m) contentParts.push({ inlineData: { mimeType: m[1], data: m[2] } });
-            });
-            const savedModel = (() => { try { return (localStorage.getItem('woodflow_gemini_model') || '').trim(); } catch (_) { return ''; } })();
-            const tryModels = Array.from(new Set([savedModel, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'].filter(m => m && !/^gemini-2\./i.test(m))));
-            let rawSpec = null, lastErr = null;
-            for (let mi = 0; mi < tryModels.length; mi++) {
-              const mName = tryModels[mi];
-              setSt(`Analyzing ${infWorkDraftPhotos.length || 'specs'} with ${mName}…`);
-              const ep = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-              const res = await fetch(ep, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  contents: [{ parts: contentParts }],
-                  generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-                }),
-              });
-              const data = await res.json().catch(() => ({}));
-              if (res.ok) {
-                const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                const cleaned = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-                rawSpec = JSON.parse(cleaned);
-                break;
-              }
-              lastErr = new Error((data && data.error && data.error.message) || `Gemini error (${res.status})`);
-            }
-            if (!rawSpec || !Array.isArray(rawSpec.parts) || !rawSpec.parts.length) {
-              throw lastErr || new Error('Gemini returned no valid parts');
-            }
-            const clean = rawSpec.parts.slice(0, 60).map(p => {
-              const w = Math.max(4, Math.min(W * 1.4, Number(p.w) || 20));
-              const h = Math.max(4, Math.min(H * 1.4, Number(p.h) || 20));
-              const d = Math.max(4, Math.min(D * 1.4, Number(p.d) || 20));
-              const x = Number.isFinite(Number(p.x)) ? Number(p.x) : 0;
-              const y = Number.isFinite(Number(p.y)) ? Math.max(h / 2, Number(p.y)) : h / 2;
-              const z = Number.isFinite(Number(p.z)) ? Number(p.z) : 0;
-              const clampRot = (v) => Math.max(-Math.PI, Math.min(Math.PI, Number.isFinite(Number(v)) ? Number(v) : 0));
-              let ex = Number.isFinite(Number(p.ex)) ? Math.max(-0.8, Math.min(0.8, Number(p.ex))) : 0;
-              let ey = Number.isFinite(Number(p.ey)) ? Math.max(-0.8, Math.min(0.8, Number(p.ey))) : 0;
-              let ez = Number.isFinite(Number(p.ez)) ? Math.max(-0.8, Math.min(0.8, Number(p.ez))) : 0;
-              if (ex === 0 && ey === 0 && ez === 0) {
-                ex = (x / Math.max(W / 2, 1)) * 0.25;
-                ey = ((y - H / 2) / Math.max(H / 2, 1)) * 0.25;
-                ez = (z / Math.max(D / 2, 1)) * 0.25;
-              }
-              return {
-                name: String(p.name || 'Board').slice(0, 40),
-                w: Math.round(w), h: Math.round(h), d: Math.round(d),
-                x: Math.round(x), y: Math.round(y), z: Math.round(z),
-                rx: clampRot(p.rx), ry: clampRot(p.ry), rz: clampRot(p.rz),
-                role: p.role === 'accent' ? 'accent' : 'primary',
-                ex: Number(ex.toFixed(3)), ey: Number(ey.toFixed(3)), ez: Number(ez.toFixed(3)),
-              };
-            });
-            infWorkDraftParts = clean;
-            _rerenderKeepDraft();
-            showToast(`AI built ${clean.length} parts — tap Save to keep`);
-          } catch (err) {
-            setSt(`Failed: ${err.message || 'Check API key'}`, false);
-            showToast(`AI Build failed: ${err.message || 'error'}`);
-          } finally {
-            const btnNow = document.getElementById('infWorkAiBuildBtn');
-            if (btnNow) { btnNow.disabled = false; btnNow.textContent = '✨ AI Build 3D'; }
-          }
         });
       }
       const _wSave = grid.querySelector('.inf-work-save-btn');
