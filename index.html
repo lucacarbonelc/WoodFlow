@@ -13558,8 +13558,8 @@ Rules:
         // sculpted S-curve floating walnut armrests (CatmullRomCurve3 + TubeGeometry),
         // horizontal side & seat rails, signature diagonal X-brace cross-stretchers,
         // floating rust/cognac upholstered shell (#8e5236) + warm cream seat pad (#cbb692).
-        const rustMat = new THREE.MeshStandardMaterial({ color: 0x8e5236, roughness: 0.92, metalness: 0.0 });
-        const creamMat = new THREE.MeshStandardMaterial({ color: 0xcbb692, roughness: 0.90, metalness: 0.0 });
+        const rustMat = new THREE.MeshStandardMaterial({ color: 0x5c2e1c, roughness: 0.95, metalness: 0.0 });
+        const creamMat = new THREE.MeshStandardMaterial({ color: 0xa8926e, roughness: 0.92, metalness: 0.0 });
         const lx = W / 2 - 0.046;
         const fz = D / 2 - 0.075;
         const bz = -D / 2 + 0.055;
@@ -13595,8 +13595,8 @@ Rules:
         };
 
         const fRailZ = fz + (fz - 0.022 - fz) * (railY / armFrontY);
-        const bRailZ = (bz - 0.045) + ((bz + 0.145) - (bz - 0.045)) * 0.34;
-        const bRailY = H * 0.945 * 0.34;
+        const bRailZ = (bz - 0.045) + ((bz + 0.085) - (bz - 0.045)) * 0.34;
+        const bRailY = H * 0.935 * 0.34;
 
         // Left & right exposed walnut frames
         [-1, 1].forEach(sx => {
@@ -13605,7 +13605,7 @@ Rules:
           const pFrontBot = new THREE.Vector3(xBot, 0, fz);
           const pFrontTop = new THREE.Vector3(xTop, armFrontY, fz - 0.022);
           const pRearBot  = new THREE.Vector3(xBot, 0, bz - 0.045);
-          const pRearShoulder = new THREE.Vector3(sx * (lx - 0.012), H * 0.945, bz + 0.145);
+          const pRearShoulder = new THREE.Vector3(sx * (lx + 0.008), H * 0.935, bz + 0.085);
           const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.72);
           const pFrontRail = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, railY / armFrontY);
           const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.34);
@@ -13697,7 +13697,7 @@ Rules:
         padMesh.castShadow = true; padMesh.receiveShadow = true;
         padMesh.userData = { partName: 'Seat Cushion Pad', ex: 0, ey: 0.28, ez: 0.10 };
         modelGroup.add(padMesh);
-        return;
+        return true;
       }
 
       if (modelId === 'finnjuhl_53_sofa') {
