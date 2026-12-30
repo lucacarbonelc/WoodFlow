@@ -669,6 +669,7 @@
             <div class="flex items-center gap-1.5 shrink-0">
               <input id="hfGhostOpacity" type="range" min="0" max="100" value="100" class="w-20 accent-cyan-400" title="Adjust HF mesh opacity" />
               <span id="hfGhostPct" class="w-8 text-right font-mono text-cyan-200 tabular-nums">100%</span>
+              <button type="button" id="hfRotBtn" class="rounded border border-borderline px-1.5 py-0.5 text-neutral-300 hover:text-white" title="Rotate HF mesh 90°">↻</button>
               <button type="button" id="hfGhostClearBtn" class="rounded border border-borderline px-1.5 py-0.5 text-neutral-400 hover:text-white" title="Clear HF mesh">×</button>
             </div>
           </div>
@@ -12622,7 +12623,7 @@ Rules:
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
       const _wmHint = `${work.customType || ''} ${work.title || ''}`;
-      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : ''))));
+      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair|45\s*chair|dining_chair)\b/i.test(_wmHint) ? '_svg_armchair' : (/\b(sofa|couch|loveseat|settee)\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : ''))))));
       const preset = work.preset || 'bench';
       let shapes = '';
 
@@ -12776,6 +12777,14 @@ Rules:
           <rect x="55" y="32.5" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="40.8" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="49" width="7" height="1.5" fill="#18181b"/>`;
+      } else if (mid === '_svg_armchair') {
+        shapes = `
+          <line x1="25" y1="36" x2="21" y2="66" stroke="${aDk}" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="55" y1="36" x2="59" y2="66" stroke="${aDk}" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="22" y1="53" x2="58" y2="53" stroke="${a1}" stroke-width="2.6"/>
+          <path d="M26 46 Q40 43 54 46 L52 21 Q40 17 28 21 Z" fill="#8e5236"/>
+          <rect x="27" y="42" width="26" height="5.5" rx="2" fill="#cbb692"/>
+          <path d="M20 38 Q30 34 40 37 Q50 34 60 38" fill="none" stroke="${a1}" stroke-width="3" stroke-linecap="round"/>`;
       } else if (mid === 'finnjuhl_53_sofa') {
         shapes = `
           <rect x="13" y="42" width="3.5" height="22" rx="1" fill="${aDk}"/>
@@ -15533,16 +15542,22 @@ Rules:
       let _ghostOwnerKey = '';
       let _pendingNormGroup = null;
       let _pendingOwnerKey = '';
+      let _rotDeg = 0;
 
       function _applyHfMode() {
         if (!_ghostGroup) return;
         _ghostGroup.visible = (_viewMode !== 'off');
+        _ghostGroup.rotation.y = (_rotDeg * Math.PI) / 180;
+        // Solid shows ONLY the sculpted HF mesh (zero overlapping box template!)
+        if (typeof modelGroup !== 'undefined' && modelGroup) {
+          modelGroup.visible = (_viewMode !== 'solid') || (_ghostOpacity < 0.92);
+        }
         if (_viewMode === 'off') return;
         const isSolid = (_viewMode === 'solid');
         const solidMat = new THREE.MeshStandardMaterial({
-          color: 0xd6cfc4,
-          roughness: 0.62,
-          metalness: 0.06,
+          color: 0x8e7b68,
+          roughness: 0.78,
+          metalness: 0.04,
           transparent: _ghostOpacity < 0.99,
           opacity: _ghostOpacity,
           depthWrite: _ghostOpacity >= 0.85,
@@ -15633,10 +15648,16 @@ Rules:
                   o.material.opacity = _ghostOpacity;
                   o.material.transparent = _ghostOpacity < 0.99;
                   if (o.material.depthWrite !== undefined) o.material.depthWrite = (_viewMode === 'solid' && _ghostOpacity >= 0.85);
+              if (typeof modelGroup !== 'undefined' && modelGroup) modelGroup.visible = (_viewMode !== 'solid') || (_ghostOpacity < 0.92);
                 }
               });
             }
             if (pct) pct.textContent = `${Math.round(_ghostOpacity * 100)}%`;
+          });
+          const rotBtn = document.getElementById('hfRotBtn');
+          if (rotBtn) rotBtn.addEventListener('click', () => {
+            _rotDeg = (_rotDeg + 90) % 360;
+            if (_ghostGroup) _ghostGroup.rotation.y = (_rotDeg * Math.PI) / 180;
           });
           if (clr) clr.addEventListener('click', () => clearGhost());
         }
@@ -15651,6 +15672,8 @@ Rules:
         _ghostOwnerKey = '';
         _pendingNormGroup = null;
         _pendingOwnerKey = '';
+        _rotDeg = 0;
+        if (typeof modelGroup !== 'undefined' && modelGroup) modelGroup.visible = true;
         _ensureGhostBar();
       }
 
