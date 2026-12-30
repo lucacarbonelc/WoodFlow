@@ -3680,14 +3680,24 @@
           if (!mesh || !mesh.geometry) return false;
           if (mesh.userData.__wfBasePos) return true;
           const p = mesh.geometry.parameters;
-          if (!p || !Number.isFinite(p.width) || !Number.isFinite(p.height) || !Number.isFinite(p.depth)) return false;
-          const segX = 18, segY = 3, segZ = 18;
-          const subGeo = new THREE.BoxGeometry(p.width, p.height, p.depth, segX, segY, segZ);
-          mesh.geometry.dispose();
-          mesh.geometry = subGeo;
-          mesh.userData.__wfBasePos = new Float32Array(subGeo.attributes.position.array);
-          mesh.userData.__wfBoxDims = { w: p.width, h: p.height, d: p.depth };
-          // Hide blocky straight edge segments once sculpted so smooth curves stay crisp
+          if (p && Number.isFinite(p.width) && Number.isFinite(p.height) && Number.isFinite(p.depth)) {
+            const segX = 18, segY = 3, segZ = 18;
+            const subGeo = new THREE.BoxGeometry(p.width, p.height, p.depth, segX, segY, segZ);
+            mesh.geometry.dispose();
+            mesh.geometry = subGeo;
+            mesh.userData.__wfBasePos = new Float32Array(subGeo.attributes.position.array);
+            mesh.userData.__wfBoxDims = { w: p.width, h: p.height, d: p.depth };
+            mesh.userData.__wfBoxCenter = { x: 0, y: 0, z: 0 };
+            mesh.children.forEach(ch => { if (ch.isLineSegments) ch.visible = false; });
+            return true;
+          }
+          // Non-box geometries (TubeGeometry, ExtrudeGeometry, CylinderGeometry, LatheGeometry, etc.):
+          // snapshot existing vertices directly so ALL pieces are sculptable with all 9 control points!
+          const pos = mesh.geometry.attributes && mesh.geometry.attributes.position;
+          if (!pos || !pos.array || pos.array.length < 9) return false;
+          const info = _wfEnsureMeshSculptBounds(mesh);
+          if (!info) return false;
+          mesh.userData.__wfBasePos = new Float32Array(pos.array);
           mesh.children.forEach(ch => { if (ch.isLineSegments) ch.visible = false; });
           return true;
         }
@@ -3699,6 +3709,7 @@
           const dims = mesh.userData.__wfBoxDims;
           const pos = mesh.geometry.attributes.position;
           const arr = pos.array;
+          const ctr = mesh.userData.__wfBoxCenter || { x: 0, y: 0, z: 0 };
           const hw = Math.max(0.001, dims.w / 2);
           const hh = Math.max(0.001, dims.h / 2);
           const hd = Math.max(0.001, dims.d / 2);
@@ -3715,24 +3726,49 @@
           const bX_R = (sc.bowXR !== undefined) ? Number(sc.bowXR) : bX;
           const bZ_F = (sc.bowZF !== undefined) ? Number(sc.bowZF) : bZ;
           const bZ_B = (sc.bowZB !== undefined) ? Number(sc.bowZB) : bZ;
+          const cFL = Number(sc.cFL) || 0;
+          const cFR = Number(sc.cFR) || 0;
+          const cBL = Number(sc.cBL) || 0;
+          const cBR = Number(sc.cBR) || 0;
           for (let i = 0; i < arr.length; i += 3) {
             const bx = base[i], by = base[i + 1], bz = base[i + 2];
-            const u = Math.max(-1, Math.min(1, bx / hw));
-            const v = Math.max(-1, Math.min(1, bz / hd));
-            const wTop = Math.max(0, (by + hh) / (2 * hh)); // 1 on top face, 0 on bottom face
+            const u = Math.max(-1, Math.min(1, (bx - ctr.x) / hw));
+            const v = Math.max(-1, Math.min(1, (bz - ctr.z) / hd));
+            const wTop = Math.max(0, ((by - ctr.y) + hh) / (2 * hh)); // 1 on top face, 0 on bottom face
             const cBell = Math.cos(u * Math.PI * 0.5) * Math.cos(v * Math.PI * 0.5);
             const midZ = Math.cos(v * Math.PI * 0.5);
             const midX = Math.cos(u * Math.PI * 0.5);
-            // Smooth Y displacement (center arch/scoop + edge curves)
+            // Smooth Y displacement (center arch/scoop + edge curves + 4 independent corners)
             let dy = cY * cBell * cBell;
             dy += (u < 0 ? eX_L : eX_R) * (u * u) * midZ;
             dy += (v > 0 ? eZ_F : eZ_B) * (v * v) * midX;
+            const tu = (u + 1) * 0.5, tv = (v + 1) * 0.5;
+            dy += cBL * (1 - tu) * (1 - tv) * (1 - tv) * (1 - tu)
+                + cBR * tu * tu * (1 - tv) * (1 - tv)
+                + cFL * (1 - tu) * (1 - tu) * tv * tv
+                + cFR * tu * tu * tv * tv;
             // Smooth X/Z edge bowing (live-edge / convex taper)
             const dx = (u < 0 ? -bX_L : bX_R) * midZ * Math.abs(u);
             const dz = (v > 0 ? bZ_F : -bZ_B) * midX * Math.abs(v);
-            arr[i] = bx + dx;
-            arr[i + 1] = by + dy * (0.25 + 0.75 * wTop);
-            arr[i + 2] = bz + dz;
+            let fx = bx + dx;
+            let fy = by + dy * (0.25 + 0.75 * wTop);
+            let fz = bz + dz;
+            if (Array.isArray(sc.pins) && sc.pins.length > 0) {
+              for (let pi = 0; pi < sc.pins.length; pi++) {
+                const pin = sc.pins[pi];
+                const rr = Math.max(0.02, Number(pin.r) || 0.12);
+                const ddx = bx - (Number(pin.lx) || 0);
+                const ddy = by - (Number(pin.ly) || 0);
+                const ddz = bz - (Number(pin.lz) || 0);
+                const w = Math.exp(-(ddx * ddx + ddy * ddy + ddz * ddz) / (2 * rr * rr));
+                fx += (Number(pin.dx) || 0) * w;
+                fy += (Number(pin.dy) || 0) * w;
+                fz += (Number(pin.dz) || 0) * w;
+              }
+            }
+            arr[i] = fx;
+            arr[i + 1] = fy;
+            arr[i + 2] = fz;
           }
           pos.needsUpdate = true;
           mesh.geometry.computeVertexNormals();
@@ -3749,21 +3785,70 @@
           pointsGuideLine = null;
         }
 
+        function _wfEnsureMeshSculptBounds(mesh) {
+          if (!mesh || !mesh.geometry) return null;
+          if (mesh.userData.__wfBoxDims && mesh.userData.__wfBoxCenter) {
+            return { dims: mesh.userData.__wfBoxDims, ctr: mesh.userData.__wfBoxCenter };
+          }
+          let dims = null, ctr = { x: 0, y: 0, z: 0 };
+          const gp = mesh.geometry.parameters;
+          if (gp && gp.width && gp.height && gp.depth) {
+            dims = { w: gp.width, h: gp.height, d: gp.depth };
+          } else if (mesh.geometry.attributes && mesh.geometry.attributes.position) {
+            if (!mesh.geometry.boundingBox && mesh.geometry.computeBoundingBox) mesh.geometry.computeBoundingBox();
+            const bb = mesh.geometry.boundingBox;
+            if (bb) {
+              dims = {
+                w: Math.max(0.01, bb.max.x - bb.min.x),
+                h: Math.max(0.01, bb.max.y - bb.min.y),
+                d: Math.max(0.01, bb.max.z - bb.min.z),
+              };
+              ctr = {
+                x: (bb.min.x + bb.max.x) * 0.5,
+                y: (bb.min.y + bb.max.y) * 0.5,
+                z: (bb.min.z + bb.max.z) * 0.5,
+              };
+            }
+          }
+          if (!dims) return null;
+          mesh.userData.__wfBoxDims = dims;
+          mesh.userData.__wfBoxCenter = ctr;
+          return { dims, ctr };
+        }
+
         function getSculptHandleWorldPoints(mesh, sc) {
-          const p = mesh.userData.__wfBoxDims || (mesh.geometry && mesh.geometry.parameters ? { w: mesh.geometry.parameters.width, h: mesh.geometry.parameters.height, d: mesh.geometry.parameters.depth } : null);
-          if (!p) return null;
+          const info = _wfEnsureMeshSculptBounds(mesh);
+          if (!info) return null;
+          const p = info.dims, ctr = info.ctr;
           const hw = p.w / 2, hh = p.h / 2, hd = p.d / 2;
           const cY = Number(sc?.centerY) || 0;
           const eX = Number(sc?.edgeX) || 0;
           const eZ = Number(sc?.edgeZ) || 0;
           const bX = Number(sc?.bowX) || 0;
           const bZ = Number(sc?.bowZ) || 0;
+          const bXL = (sc?.bowXL !== undefined ? Number(sc.bowXL) : bX);
+          const bXR = (sc?.bowXR !== undefined ? Number(sc.bowXR) : bX);
+          const bZF = (sc?.bowZF !== undefined ? Number(sc.bowZF) : bZ);
+          const bZB = (sc?.bowZB !== undefined ? Number(sc.bowZB) : bZ);
+          const eXL = (sc?.edgeXL !== undefined ? Number(sc.edgeXL) : eX);
+          const eXR = (sc?.edgeXR !== undefined ? Number(sc.edgeXR) : eX);
+          const eZF = (sc?.edgeZF !== undefined ? Number(sc.edgeZF) : eZ);
+          const eZB = (sc?.edgeZB !== undefined ? Number(sc.edgeZB) : eZ);
+          const cFL = Number(sc?.cFL) || 0;
+          const cFR = Number(sc?.cFR) || 0;
+          const cBL = Number(sc?.cBL) || 0;
+          const cBR = Number(sc?.cBR) || 0;
+          const topY = ctr.y + hh;
           const locals = {
-            center: new THREE.Vector3(0, hh + cY, 0),
-            left:   new THREE.Vector3(-hw - ((sc?.bowXL !== undefined ? sc.bowXL : bX)), hh + ((sc?.edgeXL !== undefined ? sc.edgeXL : eX)), 0),
-            right:  new THREE.Vector3(hw + ((sc?.bowXR !== undefined ? sc.bowXR : bX)), hh + ((sc?.edgeXR !== undefined ? sc.edgeXR : eX)), 0),
-            front:  new THREE.Vector3(0, hh + ((sc?.edgeZF !== undefined ? sc.edgeZF : eZ)), hd + ((sc?.bowZF !== undefined ? sc.bowZF : bZ))),
-            back:   new THREE.Vector3(0, hh + ((sc?.edgeZB !== undefined ? sc.edgeZB : eZ)), -hd - ((sc?.bowZB !== undefined ? sc.bowZB : bZ))),
+            center:     new THREE.Vector3(ctr.x, topY + cY, ctr.z),
+            left:       new THREE.Vector3(ctr.x - hw - bXL, topY + eXL, ctr.z),
+            right:      new THREE.Vector3(ctr.x + hw + bXR, topY + eXR, ctr.z),
+            front:      new THREE.Vector3(ctr.x, topY + eZF, ctr.z + hd + bZF),
+            back:       new THREE.Vector3(ctr.x, topY + eZB, ctr.z - hd - bZB),
+            frontLeft:  new THREE.Vector3(ctr.x - hw - bXL * 0.5, topY + eXL * 0.5 + eZF * 0.5 + cFL, ctr.z + hd + bZF * 0.5),
+            frontRight: new THREE.Vector3(ctr.x + hw + bXR * 0.5, topY + eXR * 0.5 + eZF * 0.5 + cFR, ctr.z + hd + bZF * 0.5),
+            backLeft:   new THREE.Vector3(ctr.x - hw - bXL * 0.5, topY + eXL * 0.5 + eZB * 0.5 + cBL, ctr.z - hd - bZB * 0.5),
+            backRight:  new THREE.Vector3(ctr.x + hw + bXR * 0.5, topY + eXR * 0.5 + eZB * 0.5 + cBR, ctr.z - hd - bZB * 0.5),
           };
           mesh.updateWorldMatrix(true, false);
           const out = {};
@@ -3815,8 +3900,10 @@
             } else {
               const cMm = Math.round((sc.centerY || 0) * 1000);
               const eMm = Math.round(((sc.edgeX || sc.edgeZ || 0)) * 1000);
-              const bMm = Math.round(((sc.bowX || sc.bowZ || 0)) * 1000);
-              st.textContent = `Arch ${cMm >= 0 ? '+' : ''}${cMm} mm · Edge ${eMm >= 0 ? '+' : ''}${eMm} · Bow ${bMm >= 0 ? '+' : ''}${bMm}`;
+              const pinN = Array.isArray(sc.pins) ? sc.pins.length : 0;
+              st.textContent = pinN > 0
+                ? `Piece #${idx + 1} · ${pinN} custom point${pinN === 1 ? '' : 's'} · Drag anywhere`
+                : `Arch ${cMm >= 0 ? '+' : ''}${cMm} mm · Edge ${eMm >= 0 ? '+' : ''}${eMm} · Drag anywhere`;
             }
           }
         }
@@ -3832,9 +3919,13 @@
           const pts = getSculptHandleWorldPoints(mesh, sc);
           if (!pts) { updatePointsUi(); return; }
           const camDist = camera ? camera.position.distanceTo(pts.center) : 1.5;
-          const r = Math.max(0.014, Math.min(0.036, camDist * 0.018));
-          const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, depthTest: false });
-          const linePts = [pts.left, pts.center, pts.right, pts.center, pts.front, pts.center, pts.back];
+          const r = Math.max(0.010, Math.min(0.024, camDist * 0.014));
+          const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, depthTest: false });
+          const linePts = [
+            pts.left, pts.center, pts.right, pts.center, pts.front, pts.center, pts.back,
+            pts.frontLeft, pts.frontRight, pts.frontRight, pts.backRight,
+            pts.backRight, pts.backLeft, pts.backLeft, pts.frontLeft
+          ];
           const lineGeo = new THREE.BufferGeometry().setFromPoints(linePts);
           pointsGuideLine = new THREE.LineSegments(lineGeo, lineMat);
           pointsGuideLine.renderOrder = 998;
@@ -3855,6 +3946,29 @@
             pointsGroup.add(hit);
             pointsHandles.push({ mesh: dot, hitMesh: hit, kind });
           });
+          if (Array.isArray(sc.pins) && sc.pins.length > 0) {
+            const pinMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false });
+            mesh.updateWorldMatrix(true, false);
+            sc.pins.forEach((pin, pi) => {
+              const lp = new THREE.Vector3(
+                (Number(pin.lx) || 0) + (Number(pin.dx) || 0),
+                (Number(pin.ly) || 0) + (Number(pin.dy) || 0),
+                (Number(pin.lz) || 0) + (Number(pin.dz) || 0)
+              ).applyMatrix4(mesh.matrixWorld);
+              const dg = new THREE.SphereGeometry(r * 0.9, 12, 12);
+              const dm = new THREE.Mesh(dg, pinMat);
+              dm.position.copy(lp);
+              dm.renderOrder = 1000;
+              pointsGroup.add(dm);
+              const hg = new THREE.SphereGeometry(r * 3.0, 10, 10);
+              const hm = new THREE.Mesh(hg, hitMat);
+              hm.position.copy(lp);
+              hm.userData.__wfPointKind = 'pin';
+              hm.userData.__wfPinIdx = pi;
+              pointsGroup.add(hm);
+              pointsHandles.push({ mesh: dm, hitMesh: hm, kind: 'pin', pinIdx: pi });
+            });
+          }
           updatePointsUi();
         }
 
@@ -3924,26 +4038,49 @@
         function _tryStartPointDrag(clientX, clientY, source, id) {
           _ptsClientToNdc(clientX, clientY);
           ptsRay.setFromCamera(ptsNdc, camera);
-          // 1) Check if grabbing a control dot
+          // 1) Check if grabbing an existing 9-point dot or custom surface pin
           if (pointsHandles.length > 0) {
             const hits = ptsRay.intersectObjects(pointsHandles.map(h => h.hitMesh), false);
             if (hits.length > 0) {
               const kind = hits[0].object.userData.__wfPointKind;
+              const pinIdx = hits[0].object.userData.__wfPinIdx;
               const idx = state.pointsSelectedIdx;
-              const existing = (state.partSculpts && state.partSculpts[idx]) ? { ...state.partSculpts[idx] } : {};
-              activePointDrag = { kind, partIdx: idx, startX: clientX, startY: clientY, startSculpt: existing, source, id };
+              const existing = (state.partSculpts && state.partSculpts[idx])
+                ? { ...state.partSculpts[idx], pins: Array.isArray(state.partSculpts[idx].pins) ? state.partSculpts[idx].pins.map(p => ({ ...p })) : [] }
+                : { pins: [] };
+              activePointDrag = { kind, pinIdx, partIdx: idx, startX: clientX, startY: clientY, startSculpt: existing, source, id };
               if (typeof controls !== 'undefined' && controls) controls.enabled = false;
               return true;
             }
           }
-          // 2) Otherwise tap a wooden piece to select it for sculpting
+          // 2) Otherwise tap ANYWHERE on a piece to select & freely sculpt that exact spot
           const items = getMoveableChildren().filter(m => m.visible !== false);
           const partHits = ptsRay.intersectObjects(items, false);
           if (partHits.length > 0) {
-            const picked = partHits[0].object;
+            const hit = partHits[0];
+            const picked = hit.object;
             const pIdx = picked.userData.__wfPartIdx;
             if (typeof pIdx === 'number') {
+              const wasSelected = state.pointsSelectedIdx === pIdx;
               state.pointsSelectedIdx = pIdx;
+              if (wasSelected && ensureSubdividedBox(picked)) {
+                // Already selected piece: drop a free-surface pin right at the tapped point and drag immediately!
+                picked.updateWorldMatrix(true, false);
+                const lp = picked.worldToLocal(hit.point.clone());
+                const dims = picked.userData.__wfBoxDims || { w: 0.3, h: 0.3, d: 0.3 };
+                const falloffR = Math.max(0.055, Math.min(0.28, Math.max(dims.w, dims.h, dims.d) * 0.24));
+                const existing = (state.partSculpts && state.partSculpts[pIdx])
+                  ? { ...state.partSculpts[pIdx], pins: Array.isArray(state.partSculpts[pIdx].pins) ? state.partSculpts[pIdx].pins.map(p => ({ ...p })) : [] }
+                  : { pins: [] };
+                existing.pins.push({ lx: lp.x, ly: lp.y, lz: lp.z, dx: 0, dy: 0, dz: 0, r: falloffR });
+                const newPinIdx = existing.pins.length - 1;
+                if (!state.partSculpts) state.partSculpts = {};
+                state.partSculpts[pIdx] = existing;
+                activePointDrag = { kind: 'pin', pinIdx: newPinIdx, partIdx: pIdx, startX: clientX, startY: clientY, startSculpt: { ...existing, pins: existing.pins.map(p => ({ ...p })) }, source, id };
+                if (typeof controls !== 'undefined' && controls) controls.enabled = false;
+                refreshPointsOverlay();
+                return true;
+              }
               refreshPointsOverlay();
             }
           }
@@ -3955,9 +4092,30 @@
           const dyPx = activePointDrag.startY - clientY; // up = positive
           const scale = 0.0008; // ~0.8 mm per screen pixel for fine thumb control
           const clampC = (v) => Math.max(-0.18, Math.min(0.18, v));
-          const sc = { ...activePointDrag.startSculpt };
+          const sc = {
+            ...activePointDrag.startSculpt,
+            pins: Array.isArray(activePointDrag.startSculpt.pins)
+              ? activePointDrag.startSculpt.pins.map(p => ({ ...p }))
+              : []
+          };
           const k = activePointDrag.kind;
-          if (k === 'center') {
+          if (k === 'pin' && typeof activePointDrag.pinIdx === 'number' && sc.pins[activePointDrag.pinIdx]) {
+            const pin = sc.pins[activePointDrag.pinIdx];
+            const items = getMoveableChildren();
+            const mesh = items[activePointDrag.partIdx];
+            const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+            const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+            const worldDelta = new THREE.Vector3()
+              .addScaledVector(camRight, dxPx * scale)
+              .addScaledVector(camUp, dyPx * scale);
+            if (mesh && mesh.getWorldQuaternion) {
+              const invQ = mesh.getWorldQuaternion(new THREE.Quaternion()).invert();
+              worldDelta.applyQuaternion(invQ);
+            }
+            pin.dx = clampC((pin.dx || 0) + worldDelta.x);
+            pin.dy = clampC((pin.dy || 0) + worldDelta.y);
+            pin.dz = clampC((pin.dz || 0) + worldDelta.z);
+          } else if (k === 'center') {
             sc.centerY = clampC((sc.centerY || 0) + dyPx * scale);
           } else if (k === 'left' || k === 'right') {
             const vY = clampC(((k === 'left' ? sc.edgeXL : sc.edgeXR) ?? sc.edgeX ?? 0) + dyPx * scale);
@@ -3980,6 +4138,15 @@
             } else {
               if (k === 'front') { sc.edgeZF = vY; sc.bowZF = vB; }
               else { sc.edgeZB = vY; sc.bowZB = vB; }
+            }
+          } else if (k === 'frontLeft' || k === 'frontRight' || k === 'backLeft' || k === 'backRight') {
+            const mapKey = { frontLeft: 'cFL', frontRight: 'cFR', backLeft: 'cBL', backRight: 'cBR' }[k];
+            const val = clampC((sc[mapKey] || 0) + dyPx * scale);
+            if (state.pointsMirror) {
+              if (k === 'frontLeft' || k === 'frontRight') { sc.cFL = val; sc.cFR = val; }
+              else { sc.cBL = val; sc.cBR = val; }
+            } else {
+              sc[mapKey] = val;
             }
           }
           if (!state.partSculpts) state.partSculpts = {};
@@ -13656,10 +13823,11 @@ Rules:
 
       if (modelId === 'finnjuhl_45_chair') {
         // Authentic Finn Juhl "The 45 Chair" (1945, House of Finn Juhl):
-        // Tapered front legs, forward-swept rear legs rising into a sculpted Y-junction armrest hub
-        // and tapering up the backrest edge, taut smooth S-curve armrests (no exaggerated wave),
-        // horizontal side & seat rails, NON-crossing diagonal side braces ending in their respective legs,
-        // slim floating cognac/rust upholstered shell (#3d1c0f) + tailored oatmeal seat pad (#6b563a).
+        // Tapered front legs, strongly raked DOUBLE-TAPERED rear legs (thickest at the side-rail /
+        // armrest waist, gracefully tapering both down to a slender foot and up to a rounded tip
+        // flanking the upper backrest edge), organically swelled side rails, taut smooth S-curve
+        // armrests merging into a sculpted Y-junction hub, NON-crossing diagonal side braces,
+        // and a slim floating cognac/rust upholstered shell (#3d1c0f) + oatmeal seat pad (#6b563a).
         const rustMat = new THREE.MeshStandardMaterial({ color: 0x3d1c0f, roughness: 0.95, metalness: 0.0 });
         const creamMat = new THREE.MeshStandardMaterial({ color: 0x6b563a, roughness: 0.95, metalness: 0.0 });
         const lx = W / 2 - 0.046;
@@ -13667,7 +13835,7 @@ Rules:
         const bz = -D / 2 + 0.055;
         const armFrontY = H * 0.665;
         const armRearY = H * 0.695;
-        const railY = H * 0.305;
+        const railY = H * 0.295;
         const shellBotY = H * 0.325;
         const shW = Math.max(0.30, W - 0.155);
 
@@ -13675,6 +13843,29 @@ Rules:
           const dir = new THREE.Vector3().subVectors(p2, p1);
           const len = Math.max(0.02, dir.length());
           const geo = new THREE.CylinderGeometry(rTop, rBot, len, 20);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(p1).addScaledVector(dir, 0.5);
+          mesh.position.x += ex * exp;
+          mesh.position.y += ey * exp;
+          mesh.position.z += ez * exp;
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          mesh.userData = { partName: name, ex, ey, ez };
+          modelGroup.add(mesh);
+        };
+
+        const addSwellRod = (p1, p2, rStart, rMid, rEnd, mat, name, ex, ey, ez) => {
+          const dir = new THREE.Vector3().subVectors(p2, p1);
+          const len = Math.max(0.02, dir.length());
+          const prof = [];
+          const steps = 12;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const b = Math.sin(t * Math.PI);
+            const r = rStart + (rEnd - rStart) * t + (rMid - (rStart + (rEnd - rStart) * t)) * b;
+            prof.push(new THREE.Vector2(Math.max(0.004, r), (t - 0.5) * len));
+          }
+          const geo = new THREE.LatheGeometry(prof, 18);
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.copy(p1).addScaledVector(dir, 0.5);
           mesh.position.x += ex * exp;
@@ -13696,9 +13887,13 @@ Rules:
           modelGroup.add(mesh);
         };
 
+        const rearBotZ = bz - 0.088;
+        const rearTopZ = bz + 0.082;
+        const rearTopY = H * 0.915;
         const fRailZ = fz + (fz - 0.022 - fz) * (railY / armFrontY);
-        const bRailZ = (bz - 0.045) + ((bz + 0.092) - (bz - 0.045)) * 0.34;
-        const bRailY = H * 0.895 * 0.34;
+        const bRailT = 0.31;
+        const bRailZ = rearBotZ + (rearTopZ - rearBotZ) * bRailT;
+        const bRailY = rearTopY * bRailT;
 
         // Left & right exposed sculpted walnut frames
         [-1, 1].forEach(sx => {
@@ -13706,43 +13901,53 @@ Rules:
           const xBot = sx * (lx + 0.018);
           const pFrontBot = new THREE.Vector3(xBot, 0, fz);
           const pFrontTop = new THREE.Vector3(xTop, armFrontY, fz - 0.022);
-          const pRearBot  = new THREE.Vector3(xBot, 0, bz - 0.045);
-          const pRearShoulder = new THREE.Vector3(sx * (lx + 0.002), H * 0.895, bz + 0.092);
-          const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.76);
+          const pRearBot  = new THREE.Vector3(xBot + sx * 0.008, 0, rearBotZ);
+          const pRearShoulder = new THREE.Vector3(sx * (lx - 0.004), rearTopY, rearTopZ);
+          const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.72);
           const pFrontRail = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, railY / armFrontY);
-          const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.34);
-          const pFrontLow  = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, 0.16);
-          const pRearLow   = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.36);
+          const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, bRailT);
+          const pFrontLow  = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, 0.14);
+          const pRearLow   = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.33);
 
           // Front tapered leg
-          addRod(pFrontBot, pFrontTop, 0.011, 0.019, matAccent, sx < 0 ? 'Left Front Leg' : 'Right Front Leg', sx * 0.16, -0.04, 0.12);
-          // Rear tapered leg sweeping up through the armrest Y-junction to the backrest shoulder
-          addRod(pRearBot, pRearShoulder, 0.012, 0.020, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
-          // Horizontal side rail joining front & rear legs
-          addRod(pFrontRail, pRearRail, 0.015, 0.015, matAccent, sx < 0 ? 'Left Side Rail' : 'Right Side Rail', sx * 0.18, -0.05, 0);
+          addRod(pFrontBot, pFrontTop, 0.0105, 0.019, matAccent, sx < 0 ? 'Left Front Leg' : 'Right Front Leg', sx * 0.16, -0.04, 0.12);
+          // Double-tapered rear leg: slender foot -> fullest sculpted waist at armrest Y-junction -> slender tip flanking backrest
+          addSwellRod(pRearBot, pRearArm, 0.0105, 0.0175, 0.0205, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
+          addRod(pRearArm, pRearShoulder, 0.0195, 0.0095, matAccent, sx < 0 ? 'Left Rear Upper Leg' : 'Right Rear Upper Leg', sx * 0.16, 0.04, -0.14);
+
+          // Rounded finial cap at upper backrest tip
+          const capR = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 14, 10), matAccent);
+          capR.position.copy(pRearShoulder);
+          capR.position.x += sx * 0.16 * exp; capR.position.y += 0.04 * exp; capR.position.z -= 0.14 * exp;
+          capR.castShadow = true;
+          capR.userData = { partName: sx < 0 ? 'Left Rear Tip' : 'Right Rear Tip', ex: sx * 0.16, ey: 0.04, ez: -0.14 };
+          modelGroup.add(capR);
+
+          // Sculpted bowed side rail joining front & rear legs organically
+          addSwellRod(pFrontRail, pRearRail, 0.0125, 0.019, 0.0135, matAccent, sx < 0 ? 'Left Side Rail' : 'Right Side Rail', sx * 0.18, -0.05, 0);
 
           // NON-crossing diagonal side brace ending cleanly in its respective bottom front leg and rear leg/rail junction
-          addRod(pFrontLow, pRearLow, 0.0085, 0.0085, matAccent, sx < 0 ? 'Left Diagonal Brace' : 'Right Diagonal Brace', sx * 0.18, -0.12, 0);
+          addRod(pFrontLow, pRearLow, 0.008, 0.008, matAccent, sx < 0 ? 'Left Diagonal Brace' : 'Right Diagonal Brace', sx * 0.18, -0.12, 0);
 
           // Taut, silky-smooth sculpted walnut armrest sweeping directly into the rear leg Y-junction hub
           const armPts = [
             new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
             new THREE.Vector3(sx * (lx + 0.003), armFrontY - 0.010, fz * 0.45),
             new THREE.Vector3(sx * (lx + 0.005), armFrontY - 0.026, -0.02),
-            new THREE.Vector3(sx * (lx + 0.004), armRearY - 0.022, pRearArm.z + 0.055),
+            new THREE.Vector3(sx * (lx + 0.004), armRearY - 0.026, pRearArm.z + 0.055),
             new THREE.Vector3(pRearArm.x, pRearArm.y, pRearArm.z),
           ];
-          addTube(armPts, 0.0165, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
+          addTube(armPts, 0.016, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
 
           // Sculpted front elbow cap & rear Y-junction blend node
-          const knF = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
+          const knF = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), matPrimary);
           knF.position.copy(pFrontTop);
           knF.position.x += sx * 0.22 * exp; knF.position.y += 0.10 * exp; knF.position.z += 0.10 * exp;
           knF.castShadow = true;
           knF.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', ex: sx * 0.22, ey: 0.10, ez: 0.10 };
           modelGroup.add(knF);
 
-          const knR = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
+          const knR = new THREE.Mesh(new THREE.SphereGeometry(0.0195, 16, 12), matPrimary);
           knR.position.copy(pRearArm);
           knR.position.x += sx * 0.20 * exp; knR.position.y += 0.08 * exp; knR.position.z -= 0.08 * exp;
           knR.castShadow = true;
@@ -13750,9 +13955,11 @@ Rules:
           modelGroup.add(knR);
         });
 
-        // Front & rear horizontal seat stretchers
-        addRod(new THREE.Vector3(-lx, railY, fRailZ), new THREE.Vector3(lx, railY, fRailZ), 0.014, 0.014, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
-        addRod(new THREE.Vector3(-lx, bRailY, bRailZ), new THREE.Vector3(lx, bRailY, bRailZ), 0.014, 0.014, matAccent, 'Rear Seat Rail', 0, -0.06, -0.16);
+        // Front & rear horizontal seat stretchers (matching exact leg X at rail height)
+        const fRailX = lx + 0.018 * (1 - railY / armFrontY);
+        const bRailX = lx + 0.026 * (1 - bRailT) - 0.004 * bRailT;
+        addRod(new THREE.Vector3(-fRailX, railY, fRailZ), new THREE.Vector3(fRailX, railY, fRailZ), 0.0135, 0.0135, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
+        addRod(new THREE.Vector3(-bRailX, bRailY, bRailZ), new THREE.Vector3(bRailX, bRailY, bRailZ), 0.0135, 0.0135, matAccent, 'Rear Seat Rail', 0, -0.06, -0.16);
 
         // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry)
         const shellShape = new THREE.Shape();
