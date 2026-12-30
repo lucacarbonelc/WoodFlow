@@ -13554,9 +13554,9 @@ Rules:
 
       if (modelId === 'finnjuhl_45_chair') {
         // Authentic Finn Juhl "The 45 Chair" (1945, House of Finn Juhl):
-        // Tapered front legs, dramatically raked rear legs reaching backrest shoulder,
-        // sculpted S-curve floating walnut armrests (TubeGeometry/CatmullRomCurve3),
-        // horizontal side rails, signature diagonal X-brace stretchers,
+        // Tapered front legs, dramatically raked rear legs reaching shoulder height,
+        // sculpted S-curve floating walnut armrests (CatmullRomCurve3 + TubeGeometry),
+        // horizontal side & seat rails, signature diagonal X-brace cross-stretchers,
         // floating rust/cognac upholstered shell (#8e5236) + warm cream seat pad (#cbb692).
         const rustMat = new THREE.MeshStandardMaterial({ color: 0x8e5236, roughness: 0.92, metalness: 0.0 });
         const creamMat = new THREE.MeshStandardMaterial({ color: 0xcbb692, roughness: 0.90, metalness: 0.0 });
@@ -13575,21 +13575,28 @@ Rules:
           const geo = new THREE.CylinderGeometry(rTop, rBot, len, 18);
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.copy(p1).addScaledVector(dir, 0.5);
+          mesh.position.x += ex * exp;
+          mesh.position.y += ey * exp;
+          mesh.position.z += ez * exp;
           mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
           mesh.castShadow = true; mesh.receiveShadow = true;
           mesh.userData = { partName: name, ex, ey, ez };
-          group.add(mesh);
+          modelGroup.add(mesh);
         };
 
-        const addTube = (pts, radius, mat, name, ex, ey, ez, scaleX = 1.0, scaleY = 1.0) => {
+        const addTube = (pts, radius, mat, name, ex, ey, ez) => {
           const curve = new THREE.CatmullRomCurve3(pts);
           const geo = new THREE.TubeGeometry(curve, 36, radius, 14, false);
-          if (scaleX !== 1.0 || scaleY !== 1.0) geo.scale(scaleX, scaleY, 1.0);
           const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(ex * exp, ey * exp, ez * exp);
           mesh.castShadow = true; mesh.receiveShadow = true;
           mesh.userData = { partName: name, ex, ey, ez };
-          group.add(mesh);
+          modelGroup.add(mesh);
         };
+
+        const fRailZ = fz + (fz - 0.022 - fz) * (railY / armFrontY);
+        const bRailZ = (bz - 0.045) + ((bz + 0.145) - (bz - 0.045)) * 0.34;
+        const bRailY = H * 0.945 * 0.34;
 
         // Left & right exposed walnut frames
         [-1, 1].forEach(sx => {
@@ -13603,13 +13610,10 @@ Rules:
           const pFrontRail = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, railY / armFrontY);
           const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.34);
 
-          // Front leg (tapered cylinder)
-          addRod(pFrontBot, pFrontTop, 0.011, 0.019, accentMat, sx < 0 ? 'Left Front Leg' : 'Right Front Leg', sx * 0.16, -0.04, 0.12);
-          // Rear raked leg sweeping all the way up past armrest to backrest shoulder
-          addRod(pRearBot, pRearShoulder, 0.012, 0.020, accentMat, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
-          // Horizontal sculpted side rail joining front & rear legs
-          addRod(pFrontRail, pRearRail, 0.015, 0.015, accentMat, sx < 0 ? 'Left Side Rail' : 'Right Side Rail', sx * 0.18, -0.05, 0);
-          // Signature sculpted S-curve floating walnut armrest
+          addRod(pFrontBot, pFrontTop, 0.011, 0.019, matAccent, sx < 0 ? 'Left Front Leg' : 'Right Front Leg', sx * 0.16, -0.04, 0.12);
+          addRod(pRearBot, pRearShoulder, 0.012, 0.020, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
+          addRod(pFrontRail, pRearRail, 0.015, 0.015, matAccent, sx < 0 ? 'Left Side Rail' : 'Right Side Rail', sx * 0.18, -0.05, 0);
+
           const armPts = [
             new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
             new THREE.Vector3(sx * (lx + 0.004), armFrontY - 0.032, fz * 0.42),
@@ -13617,28 +13621,27 @@ Rules:
             new THREE.Vector3(sx * (lx - 0.006), armRearY - 0.042, pRearArm.z + 0.065),
             new THREE.Vector3(pRearArm.x, pRearArm.y, pRearArm.z),
           ];
-          addTube(armPts, 0.017, primaryMat, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
-          // Front knuckle rounded joint cap
-          const kn = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), primaryMat);
+          addTube(armPts, 0.017, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
+
+          const kn = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
           kn.position.copy(pFrontTop);
+          kn.position.x += sx * 0.22 * exp;
+          kn.position.y += 0.10 * exp;
+          kn.position.z += 0.10 * exp;
           kn.castShadow = true;
           kn.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', ex: sx * 0.22, ey: 0.10, ez: 0.10 };
-          group.add(kn);
+          modelGroup.add(kn);
         });
 
         // Front & rear horizontal seat stretchers
-        const fRailY = railY;
-        const fRailZ = THREE.MathUtils.lerp(fz, fz - 0.022, fRailY / armFrontY);
-        const bRailZ = THREE.MathUtils.lerp(bz - 0.045, bz + 0.145, 0.34);
-        const bRailY = THREE.MathUtils.lerp(0, H * 0.945, 0.34);
-        addRod(new THREE.Vector3(-lx, fRailY, fRailZ), new THREE.Vector3(lx, fRailY, fRailZ), 0.014, 0.014, accentMat, 'Front Seat Rail', 0, -0.06, 0.16);
-        addRod(new THREE.Vector3(-lx, bRailY, bRailZ), new THREE.Vector3(lx, bRailY, bRailZ), 0.014, 0.014, accentMat, 'Rear Seat Rail', 0, -0.06, -0.16);
+        addRod(new THREE.Vector3(-lx, railY, fRailZ), new THREE.Vector3(lx, railY, fRailZ), 0.014, 0.014, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
+        addRod(new THREE.Vector3(-lx, bRailY, bRailZ), new THREE.Vector3(lx, bRailY, bRailZ), 0.014, 0.014, matAccent, 'Rear Seat Rail', 0, -0.06, -0.16);
 
         // Signature diagonal X-brace cross-stretchers beneath the seat
-        addRod(new THREE.Vector3(-lx, H * 0.12, fz - 0.01), new THREE.Vector3(lx, bRailY - 0.01, bRailZ), 0.0085, 0.0085, accentMat, 'Diagonal Cross Brace A', -0.06, -0.14, 0);
-        addRod(new THREE.Vector3(lx, H * 0.12, fz - 0.01), new THREE.Vector3(-lx, bRailY - 0.01, bRailZ), 0.0085, 0.0085, accentMat, 'Diagonal Cross Brace B', 0.06, -0.14, 0);
+        addRod(new THREE.Vector3(-lx, H * 0.12, fz - 0.01), new THREE.Vector3(lx, bRailY - 0.01, bRailZ), 0.0085, 0.0085, matAccent, 'Diagonal Cross Brace A', -0.06, -0.14, 0);
+        addRod(new THREE.Vector3(lx, H * 0.12, fz - 0.01), new THREE.Vector3(-lx, bRailY - 0.01, bRailZ), 0.0085, 0.0085, matAccent, 'Diagonal Cross Brace B', 0.06, -0.14, 0);
 
-        // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry!)
+        // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry)
         const shellShape = new THREE.Shape();
         shellShape.moveTo(fz - 0.015, shellBotY + 0.045);
         shellShape.quadraticCurveTo(fz + 0.025, shellBotY + 0.095, fz - 0.015, shellBotY + 0.115);
@@ -13661,9 +13664,10 @@ Rules:
         shellGeo.rotateY(-Math.PI / 2);
         shellGeo.translate(shW / 2, 0, 0);
         const shellMesh = new THREE.Mesh(shellGeo, rustMat);
+        shellMesh.position.set(0, 0.18 * exp, -0.06 * exp);
         shellMesh.castShadow = true; shellMesh.receiveShadow = true;
         shellMesh.userData = { partName: 'Upholstered Shell', ex: 0, ey: 0.18, ez: -0.06 };
-        group.add(shellMesh);
+        modelGroup.add(shellMesh);
 
         // Separate plush warm cream/oatmeal seat cushion pad resting flush on the seat pan
         const padW = shW - 0.028;
@@ -13688,11 +13692,11 @@ Rules:
         });
         padGeo.rotateX(Math.PI / 2);
         const padMesh = new THREE.Mesh(padGeo, creamMat);
-        padMesh.position.set(0, shellBotY + 0.155, (fz + (bz + 0.24)) / 2 + 0.015);
+        padMesh.position.set(0, shellBotY + 0.155 + 0.28 * exp, (fz + (bz + 0.24)) / 2 + 0.015 + 0.10 * exp);
         padMesh.rotation.x = -0.045;
         padMesh.castShadow = true; padMesh.receiveShadow = true;
         padMesh.userData = { partName: 'Seat Cushion Pad', ex: 0, ey: 0.28, ez: 0.10 };
-        group.add(padMesh);
+        modelGroup.add(padMesh);
         return;
       }
 
