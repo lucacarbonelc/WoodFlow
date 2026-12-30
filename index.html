@@ -12986,7 +12986,14 @@ Rules:
           } else {
             geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
           }
-          const m = new THREE.Mesh(geo, p.role === 'accent' ? matAccent : matPrimary);
+          const _mMat = p.role === 'fabric'
+            ? new THREE.MeshStandardMaterial({ color: 0x2b231e, roughness: 0.92, metalness: 0.0 })
+            : (p.role === 'brass'
+              ? new THREE.MeshStandardMaterial({ color: 0xc2a15a, roughness: 0.35, metalness: 0.78 })
+              : (p.role === 'glass'
+                ? new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.28, depthWrite: false })
+                : (p.role === 'accent' ? matAccent : matPrimary)));
+          const m = new THREE.Mesh(geo, _mMat);
           m.position.set(
             (p.x / 1000) + (p.ex || 0) * exp,
             (p.y / 1000) + (p.ey || 0) * exp,
@@ -13742,6 +13749,89 @@ Rules:
       return false;
     }
 
+    // Canonical 26-type furniture catalog (grouped dropdown + auto-migration for existing manual entries)
+    const WF_FURNITURE_GROUPS = [
+      { group: 'Seating', items: [
+        ['sofa', 'Sofa / Loveseat'],
+        ['armchair', 'Armchair / Lounge Chair'],
+        ['dining_chair', 'Dining Chair'],
+        ['bar_stool', 'Bar / Counter Stool'],
+        ['stool', 'Stool'],
+        ['bench', 'Bench'],
+        ['chaise_lounge', 'Chaise Lounge'],
+      ]},
+      { group: 'Tables & Desks', items: [
+        ['dining_table', 'Dining Table'],
+        ['coffee_table', 'Coffee Table'],
+        ['side_table', 'Side / End Table'],
+        ['console_table', 'Console Table'],
+        ['desk', 'Desk / Writing Table'],
+      ]},
+      { group: 'Storage & Casework', items: [
+        ['post_frame_drawers', 'Post-Frame Drawer Cabinet'],
+        ['dresser', 'Dresser / Chest of Drawers'],
+        ['nightstand', 'Nightstand'],
+        ['cabinet_on_stand', 'Cabinet on Stand'],
+        ['sideboard_doors', 'Sideboard / Credenza'],
+        ['wardrobe', 'Wardrobe / Armoire'],
+        ['shelving', 'Bookcase / Shelving'],
+        ['wall_shelf', 'Wall / Floating Shelf'],
+        ['media_console', 'Media Console / TV Stand'],
+        ['display_cabinet', 'Display Cabinet / Vitrine'],
+      ]},
+      { group: 'Bedroom', items: [
+        ['bed_frame', 'Bed Frame'],
+        ['daybed', 'Daybed'],
+      ]},
+      { group: 'Workshop & Architectural', items: [
+        ['workbench', 'Workbench'],
+        ['room_divider', 'Room Divider / Screen'],
+      ]},
+    ];
+    const WF_FURNITURE_LABEL = {};
+    WF_FURNITURE_GROUPS.forEach(g => g.items.forEach(([k, lbl]) => { WF_FURNITURE_LABEL[k] = lbl; }));
+    function wfMatchTemplateKey(hint) {
+      const s = String(hint || '').trim();
+      if (WF_FURNITURE_LABEL[s]) return s;
+      if (/\b(sofa|couch|loveseat|settee)\b/i.test(s)) return 'sofa';
+      if (/\b(chaise|recliner|lounger)\b/i.test(s)) return 'chaise_lounge';
+      if (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair)\b/i.test(s)) return 'armchair';
+      if (/\b(dining\s*chair|side\s*chair|chair)\b/i.test(s)) return 'dining_chair';
+      if (/\b(bar\s*stool|counter\s*stool)\b/i.test(s)) return 'bar_stool';
+      if (/\b(stool|tabouret|pouf)\b/i.test(s)) return 'stool';
+      if (/\b(daybed)\b/i.test(s)) return 'daybed';
+      if (/\b(bed\s*frame|bed|headboard|mattress)\b/i.test(s)) return 'bed_frame';
+      if (/\b(workbench|shop\s*bench|worktable)\b/i.test(s)) return 'workbench';
+      if (/\b(room\s*divider|folding\s*screen|screen)\b/i.test(s)) return 'room_divider';
+      if (/\b(coffee\s*table|low\s*table)\b/i.test(s)) return 'coffee_table';
+      if (/\b(side\s*table|end\s*table)\b/i.test(s)) return 'side_table';
+      if (/\b(console\s*table|hall\s*table)\b/i.test(s)) return 'console_table';
+      if (/\b(desk|secretary|writing\s*table)\b/i.test(s)) return 'desk';
+      if (/\b(dining\s*table|table)\b/i.test(s)) return 'dining_table';
+      if (/\b(nightstand|bedside)\b/i.test(s)) return 'nightstand';
+      if (/\b(silverware\s*cabinet|post.?frame.*drawer)\b/i.test(s)) return 'post_frame_drawers';
+      if (/\b(dresser|chest\s*of\s*drawers|commode|tallboy|tansu)\b/i.test(s)) return 'dresser';
+      if (/\b(vitrine|display\s*cabinet|curio|china\s*cabinet)\b/i.test(s)) return 'display_cabinet';
+      if (/\b(wardrobe|armoire|closet)\b/i.test(s)) return 'wardrobe';
+      if (/\b(media\s*console|tv\s*stand|tv\s*unit)\b/i.test(s)) return 'media_console';
+      if (/\b(wall\s*shelf|floating\s*shelf)\b/i.test(s)) return 'wall_shelf';
+      if (/\b(bookcase|bookshelf|shelving|etagere|shelf)\b/i.test(s)) return 'shelving';
+      if (/\b(cabinet\s*(on|in)\s*a?\s*stand)\b/i.test(s)) return 'cabinet_on_stand';
+      if (/\b(sideboard|credenza|buffet)\b/i.test(s)) return 'sideboard_doors';
+      if (/\b(bench|pew)\b/i.test(s)) return 'bench';
+      if (/\b(cabinet|cupboard)\b/i.test(s)) return 'cabinet_on_stand';
+      return 'sideboard_doors';
+    }
+    function wfFurnitureOptionsHtml(selectedKey) {
+      const sel = WF_FURNITURE_LABEL[selectedKey] ? selectedKey : '';
+      return WF_FURNITURE_GROUPS.map(g =>
+        `<optgroup label="${g.group}">` +
+        g.items.map(([k, lbl]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${lbl}</option>`).join('') +
+        `</optgroup>`
+      ).join('');
+    }
+    window.wfMatchTemplateKey = wfMatchTemplateKey;
+
     function getInfluences() {
       const defMap = new Map(DEFAULT_INFLUENCES.map(d => [d.id, d]));
       try {
@@ -13760,11 +13850,30 @@ Rules:
                   worksChanged = true;
                   return Object.assign({}, w, { modelId: dw.modelId, W: dw.W, D: dw.D, H: dw.H, T: dw.T, sourceUrl: dw.sourceUrl, sourceLabel: dw.sourceLabel });
                 }
+                const _tplK = (w.templateId && WF_FURNITURE_LABEL[w.templateId]) ? w.templateId : wfMatchTemplateKey(`${w.customType || ''} ${w.title || ''} ${w.preset || ''}`);
+                if (w.templateId !== _tplK || (w.customType && !WF_FURNITURE_LABEL[w.templateId])) {
+                  worksChanged = true;
+                  return Object.assign({}, w, { templateId: _tplK, customType: WF_FURNITURE_LABEL[_tplK] || w.customType });
+                }
                 return w;
               });
               if (item.era !== def.era || worksChanged) {
                 changed = true;
                 return Object.assign({}, item, { era: def.era, works: nextWorks });
+              }
+            } else if (Array.isArray(item.works)) {
+              let worksChanged = false;
+              const nextWorks = item.works.map(w => {
+                const _tplK = (w.templateId && WF_FURNITURE_LABEL[w.templateId]) ? w.templateId : wfMatchTemplateKey(`${w.customType || ''} ${w.title || ''} ${w.preset || ''}`);
+                if (w.templateId !== _tplK) {
+                  worksChanged = true;
+                  return Object.assign({}, w, { templateId: _tplK, customType: WF_FURNITURE_LABEL[_tplK] || w.customType });
+                }
+                return w;
+              });
+              if (worksChanged) {
+                changed = true;
+                return Object.assign({}, item, { works: nextWorks });
               }
             }
             return item;
@@ -13910,7 +14019,10 @@ Rules:
             ${editingWork ? `<div class="text-[9.5px] font-semibold uppercase tracking-wide text-crimson">Editing: ${escInfHtml(editingWork.title)}</div>` : ''}
             <input id="infWorkAddTitle" type="text" value="${editingWork ? escInfHtml(editingWork.title || '') : ''}" placeholder="Item title (e.g. Platform Bed Frame)" class="w-full rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
             <div class="grid grid-cols-2 gap-1.5">
-              <input id="infWorkAddType" type="text" value="${editingWork ? escInfHtml(editingWork.customType || editingWork.preset || '') : ''}" placeholder="Type (e.g. Bed Frame, Desk, Chair…)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
+              <select id="infWorkAddType" class="rounded-lg border border-borderline bg-surface px-2 py-1.5 text-white outline-none focus:border-crimson" title="Select exact furniture type">
+                <option value="">Type (auto-detect or choose)…</option>
+                ${wfFurnitureOptionsHtml(editingWork ? (editingWork.templateId || wfMatchTemplateKey(`${editingWork.customType || ''} ${editingWork.title || ''} ${editingWork.preset || ''}`)) : '')}
+              </select>
               <label class="flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-borderline bg-surface px-2 py-1.5 text-[10px] text-neutral-300 hover:border-crimson">
                 <span id="infWorkAddPhotoLbl">${infWorkDraftPhotos.length ? `+ Images (${infWorkDraftPhotos.length})` : '+ Images'}</span>
                 <input id="infWorkAddPhotoInput" type="file" accept="image/*" multiple class="hidden" />
@@ -14230,7 +14342,7 @@ Rules:
               hfRatioNote,
               hfSliceSummary,
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
-              `Allowed templates: "post_frame_drawers" (post-frame cabinet w/ multi-column drawers & optional open-front top gallery rail), "cabinet_on_stand" (tall upper cabinet resting on a lower drawer stand & slender legs), "sideboard_doors" (wide credenza/sideboard w/ doors & legs), "dining_table", "bench", "stool", "shelving".`,
+              `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
               `Return ONLY valid JSON: {"template":"post_frame_drawers","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":true,"hasArchedTop":false,"legHeightFrac":0.34,"drawerColumns":[4,5,3],"doorCount":0,"shelfCount":2}`,
               `Rules: recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. legStyle must be straight, tapered, or splayed. drawerColumns is an array of drawer counts per column left-to-right (for post_frame_drawers).`,
             ].filter(Boolean).join('\n');
@@ -14300,7 +14412,36 @@ Rules:
               throw lastErr || new Error('Gemini returned no valid template spec');
             }
             const clean = (typeof window.wfBuildFromTemplate === 'function')
-              ? window.wfBuildFromTemplate(rawSpec, W, D, H, 18)
+              ? (() => {
+                  const _tHint = `${title || ''} ${rawType || ''}`;
+                  if (rawType && WF_FURNITURE_LABEL[rawType]) rawSpec.template = rawType;
+                  else if (/\b(sofa|couch|loveseat|settee)\b/i.test(_tHint)) rawSpec.template = 'sofa';
+                  else if (/\b(chaise|recliner|lounger)\b/i.test(_tHint)) rawSpec.template = 'chaise_lounge';
+                  else if (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair)\b/i.test(_tHint)) rawSpec.template = 'armchair';
+                  else if (/\b(dining\s*chair|side\s*chair|chair)\b/i.test(_tHint)) rawSpec.template = 'dining_chair';
+                  else if (/\b(bar\s*stool|counter\s*stool)\b/i.test(_tHint)) rawSpec.template = 'bar_stool';
+                  else if (/\b(stool|tabouret)\b/i.test(_tHint)) rawSpec.template = 'stool';
+                  else if (/\b(daybed)\b/i.test(_tHint)) rawSpec.template = 'daybed';
+                  else if (/\b(bed\s*frame|bed)\b/i.test(_tHint)) rawSpec.template = 'bed_frame';
+                  else if (/\b(workbench|shop\s*bench)\b/i.test(_tHint)) rawSpec.template = 'workbench';
+                  else if (/\b(room\s*divider|folding\s*screen|screen)\b/i.test(_tHint)) rawSpec.template = 'room_divider';
+                  else if (/\b(coffee\s*table|low\s*table)\b/i.test(_tHint)) rawSpec.template = 'coffee_table';
+                  else if (/\b(side\s*table|end\s*table)\b/i.test(_tHint)) rawSpec.template = 'side_table';
+                  else if (/\b(console\s*table|hall\s*table)\b/i.test(_tHint)) rawSpec.template = 'console_table';
+                  else if (/\b(desk|secretary|writing\s*table)\b/i.test(_tHint)) rawSpec.template = 'desk';
+                  else if (/\b(dining\s*table|table)\b/i.test(_tHint)) rawSpec.template = 'dining_table';
+                  else if (/\b(nightstand|bedside)\b/i.test(_tHint)) rawSpec.template = 'nightstand';
+                  else if (/\b(dresser|chest\s*of\s*drawers|commode|tallboy)\b/i.test(_tHint)) rawSpec.template = 'dresser';
+                  else if (/\b(vitrine|display\s*cabinet|curio|china\s*cabinet)\b/i.test(_tHint)) rawSpec.template = 'display_cabinet';
+                  else if (/\b(wardrobe|armoire|closet)\b/i.test(_tHint)) rawSpec.template = 'wardrobe';
+                  else if (/\b(media\s*console|tv\s*stand|tv\s*unit)\b/i.test(_tHint)) rawSpec.template = 'media_console';
+                  else if (/\b(wall\s*shelf|floating\s*shelf)\b/i.test(_tHint)) rawSpec.template = 'wall_shelf';
+                  else if (/\b(bookcase|bookshelf|shelving)\b/i.test(_tHint)) rawSpec.template = 'shelving';
+                  else if (/\b(silverware\s*cabinet)\b/i.test(_tHint)) rawSpec.template = 'post_frame_drawers';
+                  else if (/\b(cabinet\s*(on|in)\s*a?\s*stand)\b/i.test(_tHint)) rawSpec.template = 'cabinet_on_stand';
+                  else if (/\b(sideboard|credenza|buffet)\b/i.test(_tHint)) rawSpec.template = 'sideboard_doors';
+                  return window.wfBuildFromTemplate(rawSpec, W, D, H, 18);
+                })()
               : [];
             if (!clean.length) throw new Error('Template builder produced 0 parts');
             if (hfProfiles) {
@@ -14392,9 +14533,12 @@ Rules:
           if (wasEdit) {
             const prev = target.works[infEditWorkIdx];
             const typeChanged = (rawType || '') !== (prev.customType || prev.preset || '');
+            const _saveTplId = WF_FURNITURE_LABEL[rawType] ? rawType : wfMatchTemplateKey(`${rawType} ${title}`);
+            const _saveTplLabel = WF_FURNITURE_LABEL[_saveTplId] || rawType;
             target.works[infEditWorkIdx] = Object.assign({}, prev, {
               title,
-              customType: rawType,
+              templateId: _saveTplId,
+              customType: _saveTplLabel,
               preset: typeChanged ? preset : (prev.preset || preset),
               modelId: typeChanged ? modelId : (prev.modelId || modelId),
               W, D, H,
@@ -14409,7 +14553,8 @@ Rules:
           } else {
             target.works.push({
               title,
-              customType: rawType,
+              templateId: WF_FURNITURE_LABEL[rawType] ? rawType : wfMatchTemplateKey(`${rawType} ${title}`),
+              customType: WF_FURNITURE_LABEL[rawType] || WF_FURNITURE_LABEL[wfMatchTemplateKey(`${rawType} ${title}`)] || rawType,
               preset,
               modelId,
               W, D, H,
@@ -14933,6 +15078,45 @@ Rules:
         return parts;
       }
 
+      if (tpl === 'sofa' || tpl === 'armchair' || tpl === 'chair') {
+        // Sculpted mid-century sofa / lounge armchair (Finn Juhl 53 style):
+        // Tapered splayed walnut legs, sculpted side rails & stretchers, floating upholstered seat + angled backrest + side wings,
+        // and floating wooden armrests on slender brass spacer pins.
+        const legS = Math.max(30, Math.min(44, Math.round(D * 0.05)));
+        const seatY = Math.round(H * 0.42);
+        const railY = Math.round(H * 0.30);
+        const armY = Math.round(H * 0.68);
+        const lx = W / 2 - 48;
+        const fz = D / 2 - 62;
+        const bz = -D / 2 + 68;
+        // 4 tapered splayed wood legs
+        [[-lx, fz, -0.04], [lx, fz, 0.04]].forEach(([x, z, rz]) => {
+          add('Front Leg', legS, armY, legS, x, armY / 2, z, 'accent', Math.sign(x) * 0.14, -0.06, 0.14, rz);
+        });
+        [[-lx, bz, -0.06], [lx, bz, 0.06]].forEach(([x, z, rz]) => {
+          add('Rear Leg', legS, Math.round(H * 0.66), legS, x, Math.round(H * 0.33), z, 'accent', Math.sign(x) * 0.14, -0.06, -0.14, rz);
+        });
+        // Side frame rails & lower stretchers
+        [-lx, lx].forEach(x => {
+          const sx = Math.sign(x);
+          add('Side Rail', legS - 6, 36, fz - bz, x, railY, (fz + bz) / 2, 'accent', sx * 0.16, -0.04, 0);
+          // Floating sculpted wooden armrest + tiny brass spacer pin
+          add('Floating Armrest', 54, 18, Math.round(D * 0.64), x, armY + 14, -10, 'primary', sx * 0.22, 0.12, 0);
+          add('Armrest Brass Pin', 10, 44, 10, x, armY - 12, fz - 38, 'brass', sx * 0.20, 0.06, 0);
+        });
+        add('Front Stretcher Rail', lx * 2 - legS, 38, legS - 6, 0, railY, fz - 16, 'accent', 0, -0.06, 0.14);
+        add('Rear Stretcher Rail', lx * 2 - legS, 38, legS - 6, 0, railY, bz + 16, 'accent', 0, -0.06, -0.14);
+        // Floating upholstered shell (seat cushion, angled backrest, curved side wings)
+        const shW = W - 128;
+        const shD = D - 110;
+        add('Seat Cushion', shW, Math.round(H * 0.14), shD, 0, seatY, 16, 'fabric', 0, 0.08, 0.14);
+        add('Backrest Shell', shW, Math.round(H * 0.50), 96, 0, Math.round(H * 0.69), -D / 2 + 128, 'fabric', 0, 0.18, -0.20);
+        [-shW / 2 + 24, shW / 2 - 24].forEach(x => {
+          add('Side Wing', 56, Math.round(H * 0.24), Math.round(shD * 0.86), x, Math.round(H * 0.55), 8, 'fabric', Math.sign(x) * 0.18, 0.10, 0);
+        });
+        return parts;
+      }
+
       if (tpl === 'dining_table' || tpl === 'bench' || tpl === 'stool') {
         const topT = tpl === 'dining_table' ? Math.max(28, T + 10) : tpl === 'bench' ? Math.max(32, T + 14) : Math.max(28, T + 10);
         const legS = tpl === 'dining_table' ? Math.max(48, Math.round(W * 0.036)) : Math.max(36, Math.round(Math.min(W, D) * 0.085));
@@ -14966,6 +15150,232 @@ Rules:
         const sCount = Math.max(2, shelfCount);
         for (let s = 1; s <= sCount; s++) {
           add(`Shelf ${s}`, W - 2 * T, T, D - 16, 0, (H * s) / (sCount + 1), 0, 'primary', 0, 0, 0.14);
+        }
+        return parts;
+      }
+
+      if (tpl === 'dining_chair') {
+        const legS = Math.max(28, Math.min(40, Math.round(Math.min(W, D) * 0.08)));
+        const seatY = Math.round(H * 0.52);
+        const lx = W / 2 - 28, fz = D / 2 - 28, bz = -D / 2 + 28;
+        add('Seat Panel', W - 16, 26, D - 16, 0, seatY, 0, 'primary', 0, 0.08, 0.06);
+        [[-lx, fz], [lx, fz]].forEach(([x, z]) => add('Front Leg', legS, seatY - 12, legS, x, (seatY - 12) / 2, z, 'accent', Math.sign(x) * 0.12, -0.06, 0.12));
+        [[-lx, bz], [lx, bz]].forEach(([x, z]) => add('Rear Post', legS, H, legS, x, H / 2, z, 'accent', Math.sign(x) * 0.12, 0, -0.14));
+        const crestH = Math.max(50, Math.round(H * 0.10));
+        add('Crest Rail', lx * 2, crestH, 20, 0, H - crestH / 2 - 8, bz, 'primary', 0, 0.16, -0.16);
+        const slatH = Math.max(80, H - seatY - crestH - 28);
+        [-W * 0.22, 0, W * 0.22].forEach(x => add('Back Slat', 24, slatH, 12, x, seatY + slatH / 2 + 14, bz, 'primary', 0, 0.08, -0.14));
+        add('Front Stretcher', lx * 2 - legS, 24, 18, 0, seatY * 0.36, fz, 'accent', 0, -0.06, 0.10);
+        [-lx, lx].forEach(x => add('Side Stretcher', 18, 24, fz - bz - legS, x, seatY * 0.36, 0, 'accent', Math.sign(x) * 0.12, -0.06, 0));
+        return parts;
+      }
+
+      if (tpl === 'bar_stool') {
+        const topT = Math.max(28, T + 10);
+        const legS = Math.max(30, Math.round(Math.min(W, D) * 0.095));
+        const legH = H - topT;
+        const lx = W / 2 - 34, lz = D / 2 - 34;
+        add('Seat Slab', W, topT, D, 0, H - topT / 2, 0, 'primary', 0, 0.22, 0);
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+          add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.14, -0.08, Math.sign(z) * 0.12, Math.sign(x) * 0.04);
+        });
+        [0.28, 0.68].forEach(f => {
+          const sy = Math.round(legH * f);
+          add('Front Footrest', lx * 2 - legS, 24, 18, 0, sy, lz, 'accent', 0, -0.04, 0.12);
+          add('Back Footrest', lx * 2 - legS, 24, 18, 0, sy, -lz, 'accent', 0, -0.04, -0.12);
+          [-lx, lx].forEach(x => add('Side Footrest', 18, 24, lz * 2 - legS, x, sy, 0, 'accent', Math.sign(x) * 0.12, -0.04, 0));
+        });
+        return parts;
+      }
+
+      if (tpl === 'chaise_lounge') {
+        const legS = 36, frameY = Math.round(H * 0.34);
+        const lx = W / 2 - 48, lz = D / 2 - 48;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', legS, frameY, legS, x, frameY / 2, z, 'accent', Math.sign(x) * 0.12, -0.06, Math.sign(z) * 0.12));
+        add('Base Frame Front', lx * 2 - legS, 42, 24, 0, frameY - 12, lz, 'accent', 0, -0.02, 0.12);
+        add('Base Frame Back', lx * 2 - legS, 42, 24, 0, frameY - 12, -lz, 'accent', 0, -0.02, -0.12);
+        [-lx, lx].forEach(x => add('Side Frame Rail', 28, 42, lz * 2, x, frameY - 12, 0, 'accent', Math.sign(x) * 0.14, -0.02, 0));
+        add('Lounger Cushion', W - 40, Math.round(H * 0.14), D - 36, 0, frameY + Math.round(H * 0.08), 0, 'fabric', 0, 0.10, 0);
+        add('Reclined Backrest', Math.round(W * 0.32), Math.round(H * 0.56), D - 40, -W / 2 + Math.round(W * 0.18), Math.round(H * 0.66), 0, 'fabric', -0.16, 0.16, 0, 0.42);
+        return parts;
+      }
+
+      if (tpl === 'coffee_table' || tpl === 'side_table') {
+        const topT = Math.max(24, T + 6);
+        const legS = tpl === 'coffee_table' ? Math.max(36, Math.round(W * 0.036)) : Math.max(28, Math.round(Math.min(W, D) * 0.08));
+        const legH = H - topT;
+        const inset = Math.max(28, Math.min(W, D) * 0.10);
+        const lx = W / 2 - inset, lz = D / 2 - inset;
+        add('Table Top', W, topT, D, 0, H - topT / 2, 0, 'primary', 0, 0.22, 0);
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.12, -0.06, Math.sign(z) * 0.10));
+        const apronH = Math.max(30, Math.min(60, Math.round(legH * 0.14)));
+        add('Front Apron', lx * 2 - legS, apronH, 18, 0, legH - apronH / 2, lz, 'accent', 0, 0.04, 0.12);
+        add('Back Apron', lx * 2 - legS, apronH, 18, 0, legH - apronH / 2, -lz, 'accent', 0, 0.04, -0.12);
+        [-lx, lx].forEach(x => add('Side Apron', 18, apronH, lz * 2 - legS, x, legH - apronH / 2, 0, 'accent', Math.sign(x) * 0.12, 0.04, 0));
+        add('Lower Shelf', lx * 2 - legS, 16, lz * 2 - legS, 0, Math.round(legH * 0.30), 0, 'primary', 0, -0.04, 0);
+        return parts;
+      }
+
+      if (tpl === 'console_table' || tpl === 'desk') {
+        const topT = Math.max(24, T + 8);
+        const legS = Math.max(34, Math.min(54, Math.round(W * 0.036)));
+        const legH = H - topT;
+        const apronH = Math.max(76, Math.min(130, Math.round(legH * 0.17)));
+        const lx = W / 2 - legS / 2 - 24, lz = D / 2 - legS / 2 - 18;
+        add(tpl === 'desk' ? 'Desktop Slab' : 'Console Top', W, topT, D, 0, H - topT / 2, 0, 'primary', 0, 0.24, 0);
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.14, -0.06, Math.sign(z) * 0.12));
+        const ay = legH - apronH / 2;
+        add('Back Apron', lx * 2 - legS, apronH, 18, 0, ay, -lz, 'accent', 0, 0.02, -0.16);
+        [-lx, lx].forEach(x => add('Side Apron', 18, apronH, lz * 2 - legS, x, ay, 0, 'accent', Math.sign(x) * 0.14, 0.02, 0));
+        const nDraw = Math.max(2, Math.min(3, cols[0] || 2));
+        const bayW = lx * 2 - legS;
+        const dw = bayW / nDraw - 4;
+        for (let i = 0; i < nDraw; i++) {
+          const dx = -bayW / 2 + (bayW / nDraw) * (i + 0.5);
+          add(`Drawer Front ${i + 1}`, dw, apronH - 12, 16, dx, ay, lz, 'primary', (i - (nDraw - 1) / 2) * 0.08, 0.02, 0.22);
+        }
+        if (tpl === 'console_table') {
+          add('Lower Stretcher Shelf', lx * 2 - legS, 16, lz * 2 - legS, 0, Math.round(legH * 0.22), 0, 'primary', 0, -0.06, 0);
+        }
+        return parts;
+      }
+
+      if (tpl === 'dresser' || tpl === 'nightstand') {
+        const legH = tpl === 'nightstand' ? Math.round(H * 0.22) : Math.round(H * 0.16);
+        const caseH = H - legH;
+        const legS = Math.max(28, Math.min(48, Math.round(W * 0.045)));
+        const lx = W / 2 - 42, lz = D / 2 - 36;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.12, -0.08, Math.sign(z) * 0.10));
+        add('Top Panel', W, T, D, 0, legH + caseH - T / 2, 0, 'primary', 0, 0.20, 0);
+        add('Bottom Panel', W, T, D, 0, legH + T / 2, 0, 'primary', 0, -0.04, 0);
+        add('Left Side', T, caseH - 2 * T, D, -W / 2 + T / 2, legH + caseH / 2, 0, 'primary', -0.18, 0.06, 0);
+        add('Right Side', T, caseH - 2 * T, D, W / 2 - T / 2, legH + caseH / 2, 0, 'primary', 0.18, 0.06, 0);
+        add('Back Panel', W - 12, caseH - 12, 8, 0, legH + caseH / 2, -D / 2 + 4, 'accent', 0, 0.06, -0.20);
+        const inW = W - 2 * T, inH = caseH - 2 * T;
+        if (tpl === 'nightstand') {
+          const dH = Math.round(inH * 0.36);
+          add('Top Drawer Front', inW - 4, dH - 4, 16, 0, legH + caseH - T - dH / 2, D / 2 - 2, 'primary', 0, 0.06, 0.24);
+          add('Cubby Shelf', inW, 14, D - 24, 0, legH + caseH - T - dH, -4, 'accent', 0, 0.04, 0.08);
+        } else {
+          const nRows = Math.max(3, Math.min(6, cols[0] || 4));
+          const nCols = cols.length > 1 ? Math.min(3, cols.length) : 1;
+          const rH = inH / nRows, cW = inW / nCols;
+          for (let c = 0; c < nCols; c++) {
+            if (c > 0) add('Center Divider', 14, inH, D - 20, -inW / 2 + c * cW, legH + caseH / 2, -4, 'accent', 0, 0.06, 0);
+            for (let r = 0; r < nRows; r++) {
+              const cx = -inW / 2 + cW * (c + 0.5);
+              const cy = legH + caseH - T - rH * (r + 0.5);
+              add(`Drawer ${c + 1}-${r + 1}`, cW - 4, rH - 4, 16, cx, cy, D / 2 - 2, 'primary', (c - (nCols - 1) / 2) * 0.08, 0.06, 0.22 + r * 0.02);
+            }
+          }
+        }
+        return parts;
+      }
+
+      if (tpl === 'wardrobe' || tpl === 'display_cabinet') {
+        const plinthH = Math.round(H * 0.06);
+        const caseH = H - plinthH;
+        const isVitrine = tpl === 'display_cabinet';
+        add('Base Plinth', W - 24, plinthH, D - 24, 0, plinthH / 2, 0, 'accent', 0, -0.08, 0);
+        add('Top Crown', W + 16, Math.max(24, T + 8), D + 12, 0, plinthH + caseH - T / 2, 0, 'primary', 0, 0.24, 0);
+        add('Bottom Panel', W, T, D, 0, plinthH + T / 2, 0, 'primary', 0, -0.02, 0);
+        add('Left Side', T, caseH - 2 * T, D, -W / 2 + T / 2, plinthH + caseH / 2, 0, 'primary', -0.20, 0.08, 0);
+        add('Right Side', T, caseH - 2 * T, D, W / 2 - T / 2, plinthH + caseH / 2, 0, 'primary', 0.20, 0.08, 0);
+        add('Back Panel', W - 12, caseH - 12, 8, 0, plinthH + caseH / 2, -D / 2 + 4, 'accent', 0, 0.08, -0.22);
+        const sCount = isVitrine ? Math.max(3, shelfCount) : Math.max(2, shelfCount);
+        for (let s = 1; s <= sCount; s++) {
+          add(`Shelf ${s}`, W - 2 * T, 16, D - 28, 0, plinthH + (caseH * s) / (sCount + 1), -6, 'accent', 0, 0.08, 0.08);
+        }
+        const dc = Math.max(2, Math.min(3, doorCount || 2));
+        const dw = (W - 2 * T - (dc - 1) * 3) / dc;
+        for (let d = 0; d < dc; d++) {
+          const dx = -W / 2 + T + dw / 2 + d * (dw + 3);
+          add(`Door ${d + 1}`, dw, caseH - 2 * T - 6, isVitrine ? 10 : 18, dx, plinthH + caseH / 2, D / 2 - 2, isVitrine ? 'glass' : 'primary', (d - (dc - 1) / 2) * 0.12, 0.08, 0.26);
+        }
+        return parts;
+      }
+
+      if (tpl === 'media_console') {
+        const legH = Math.round(H * 0.28), caseH = H - legH;
+        const legS = 36, lx = W / 2 - 64, lz = D / 2 - 42;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.14, -0.08, Math.sign(z) * 0.10));
+        add('Top Panel', W, T, D, 0, legH + caseH - T / 2, 0, 'primary', 0, 0.20, 0);
+        add('Bottom Panel', W, T, D, 0, legH + T / 2, 0, 'primary', 0, -0.02, 0);
+        add('Left Side', T, caseH - 2 * T, D, -W / 2 + T / 2, legH + caseH / 2, 0, 'primary', -0.20, 0.06, 0);
+        add('Right Side', T, caseH - 2 * T, D, W / 2 - T / 2, legH + caseH / 2, 0, 'primary', 0.20, 0.06, 0);
+        add('Back Panel', W - 12, caseH - 12, 8, 0, legH + caseH / 2, -D / 2 + 4, 'accent', 0, 0.06, -0.20);
+        const bayW = (W - 2 * T) / 3;
+        [-bayW / 2, bayW / 2].forEach(dx => add('Bay Divider', 16, caseH - 2 * T, D - 20, dx, legH + caseH / 2, -4, 'accent', 0, 0.06, 0));
+        add('Center Media Shelf', bayW - 16, 14, D - 28, 0, legH + caseH / 2, -4, 'accent', 0, 0.06, 0.08);
+        add('Left Door', bayW - 6, caseH - 2 * T - 6, 16, -bayW, legH + caseH / 2, D / 2 - 2, 'primary', -0.14, 0.06, 0.26);
+        add('Right Door', bayW - 6, caseH - 2 * T - 6, 16, bayW, legH + caseH / 2, D / 2 - 2, 'primary', 0.14, 0.06, 0.26);
+        return parts;
+      }
+
+      if (tpl === 'wall_shelf') {
+        const sx = W / 2 - Math.max(40, W * 0.08);
+        [-sx, sx].forEach(x => add('Side Bracket', T, H, D, x, H / 2, 0, 'accent', Math.sign(x) * 0.16, 0, 0));
+        add('Back Hanging Rail', W, Math.max(44, H * 0.08), 16, 0, H - 36, -D / 2 + 8, 'accent', 0, 0.08, -0.16);
+        const sCount = Math.max(2, Math.min(5, shelfCount || 3));
+        for (let s = 0; s < sCount; s++) {
+          const fy = 0.14 + (0.72 * s) / Math.max(1, sCount - 1);
+          const sd = D * (0.72 + 0.28 * (1 - s / Math.max(1, sCount - 1)));
+          add(`Shelf ${s + 1}`, W, T, sd, 0, H * fy, -D / 2 + sd / 2, 'primary', 0, 0, 0.16);
+        }
+        return parts;
+      }
+
+      if (tpl === 'bed_frame') {
+        const railY = Math.round(H * 0.28);
+        const railH = Math.max(140, Math.round(H * 0.18));
+        add('Headboard', W, H, 36, 0, H / 2, -D / 2 + 18, 'primary', 0, 0.10, -0.24);
+        add('Footboard', W, Math.round(H * 0.38), 36, 0, Math.round(H * 0.19), D / 2 - 18, 'primary', 0, 0, 0.24);
+        [-W / 2 + 18, W / 2 - 18].forEach(x => add('Side Rail', 36, railH, D - 72, x, railY, 0, 'accent', Math.sign(x) * 0.18, 0, 0));
+        add('Center Spine Beam', 44, 64, D - 72, 0, railY - 24, 0, 'accent', 0, -0.08, 0);
+        const slats = 7;
+        for (let i = 0; i < slats; i++) {
+          const sz = -D / 2 + 120 + ((D - 240) * i) / (slats - 1);
+          add(`Slat ${i + 1}`, W - 76, 18, 84, 0, railY + 24, sz, 'primary', 0, 0.14, 0);
+        }
+        return parts;
+      }
+
+      if (tpl === 'daybed') {
+        const legH = Math.round(H * 0.34), legS = 38;
+        const lx = W / 2 - 32, lz = D / 2 - 32;
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.14, -0.08, Math.sign(z) * 0.12));
+        add('Base Frame', W, 48, D, 0, legH + 24, 0, 'accent', 0, 0, 0);
+        add('Mattress Cushion', W - 40, Math.round(H * 0.22), D - 36, 0, legH + 48 + Math.round(H * 0.11), 0, 'fabric', 0, 0.12, 0.08);
+        add('Back Rail', W, Math.round(H * 0.34), 28, 0, H - Math.round(H * 0.17), -D / 2 + 14, 'primary', 0, 0.10, -0.18);
+        [-W / 2 + 16, W / 2 - 16].forEach(x => add('Side Bolster Rail', 28, Math.round(H * 0.28), D, x, legH + 48 + Math.round(H * 0.14), 0, 'primary', Math.sign(x) * 0.18, 0.06, 0));
+        return parts;
+      }
+
+      if (tpl === 'workbench') {
+        const topT = Math.max(44, T + 26);
+        const legS = 84;
+        const legH = H - topT;
+        const lx = W / 2 - 80, lz = D / 2 - 64;
+        add('Heavy Workbench Top', W, topT, D, 0, H - topT / 2, 0, 'primary', 0, 0.26, 0);
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => add('Heavy Leg', legS, legH, legS, x, legH / 2, z, 'accent', Math.sign(x) * 0.16, -0.08, Math.sign(z) * 0.12));
+        add('Front Apron', lx * 2, 110, 36, 0, legH - 55, lz, 'accent', 0, 0.04, 0.18);
+        add('Lower Shelf', lx * 2 - legS, 24, lz * 2 - legS, 0, Math.round(legH * 0.24), 0, 'primary', 0, -0.06, 0);
+        add('Front Stretcher', lx * 2 - legS, 64, 34, 0, Math.round(legH * 0.20), lz, 'accent', 0, -0.06, 0.14);
+        add('Back Stretcher', lx * 2 - legS, 64, 34, 0, Math.round(legH * 0.20), -lz, 'accent', 0, -0.06, -0.14);
+        return parts;
+      }
+
+      if (tpl === 'room_divider') {
+        const nPanels = Math.max(3, Math.min(4, doorCount || 3));
+        const pw = W / nPanels;
+        for (let i = 0; i < nPanels; i++) {
+          const px = -W / 2 + pw * (i + 0.5);
+          const pz = (i % 2 === 0 ? 1 : -1) * Math.min(90, D * 0.25);
+          add(`Panel ${i + 1} Left Stile`, 32, H, 28, px - pw / 2 + 16, H / 2, pz, 'accent', (i - (nPanels - 1) / 2) * 0.12, 0, 0);
+          add(`Panel ${i + 1} Right Stile`, 32, H, 28, px + pw / 2 - 16, H / 2, pz, 'accent', (i - (nPanels - 1) / 2) * 0.12, 0, 0);
+          add(`Panel ${i + 1} Top Rail`, pw - 32, 36, 26, px, H - 18, pz, 'accent', (i - (nPanels - 1) / 2) * 0.12, 0.10, 0);
+          add(`Panel ${i + 1} Bottom Rail`, pw - 32, 36, 26, px, 18, pz, 'accent', (i - (nPanels - 1) / 2) * 0.12, -0.10, 0);
+          add(`Panel ${i + 1} Screen`, pw - 64, H - 72, 10, px, H / 2, pz, 'primary', (i - (nPanels - 1) / 2) * 0.12, 0, 0.10);
         }
         return parts;
       }
