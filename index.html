@@ -3418,6 +3418,7 @@
         }
 
         function setMoveMode(on) {
+          if (on && state.tab === 'studio') on = false;
           state.moveMode = !!on;
           if (!state.moveMode) {
             moveDraggingPart = false;
@@ -3873,6 +3874,7 @@
 
         let _prevTouchAction = '';
         function setPointsMode(on) {
+          if (on && state.tab === 'studio') on = false;
           state.pointsMode = !!on;
           if (state.pointsMode && state.moveMode) setMoveMode(false);
           if (!state.pointsMode) {
@@ -3899,7 +3901,7 @@
         const _ptsLockBtn = document.getElementById('pointsLockCamBtn');
         if (_ptsLockBtn) _ptsLockBtn.addEventListener('click', () => {
           state.pointsLockCam = !state.pointsLockCam;
-          if (controls && !activePointDrag) controls.enabled = !state.pointsLockCam;
+          if (typeof controls !== 'undefined' && controls && !activePointDrag) controls.enabled = !state.pointsLockCam;
           updatePointsUi();
           showToast(state.pointsLockCam ? 'Camera locked for sculpting' : 'Camera unlocked');
         });
@@ -3998,7 +4000,7 @@
 
         // Capture-phase TOUCH listeners so iOS Safari OrbitControls never grabs control dots first
         renderer.domElement.addEventListener('touchstart', (ev) => {
-          if (!state.pointsMode) return;
+          if (!state.pointsMode || state.tab === 'studio') return;
           if (ev.touches.length !== 1) {
             if (state.pointsLockCam) { ev.preventDefault(); ev.stopImmediatePropagation(); }
             return;
@@ -4012,7 +4014,7 @@
           }
         }, { capture: true, passive: false });
         renderer.domElement.addEventListener('touchmove', (ev) => {
-          if (!state.pointsMode) return;
+          if (!state.pointsMode || state.tab === 'studio') return;
           if (activePointDrag && activePointDrag.source === 'touch') {
             let t = null;
             for (let i = 0; i < ev.touches.length; i++) {
@@ -4040,7 +4042,7 @@
 
         // Capture-phase POINTER listeners (desktop mouse / stylus / pointer-first browsers)
         renderer.domElement.addEventListener('pointerdown', (ev) => {
-          if (!state.pointsMode) return;
+          if (!state.pointsMode || state.tab === 'studio') return;
           if (ev.pointerType === 'touch' && activePointDrag && activePointDrag.source === 'touch') {
             ev.preventDefault();
             ev.stopImmediatePropagation();
@@ -4055,7 +4057,7 @@
           }
         }, { capture: true, passive: false });
         renderer.domElement.addEventListener('pointermove', (ev) => {
-          if (!state.pointsMode) return;
+          if (!state.pointsMode || state.tab === 'studio') return;
           if (activePointDrag && activePointDrag.source === 'pointer' && activePointDrag.id === ev.pointerId) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
@@ -4761,7 +4763,7 @@
         canvas.addEventListener('pointerdown', (e) => {
           if (e.pointerType === 'touch') return; // handled by touch events below
           e.preventDefault();
-          if (state.moveMode && e.button === 0 && !e.shiftKey) {
+          if (state.moveMode && state.tab !== 'studio' && e.button === 0 && !e.shiftKey) {
             if (startPartDrag(e.clientX, e.clientY)) {
               try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
               return;
@@ -4805,7 +4807,7 @@
           activeTouches.clear();
           for (const t of e.touches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
           if (e.touches.length === 1) {
-            if (state.moveMode && startPartDrag(e.touches[0].clientX, e.touches[0].clientY)) {
+            if (state.moveMode && state.tab !== 'studio' && startPartDrag(e.touches[0].clientX, e.touches[0].clientY)) {
               orbit.dragging = false;
               lastPinchDist = null;
               lastMid = null;
@@ -7119,6 +7121,9 @@
         }
         if (typeof setMoveMode === 'function' && state.moveMode) {
           setMoveMode(false);
+        }
+        if (typeof window.__wfSetPointsMode === 'function' && state.pointsMode) {
+          window.__wfSetPointsMode(false);
         }
 
         if (materialsEl) materialsEl.classList.remove('hidden');
@@ -11440,6 +11445,95 @@ Rules:
         return out;
       }
 
+      function _wfHasLiveGeometryEdits() {
+        const hasSculpts = !!(state.partSculpts && Object.keys(state.partSculpts).length > 0);
+        const hasOffsets = !!(state.partOffsets && Object.keys(state.partOffsets).length > 0);
+        const hasDeleted = !!(state.deletedPartIdxs && Object.keys(state.deletedPartIdxs).length > 0);
+        return hasSculpts || hasOffsets || hasDeleted;
+      }
+
+      function _wfCollectLiveModelSegments() {
+        if (typeof modelGroup === 'undefined' || !modelGroup || typeof THREE === 'undefined' || !THREE.EdgesGeometry) return null;
+        if (!Array.isArray(modelGroup.children) || modelGroup.children.length === 0) return null;
+        const wasExploded = !!state.exploded;
+        if (wasExploded && typeof rebuild3DModel === 'function') {
+          state.exploded = false;
+          rebuild3DModel();
+        }
+        let result = null;
+        try {
+          modelGroup.updateMatrixWorld(true);
+          const segments = [];
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          const vA = new THREE.Vector3();
+          const vB = new THREE.Vector3();
+          modelGroup.traverse((obj) => {
+            if (!obj || !obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes || !obj.geometry.attributes.position) return;
+            if (obj.userData && (obj.userData.__wfPointKind || obj.userData.__wfHelper)) return;
+            let p = obj.parent;
+            while (p && p !== modelGroup) {
+              if (!p.visible) return;
+              p = p.parent;
+            }
+            let eg;
+            try {
+              eg = new THREE.EdgesGeometry(obj.geometry, 10);
+            } catch (_) {
+              return;
+            }
+            const pos = eg.attributes && eg.attributes.position;
+            if (!pos || pos.count < 2) { eg.dispose && eg.dispose(); return; }
+            for (let i = 0; i < pos.count; i += 2) {
+              vA.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(obj.matrixWorld);
+              vB.set(pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)).applyMatrix4(obj.matrixWorld);
+              const ax = vA.x * 1000, ay = vA.y * 1000, az = vA.z * 1000;
+              const bx = vB.x * 1000, by = vB.y * 1000, bz = vB.z * 1000;
+              if (!Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az) ||
+                  !Number.isFinite(bx) || !Number.isFinite(by) || !Number.isFinite(bz)) continue;
+              if (ax < minX) minX = ax; if (ax > maxX) maxX = ax;
+              if (bx < minX) minX = bx; if (bx > maxX) maxX = bx;
+              if (ay < minY) minY = ay; if (ay > maxY) maxY = ay;
+              if (by < minY) minY = by; if (by > maxY) maxY = by;
+              if (az < minZ) minZ = az; if (az > maxZ) maxZ = az;
+              if (bz < minZ) minZ = bz; if (bz > maxZ) maxZ = bz;
+              segments.push([ax, ay, az, bx, by, bz]);
+            }
+            if (eg.dispose) eg.dispose();
+          });
+          if (segments.length > 0 && Number.isFinite(minX)) {
+            result = { segments, minX, maxX, minY, maxY, minZ, maxZ };
+          }
+        } finally {
+          if (wasExploded && typeof rebuild3DModel === 'function') {
+            state.exploded = true;
+            rebuild3DModel();
+          }
+        }
+        return result;
+      }
+
+      function _wfProjectSegmentsToSvgPath(segments, projFn, strokeColor, strokeWidth = 0.95) {
+        const seen = new Set();
+        const dParts = [];
+        for (let i = 0; i < segments.length; i++) {
+          const s = segments[i];
+          const [x1, y1] = projFn(s[0], s[1], s[2]);
+          const [x2, y2] = projFn(s[3], s[4], s[5]);
+          if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) continue;
+          if (Math.hypot(x2 - x1, y2 - y1) < 0.25) continue;
+          const r1x = Math.round(x1 * 10) / 10, r1y = Math.round(y1 * 10) / 10;
+          const r2x = Math.round(x2 * 10) / 10, r2y = Math.round(y2 * 10) / 10;
+          const a = `${r1x},${r1y}`;
+          const b = `${r2x},${r2y}`;
+          const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          dParts.push(`M${r1x} ${r1y}L${r2x} ${r2y}`);
+        }
+        if (!dParts.length) return '';
+        return `<path d="${dParts.join('')}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+
       function buildBlueprintSvg(parts) {
         const isPaper = (themeEl ? themeEl.value : 'paper') === 'paper';
         const showDims = showDimsEl ? showDimsEl.checked : true;
@@ -11453,9 +11547,17 @@ Rules:
         const borderCol = isPaper ? '#111111' : '#404040';
         const guideCol = isPaper ? '#D1D5DB' : '#2A2A2A';
 
+        // Live geometry sync when user edited model via Points, Move, or Delete
+        const _useLiveGeom = _wfHasLiveGeometryEdits();
+        const _liveGeom = _useLiveGeom ? _wfCollectLiveModelSegments() : null;
+
         // Compute true bounding box in mm (accounting for exact tapered endpoints)
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-        parts.forEach((p) => {
+        if (_liveGeom) {
+          minX = _liveGeom.minX; maxX = _liveGeom.maxX;
+          minY = _liveGeom.minY; maxY = _liveGeom.maxY;
+          minZ = _liveGeom.minZ; maxZ = _liveGeom.maxZ;
+        } else parts.forEach((p) => {
           if (p.pTop && p.pBot) {
             const rt = p.rTopMm || p.L / 2, rb = p.rBotMm || p.L / 2;
             minX = Math.min(minX, p.pTop[0] - rt, p.pBot[0] - rb);
@@ -11911,20 +12013,20 @@ Rules:
           ${centerLines}
 
           <!-- PLAN VIEW -->
-          ${planEls}
+          ${_liveGeom ? _wfProjectSegmentsToSvgPath(_liveGeom.segments, (xm, ym, zm) => [planCX + (xm - cX) * sc, planCY + (zm - cZ) * sc], ink, 0.95) : planEls}
           ${planDims}
           <text x="${planCX}" y="${pBot + 28}" fill="${ink}" font-family="sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" text-decoration="underline">PLAN VIEW</text>
           <text x="${planCX}" y="${pBot + 41}" fill="${inkMute}" font-family="monospace" font-size="8" text-anchor="middle">SCALE ${escXml(scaleLabel)}</text>
 
           <!-- FRONT ELEVATION -->
-          ${frontEls}
+          ${_liveGeom ? _wfProjectSegmentsToSvgPath(_liveGeom.segments, (xm, ym, zm) => [frontCX + (xm - cX) * sc, frontBaseY - (ym - minY) * sc], ink, 0.95) : frontEls}
           ${frontDims}
           ${splayNote}
           <text x="${frontCX}" y="${frontBaseY + 66}" fill="${ink}" font-family="sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" text-decoration="underline">FRONT ELEVATION</text>
           <text x="${frontCX}" y="${frontBaseY + 79}" fill="${inkMute}" font-family="monospace" font-size="8" text-anchor="middle">SCALE ${escXml(scaleLabel)}</text>
 
           <!-- SIDE / END VIEW -->
-          ${sideEls}
+          ${_liveGeom ? _wfProjectSegmentsToSvgPath(_liveGeom.segments, (xm, ym, zm) => [sideCX + (zm - cZ) * sc, sideBaseY - (ym - minY) * sc], ink, 0.95) : sideEls}
           ${sideDims}
           <text x="${sideCX}" y="${sideBaseY + 66}" fill="${ink}" font-family="sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" text-decoration="underline">SIDE / END VIEW</text>
           <text x="${sideCX}" y="${sideBaseY + 79}" fill="${inkMute}" font-family="monospace" font-size="8" text-anchor="middle">SCALE ${escXml(scaleLabel)}</text>
@@ -11974,7 +12076,7 @@ Rules:
             <text x="12" y="53" fill="${ink}" font-family="monospace" font-size="10">• Parts: ${parts.length} components</text>
             <text x="12" y="70" fill="${ink}" font-family="monospace" font-size="10">• Joinery: ${escXml(jointText)}</text>
             <text x="12" y="87" fill="${ink}" font-family="monospace" font-size="10">• Overall: ${fmtLen(Wmm)} × ${fmtLen(Dmm)} × ${fmtLen(Hmm)}</text>
-            <text x="12" y="104" fill="${inkMute}" font-family="monospace" font-size="9">Tol. ±0.5 mm · Dry-fit before glue-up.</text>
+            <text x="12" y="104" fill="${inkMute}" font-family="monospace" font-size="9">${_liveGeom ? 'Live edits synced from Design · Tol. ±0.5 mm.' : 'Tol. ±0.5 mm · Dry-fit before glue-up.'}</text>
 
             <text x="10" y="130" fill="${inkMute}" font-family="monospace" font-size="8">PROJECT:</text>
             <text x="12" y="149" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="700">${escXml(projName.slice(0, 30).toUpperCase())}</text>
