@@ -1480,13 +1480,11 @@
                 <span class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[9px] text-neutral-300">BYO API / Scan</span>
               </div>
               <p class="text-[11px] text-neutral-400 leading-snug">
-                Generate a full 360° <span class="text-white font-mono">.glb</span> mesh from your uploaded photo via <span class="text-white">Meshy</span> or a self-hosted GPU endpoint (TripoSR / TRELLIS / Colab). Keys stay only on your device.
+                Generate a full 360° <span class="text-white font-mono">.glb</span> mesh from your uploaded photo or drawing via your <span class="text-white">Hugging Face ZeroGPU</span> endpoint. Keys stay only on your device.
               </p>
               <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <select id="aiProviderSelect" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-crimson">
                   <option value="custom" selected>Hugging Face ZeroGPU / Custom GPU</option>
-                  <option value="worker">Cloudflare Worker + Meshy</option>
-                  <option value="meshy">Direct Meshy API Key</option>
                 </select>
                 <input id="aiApiKeyInput" type="password" placeholder="Optional HF Read Token (hf_...)" class="rounded-lg border border-borderline bg-surface px-2.5 py-1.5 text-[11px] text-white placeholder-neutral-500 outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
               </div>
@@ -8819,18 +8817,9 @@
       if (savedUrl && !savedUrl.includes('trycloudflare.com')) document.getElementById('aiCustomUrlInput').value = savedUrl;
     } catch (_) {}
 
-    document.getElementById('aiProviderSelect').addEventListener('change', (e) => {
-      const val = e.target.value;
-      const showUrl = val === 'worker' || val === 'custom';
-      const showKey = val === 'meshy' || val === 'custom';
-      document.getElementById('aiCustomUrlInput').classList.toggle('hidden', !showUrl);
-      document.getElementById('aiApiKeyInput').classList.toggle('hidden', !showKey);
-      document.getElementById('aiCustomUrlInput').placeholder = val === 'worker'
-        ? 'https://woodflow-3d.yourname.workers.dev'
-        : 'https://yourname-woodflow-3d.hf.space/image-to-3d';
-      document.getElementById('aiApiKeyInput').placeholder = val === 'custom'
-        ? 'Optional Bearer Token'
-        : 'Meshy API Key (stored locally)';
+    document.getElementById('aiProviderSelect').addEventListener('change', () => {
+      document.getElementById('aiCustomUrlInput').classList.remove('hidden');
+      document.getElementById('aiApiKeyInput').classList.remove('hidden');
     });
 
     document.getElementById('aiApiKeyInput').addEventListener('input', (e) => {
@@ -8864,112 +8853,7 @@
       const apiKey = document.getElementById('aiApiKeyInput').value.trim();
       const customUrl = document.getElementById('aiCustomUrlInput').value.trim();
 
-      if (provider === 'worker') {
-        const baseUrl = customUrl.replace(/\/+$/, '');
-        if (!baseUrl) {
-          showAiError('Paste your Cloudflare Worker URL first (e.g. https://woodflow-3d.yourname.workers.dev).');
-          return;
-        }
-        try {
-          setAiProgress('Sending photo to WoodFlow 3D Worker…', 10);
-          const createRes = await fetch(`${baseUrl}/image-to-3d`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ image_url: state.lastPhotoDataUrl }),
-          });
-          const createData = await createRes.json().catch(() => ({}));
-          if (!createRes.ok) {
-            showAiError(createData.error || `Worker error (${createRes.status}). Check MESHY_API_KEY secret in Cloudflare.`);
-            return;
-          }
-          const taskId = createData.result;
-          if (!taskId) {
-            showAiError('Worker did not return a Meshy task ID. Check your API credits and logs.');
-            return;
-          }
-
-          setAiProgress('Reconstructing full 360° mesh…', 22);
-          for (let attempt = 0; attempt < 45; attempt++) {
-            await new Promise(r => setTimeout(r, 3500));
-            const pollRes = await fetch(`${baseUrl}/status/${encodeURIComponent(taskId)}`);
-            if (!pollRes.ok) continue;
-            const task = await pollRes.json();
-            const pct = Math.max(22, Math.min(98, task.progress || 26 + attempt * 2));
-            setAiProgress(`Building 360° geometry (${task.status || 'IN_PROGRESS'})…`, pct);
-            if (task.status === 'SUCCEEDED' && task.model_urls && task.model_urls.glb) {
-              setAiProgress('Streaming 360° .GLB into Studio…', 100);
-              const proxiedUrl = `${baseUrl}/proxy-glb?url=${encodeURIComponent(task.model_urls.glb)}`;
-              loadRemoteGlbUrl(proxiedUrl, '360° AI Photogrammetry');
-              return;
-            }
-            if (task.status === 'FAILED' || task.status === 'CANCELED') {
-              showAiError(`Meshy task ${task.status}. Try a clearer photo with even lighting.`);
-              return;
-            }
-          }
-          showAiError('Timed out waiting for 3D generation. Check your Meshy dashboard.');
-        } catch (err) {
-          showAiError('Could not reach Cloudflare Worker URL. Double-check the URL and make sure worker.js is deployed.');
-        }
-        return;
-      }
-
-      if (provider === 'meshy') {
-        if (!apiKey) {
-          showAiError('Enter your Meshy API key first (from meshy.ai dashboard). Keys are stored only in your browser.');
-          return;
-        }
-        try {
-          setAiProgress('Sending photo to Meshy 3D AI…', 12);
-          const createRes = await fetch('https://api.meshy.ai/openapi/v1/image-to-3d', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${apiKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              image_url: state.lastPhotoDataUrl,
-              enable_pbr: true,
-              should_remesh: true,
-            }),
-          });
-          if (!createRes.ok) {
-            const errTxt = await createRes.text();
-            showAiError(`Meshy API error (${createRes.status}): ${errTxt.slice(0, 140)}`);
-            return;
-          }
-          const created = await createRes.json();
-          const taskId = created.result;
-          if (!taskId) {
-            showAiError('Meshy did not return a task ID. Check your API key and credits.');
-            return;
-          }
-
-          setAiProgress('Reconstructing 360° mesh…', 25);
-          for (let attempt = 0; attempt < 40; attempt++) {
-            await new Promise(r => setTimeout(r, 3500));
-            const pollRes = await fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${taskId}`, {
-              headers: { 'Authorization': `Bearer ${apiKey}` },
-            });
-            if (!pollRes.ok) continue;
-            const task = await pollRes.json();
-            const pct = Math.max(25, Math.min(98, task.progress || 30 + attempt * 2));
-            setAiProgress(`Generating 360° geometry (${task.status || 'IN_PROGRESS'})…`, pct);
-            if (task.status === 'SUCCEEDED' && task.model_urls && task.model_urls.glb) {
-              setAiProgress('Loading 360° .GLB into Studio…', 100);
-              loadRemoteGlbUrl(task.model_urls.glb, 'Meshy 360° AI Mesh');
-              return;
-            }
-            if (task.status === 'FAILED' || task.status === 'CANCELED') {
-              showAiError(`Task ${task.status}. Try a clearer photo with plain background.`);
-              return;
-            }
-          }
-          showAiError('Timed out waiting for Meshy task. Check your Meshy dashboard.');
-        } catch (err) {
-          showAiError('Network/CORS error calling Meshy directly from the browser. Use a lightweight proxy/Colab endpoint, or generate in Meshy and click Load .GLB/.OBJ.');
-        }
-      } else {
+      {
         const cleanUrl = (customUrl || '').trim().replace(/[,;\s]+$/g, '');
         if (!cleanUrl) {
           showAiError('Enter your self-hosted / Colab endpoint URL.');
@@ -12983,11 +12867,30 @@ Rules:
             const depthM = Math.max(0.006, (Number(p.depth || p.d) || 24) / 1000);
             geo = new THREE.ExtrudeGeometry(shp, { depth: depthM, bevelEnabled: false, curveSegments: 16 });
             geo.translate(0, 0, -depthM / 2);
+          } else if (p.shape === 'cyl_taper') {
+            const rTop = Math.max(0.008, (p.w / 1000) * 0.50);
+            const rBot = Math.max(0.005, (p.w / 1000) * 0.30);
+            geo = new THREE.CylinderGeometry(rTop, rBot, Math.max(0.01, p.h / 1000), 16);
+          } else if (p.shape === 'rounded_box') {
+            const rw = Math.max(0.02, p.w / 1000), rh = Math.max(0.02, p.h / 1000), rd = Math.max(0.02, p.d / 1000);
+            const rad = Math.min(rw, rh) * 0.22;
+            const rs = new THREE.Shape();
+            rs.moveTo(-rw/2 + rad, -rh/2);
+            rs.lineTo(rw/2 - rad, -rh/2);
+            rs.quadraticCurveTo(rw/2, -rh/2, rw/2, -rh/2 + rad);
+            rs.lineTo(rw/2, rh/2 - rad);
+            rs.quadraticCurveTo(rw/2, rh/2, rw/2 - rad, rh/2);
+            rs.lineTo(-rw/2 + rad, rh/2);
+            rs.quadraticCurveTo(-rw/2, rh/2, -rw/2, rh/2 - rad);
+            rs.lineTo(-rw/2, -rh/2 + rad);
+            rs.quadraticCurveTo(-rw/2, -rh/2, -rw/2 + rad, -rh/2);
+            geo = new THREE.ExtrudeGeometry(rs, { depth: rd * 0.86, bevelEnabled: true, bevelThickness: Math.min(0.018, rd * 0.14), bevelSize: Math.min(0.016, Math.min(rw, rh) * 0.08), bevelSegments: 4 });
+            geo.translate(0, 0, -rd * 0.43);
           } else {
             geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
           }
           const _mMat = p.role === 'fabric'
-            ? new THREE.MeshStandardMaterial({ color: 0x2b231e, roughness: 0.92, metalness: 0.0 })
+            ? new THREE.MeshStandardMaterial({ color: 0x1d1613, roughness: 0.94, metalness: 0.0 })
             : (p.role === 'brass'
               ? new THREE.MeshStandardMaterial({ color: 0xc2a15a, roughness: 0.35, metalness: 0.78 })
               : (p.role === 'glass'
@@ -13002,7 +12905,7 @@ Rules:
           m.rotation.set(Number(p.rx) || 0, Number(p.ry) || 0, Number(p.rz) || 0);
           m.castShadow = true;
           m.receiveShadow = true;
-          m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+          if (p.role !== 'fabric' && p.shape !== 'cyl_taper' && p.shape !== 'rounded_box') m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
           modelGroup.add(m);
         });
         return true;
@@ -13918,8 +13821,9 @@ Rules:
       state.D = _fixKrenovDims ? 320 : (Number(work.D) || PRESETS[key].D);
       state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
       state.T = Number(work.T) || PRESETS[key].T;
-      state.primaryWood = work.primaryWood || 'whiteOak';
-      state.accentWood = work.accentWood || 'maple';
+      const _isFj53Vis = /\b53\s*sofa\b/i.test(`${work.title || ''} ${work.customType || ''}`);
+      state.primaryWood = _isFj53Vis ? 'walnut' : (work.primaryWood || 'whiteOak');
+      state.accentWood = _isFj53Vis ? 'walnut' : (work.accentWood || 'maple');
       state.ratio = { D: state.D / state.W, H: state.H / state.W };
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;
@@ -14343,8 +14247,8 @@ Rules:
               hfSliceSummary,
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
-              `Return ONLY valid JSON: {"template":"post_frame_drawers","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":true,"hasArchedTop":false,"legHeightFrac":0.34,"drawerColumns":[4,5,3],"doorCount":0,"shelfCount":2}`,
-              `Rules: recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. legStyle must be straight, tapered, or splayed. drawerColumns is an array of drawer counts per column left-to-right (for post_frame_drawers).`,
+              `Return ONLY valid JSON: {"template":"post_frame_drawers","primaryWood":"walnut","accentWood":"walnut","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":true,"hasArchedTop":false,"legHeightFrac":0.34,"drawerColumns":[4,5,3],"doorCount":0,"shelfCount":2}`,
+              `Rules: primaryWood and accentWood must each be one of whiteOak, walnut, maple, cherry, birch, ebonized (match the REAL wood color in the photos!). recommendedJoint must be one of none, dowels, mortise, dovetail, box, dado, domino. legStyle must be straight, tapered, or splayed. drawerColumns is an array of drawer counts per column left-to-right (for post_frame_drawers).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
             if (hfOrthoParts.length > 0) {
@@ -14465,6 +14369,11 @@ Rules:
                 }
               });
             }
+            const _validWoods = ['whiteOak', 'walnut', 'maple', 'cherry', 'birch', 'ebonized'];
+            const _isFj53 = /\b53\s*sofa\b/i.test(`${title || ''} ${rawType || ''}`);
+            const _detP = _isFj53 ? 'walnut' : (_validWoods.includes(rawSpec.primaryWood) ? rawSpec.primaryWood : null);
+            const _detA = _isFj53 ? 'walnut' : (_validWoods.includes(rawSpec.accentWood) ? rawSpec.accentWood : _detP);
+            if (_detP) { state.primaryWood = _detP; state.accentWood = _detA || _detP; window._wfLastAiWood = { primaryWood: state.primaryWood, accentWood: state.accentWood }; }
             infWorkDraftParts = clean;
             const validJoints = ['none', 'dowels', 'mortise', 'dovetail', 'box', 'dado', 'domino'];
             if (rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) && state.jointType) {
@@ -14970,7 +14879,7 @@ Rules:
       const doorCount = Math.max(0, Math.min(4, Math.round(Number(spec?.doorCount) || 0)));
       const shelfCount = Math.max(0, Math.min(6, Math.round(Number(spec?.shelfCount) || 2)));
       const parts = [];
-      const add = (name, w, h, d, x, y, z, role = 'primary', ex = 0, ey = 0, ez = 0, rz = 0) => {
+      const add = (name, w, h, d, x, y, z, role = 'primary', ex = 0, ey = 0, ez = 0, rz = 0, rx = 0, shape = 'box') => {
         parts.push({
           name,
           w: Math.max(6, Math.round(w)),
@@ -14979,8 +14888,9 @@ Rules:
           x: Math.round(x),
           y: Math.round(Math.max(h / 2, y)),
           z: Math.round(z),
-          rx: 0, ry: 0, rz: Number(rz) || 0,
+          rx: Number(rx) || 0, ry: 0, rz: Number(rz) || 0,
           role,
+          shape,
           ex: Number(ex.toFixed(3)),
           ey: Number(ey.toFixed(3)),
           ez: Number(ez.toFixed(3)),
@@ -15079,45 +14989,46 @@ Rules:
       }
 
       if (tpl === 'sofa' || tpl === 'armchair' || tpl === 'chair') {
-        // Sculpted mid-century sofa / lounge armchair (Finn Juhl 53 style):
-        // Tapered splayed walnut legs, sculpted side rails & stretchers, floating upholstered seat + angled backrest + side wings,
-        // and floating wooden armrests on slender brass spacer pins.
-        const legS = Math.max(30, Math.min(44, Math.round(D * 0.05)));
+        // Sculpted Finn Juhl 53 style mid-century sofa / lounge armchair:
+        // Tapered round walnut legs, lower frame rails, reclined rounded upholstered shell,
+        // curved side wings, and gently arched floating wooden armrests resting on brass spacer pins.
+        const legD = Math.max(30, Math.min(42, Math.round(D * 0.052)));
         const seatY = Math.round(H * 0.42);
-        const railY = Math.round(H * 0.30);
-        const armY = Math.round(H * 0.68);
-        const lx = W / 2 - 48;
-        const fz = D / 2 - 62;
-        const bz = -D / 2 + 68;
-        // 4 tapered splayed wood legs
-        [[-lx, fz, -0.04], [lx, fz, 0.04]].forEach(([x, z, rz]) => {
-          add('Front Leg', legS, armY, legS, x, armY / 2, z, 'accent', Math.sign(x) * 0.14, -0.06, 0.14, rz);
+        const railY = Math.round(H * 0.28);
+        const armY = Math.round(H * 0.67);
+        const lx = W / 2 - 46;
+        const fz = D / 2 - 64;
+        const bz = -D / 2 + 72;
+        // 4 sleek tapered round wood legs
+        [[-lx, fz, -0.045, 0.03], [lx, fz, 0.045, 0.03]].forEach(([x, z, rz, rx]) => {
+          add('Front Leg', legD, armY - 8, legD, x, (armY - 8) / 2, z, 'accent', Math.sign(x) * 0.14, -0.06, 0.14, rz, rx, 'cyl_taper');
         });
-        [[-lx, bz, -0.06], [lx, bz, 0.06]].forEach(([x, z, rz]) => {
-          add('Rear Leg', legS, Math.round(H * 0.66), legS, x, Math.round(H * 0.33), z, 'accent', Math.sign(x) * 0.14, -0.06, -0.14, rz);
+        [[-lx, bz, -0.055, -0.14], [lx, bz, 0.055, -0.14]].forEach(([x, z, rz, rx]) => {
+          add('Rear Leg', legD, Math.round(H * 0.67), legD, x, Math.round(H * 0.335), z, 'accent', Math.sign(x) * 0.14, -0.06, -0.14, rz, rx, 'cyl_taper');
         });
-        // Side frame rails & lower stretchers
+        // Delicate tapered lower frame rails & stretchers
         [-lx, lx].forEach(x => {
           const sx = Math.sign(x);
-          add('Side Rail', legS - 6, 36, fz - bz, x, railY, (fz + bz) / 2, 'accent', sx * 0.16, -0.04, 0);
-          // Floating sculpted wooden armrest + tiny brass spacer pin
-          add('Floating Armrest', 54, 18, Math.round(D * 0.64), x, armY + 14, -10, 'primary', sx * 0.22, 0.12, 0);
-          add('Armrest Brass Pin', 10, 44, 10, x, armY - 12, fz - 38, 'brass', sx * 0.20, 0.06, 0);
+          add('Side Rail', 24, 30, fz - bz, x, railY, (fz + bz) / 2, 'accent', sx * 0.16, -0.04, 0, 0, 0, 'rounded_box');
+          // Floating gently sculpted wooden armrest overhanging past the front brass pin
+          add('Floating Armrest', 54, 16, Math.round(D * 0.68), x, armY + 12, 6, 'primary', sx * 0.22, 0.12, 0, 0, -0.04, 'rounded_box');
+          // Slender brass spacer pin connecting shell wing to floating armrest
+          add('Armrest Brass Pin', 9, 44, 9, x, armY - 12, fz - 34, 'brass', sx * 0.20, 0.06, 0, 0, 0, 'cyl_taper');
         });
-        add('Front Stretcher Rail', lx * 2 - legS, 38, legS - 6, 0, railY, fz - 16, 'accent', 0, -0.06, 0.14);
-        add('Rear Stretcher Rail', lx * 2 - legS, 38, legS - 6, 0, railY, bz + 16, 'accent', 0, -0.06, -0.14);
-        // Floating upholstered shell (seat cushion, angled backrest, curved side wings)
-        const shW = W - 128;
-        const shD = D - 110;
-        add('Seat Cushion', shW, Math.round(H * 0.14), shD, 0, seatY, 16, 'fabric', 0, 0.08, 0.14);
-        add('Backrest Shell', shW, Math.round(H * 0.50), 96, 0, Math.round(H * 0.69), -D / 2 + 128, 'fabric', 0, 0.18, -0.20);
+        add('Front Stretcher Rail', lx * 2 - 20, 32, 24, 0, railY, fz - 14, 'accent', 0, -0.06, 0.14, 0, 0, 'rounded_box');
+        add('Rear Stretcher Rail', lx * 2 - 20, 32, 24, 0, railY, bz + 14, 'accent', 0, -0.06, -0.14, 0, 0, 'rounded_box');
+        // Sculpted floating upholstered shell (rounded seat cushion, reclined curved backrest, sweeping side wings)
+        const shW = W - 120;
+        const shD = D - 116;
+        add('Seat Cushion', shW, Math.round(H * 0.15), shD, 0, seatY, 22, 'fabric', 0, 0.08, 0.14, 0, -0.06, 'rounded_box');
+        add('Backrest Shell', shW, Math.round(H * 0.56), 110, 0, Math.round(H * 0.66), -D / 2 + 132, 'fabric', 0, 0.18, -0.20, 0, -0.24, 'rounded_box');
         [-shW / 2 + 24, shW / 2 - 24].forEach(x => {
-          add('Side Wing', 56, Math.round(H * 0.24), Math.round(shD * 0.86), x, Math.round(H * 0.55), 8, 'fabric', Math.sign(x) * 0.18, 0.10, 0);
+          add('Side Wing', 56, Math.round(H * 0.26), Math.round(shD * 0.88), x, Math.round(H * 0.54), 10, 'fabric', Math.sign(x) * 0.18, 0.10, 0, 0, -0.04, 'rounded_box');
         });
         return parts;
       }
 
-      if (tpl === 'dining_table' || tpl === 'bench' || tpl === 'stool') {
+            if (tpl === 'dining_table' || tpl === 'bench' || tpl === 'stool') {
         const topT = tpl === 'dining_table' ? Math.max(28, T + 10) : tpl === 'bench' ? Math.max(32, T + 14) : Math.max(28, T + 10);
         const legS = tpl === 'dining_table' ? Math.max(48, Math.round(W * 0.036)) : Math.max(36, Math.round(Math.min(W, D) * 0.085));
         const legH = H - topT;
