@@ -12918,7 +12918,7 @@ Rules:
             geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
           }
           const _mMat = p.role === 'fabric'
-            ? new THREE.MeshStandardMaterial({ color: 0x1d1613, roughness: 0.94, metalness: 0.0 })
+            ? new THREE.MeshStandardMaterial({ color: (p.color ? new THREE.Color(p.color) : 0x6b4f3a), roughness: 0.94, metalness: 0.0 })
             : (p.role === 'brass'
               ? new THREE.MeshStandardMaterial({ color: 0xc2a15a, roughness: 0.35, metalness: 0.78 })
               : (p.role === 'glass'
@@ -13924,6 +13924,28 @@ Rules:
       const _isSilverware = /silverware\s*cabinet/i.test(_hintStr);
       const _isFj53Exact = /\b53\s*sofa\b/i.test(_hintStr);
       const _exactModelId = _isFj53Exact ? 'finnjuhl_53_sofa' : (work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null))));
+      // Clear any previous piece's HF overlay and auto-restore this piece's cached sculpted HF mesh from IndexedDB
+      if (window.wfHfPipeline && typeof window.wfHfPipeline.clearGhost === 'function') {
+        window.wfHfPipeline.clearGhost();
+      }
+      if (!_exactModelId && window.wfHfCache && typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
+        const _rw = Number(work.dims?.w || work.dims?.width || 0);
+        const _rd = Number(work.dims?.d || work.dims?.depth || 0);
+        const _rh = Number(work.dims?.h || work.dims?.height || 0);
+        const _ck = `${String(work.title || '').toLowerCase().trim()}|${Math.round(_rw)}x${Math.round(_rd)}x${Math.round(_rh)}`;
+        window.wfHfCache.loadGlb(_ck).then(blob => {
+          if (!blob || !window.wfHfPipeline) return;
+          const url = URL.createObjectURL(blob);
+          const loader = new THREE.GLTFLoader();
+          loader.load(url, gltf => {
+            try {
+              const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, _rw, _rd, _rh);
+              window.wfHfPipeline.attachGhostOverlay(norm.root);
+            } catch (_) {}
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+          }, undefined, () => URL.revokeObjectURL(url));
+        });
+      }
       if (_exactModelId) {
         state.customParts = [];
         state.influenceModelId = _exactModelId;
@@ -14323,6 +14345,10 @@ Rules:
                             setSt('Step 2/5: Locking scale & rendering ortho grids…');
                             const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, W, D, H);
                             window.wfHfPipeline.attachGhostOverlay(norm.root);
+                            if (window.wfHfCache && hfBlob) {
+                              const _ck = `${String(title || '').toLowerCase().trim()}|${Math.round(W)}x${Math.round(D)}x${Math.round(H)}`;
+                              window.wfHfCache.saveGlb(_ck, hfBlob);
+                            }
                             hfOrthoParts = window.wfHfPipeline.renderOrthoGridViews(norm.root, W, D, H);
                             setSt('Step 3/5: Slicing mesh cross-sections in mm…');
                             const sliced = window.wfHfPipeline.sliceNormalizedMesh(norm.root, 16);
@@ -14339,7 +14365,7 @@ Rules:
                 showToast('Step 1 done: HF 3D mesh ready — separating boards…');
               }
             } catch (hfErr) {
-              setSt(`HF skipped (${hfErr?.message || 'offline'}) — continuing to Gemini…`);
+              const _hfMsg = hfErr?.message || 'offline'; setSt(`HF unavailable (${_hfMsg}) — using template fallback…`); showToast(`HF 3D skipped (${_hfMsg}) — showing template fallback`);
             }
           }
 
@@ -15109,41 +15135,49 @@ Rules:
       }
 
       if (tpl === 'sofa' || tpl === 'armchair' || tpl === 'chair') {
-        // Sculpted Finn Juhl 53 style mid-century sofa / lounge armchair:
-        // Tapered round walnut legs, lower frame rails, reclined rounded upholstered shell,
-        // curved side wings, and gently arched floating wooden armrests resting on brass spacer pins.
-        const legD = Math.max(30, Math.min(42, Math.round(D * 0.052)));
+        // Mathematically locked mid-century lounge chair / sofa:
+        // Armrest spans flush across both front & rear leg tops; brass pins sit strictly inside the span.
+        const legD = Math.max(28, Math.min(40, Math.round(D * 0.05)));
         const seatY = Math.round(H * 0.42);
         const railY = Math.round(H * 0.28);
-        const armY = Math.round(H * 0.67);
-        const lx = W / 2 - 46;
-        const fz = D / 2 - 64;
-        const bz = -D / 2 + 72;
-        // 4 sleek tapered round wood legs
-        [[-lx, fz, -0.045, 0.03], [lx, fz, 0.045, 0.03]].forEach(([x, z, rz, rx]) => {
-          add('Front Leg', legD, armY - 8, legD, x, (armY - 8) / 2, z, 'accent', Math.sign(x) * 0.14, -0.06, 0.14, rz, rx, 'cyl_taper');
+        const armY = Math.round(H * 0.66);
+        const armT = 18;
+        const lx = Math.round(W / 2 - 46);
+        const fz = Math.round(D / 2 - 64);
+        const bz = Math.round(-D / 2 + 74);
+        const spanZ = Math.max(220, fz - bz);
+        const midZ = Math.round((fz + bz) / 2);
+        const armLen = spanZ + 38;
+        // 4 tapered round wood legs terminating flush at the armrest underside (no air gap)
+        [[-lx, fz], [lx, fz]].forEach(([x, z]) => {
+          const sx = Math.sign(x);
+          add('Front Leg', legD, armY, legD, x, armY / 2, z, 'accent', sx * 0.14, -0.06, 0.14, 0, 0, 'cyl_taper');
         });
-        [[-lx, bz, -0.055, -0.14], [lx, bz, 0.055, -0.14]].forEach(([x, z, rz, rx]) => {
-          add('Rear Leg', legD, Math.round(H * 0.67), legD, x, Math.round(H * 0.335), z, 'accent', Math.sign(x) * 0.14, -0.06, -0.14, rz, rx, 'cyl_taper');
+        [[-lx, bz], [lx, bz]].forEach(([x, z]) => {
+          const sx = Math.sign(x);
+          add('Rear Leg', legD, armY, legD, x, armY / 2, z, 'accent', sx * 0.14, -0.06, -0.14, 0, 0, 'cyl_taper');
         });
-        // Delicate tapered lower frame rails & stretchers
+        // Lower side rails, spanning armrests, and tucked-in brass spacer pins
+        const pinZ = Math.round(fz - spanZ * 0.24);
+        const wingH = Math.round(H * 0.24);
+        const wingY = Math.round(seatY + H * 0.10);
+        const pinH = Math.max(18, armY - (wingY + wingH / 2) + 8);
+        const pinY = Math.round(armY - pinH / 2);
         [-lx, lx].forEach(x => {
           const sx = Math.sign(x);
-          add('Side Rail', 24, 30, fz - bz, x, railY, (fz + bz) / 2, 'accent', sx * 0.16, -0.04, 0, 0, 0, 'rounded_box');
-          // Floating gently sculpted wooden armrest overhanging past the front brass pin
-          add('Floating Armrest', 54, 16, Math.round(D * 0.68), x, armY + 12, 6, 'primary', sx * 0.22, 0.12, 0, 0, -0.04, 'rounded_box');
-          // Slender brass spacer pin connecting shell wing to floating armrest
-          add('Armrest Brass Pin', 9, 44, 9, x, armY - 12, fz - 34, 'brass', sx * 0.20, 0.06, 0, 0, 0, 'cyl_taper');
+          add('Side Rail', 24, 28, spanZ, x, railY, midZ, 'accent', sx * 0.16, -0.04, 0, 0, 0, 'rounded_box');
+          add('Floating Armrest', 50, armT, armLen, x, armY + armT / 2, midZ, 'primary', sx * 0.22, 0.12, 0, 0, 0, 'rounded_box');
+          add('Armrest Brass Pin', 8, pinH, 8, x, pinY, pinZ, 'brass', sx * 0.20, 0.06, 0, 0, 0, 'cyl_taper');
         });
-        add('Front Stretcher Rail', lx * 2 - 20, 32, 24, 0, railY, fz - 14, 'accent', 0, -0.06, 0.14, 0, 0, 'rounded_box');
-        add('Rear Stretcher Rail', lx * 2 - 20, 32, 24, 0, railY, bz + 14, 'accent', 0, -0.06, -0.14, 0, 0, 'rounded_box');
-        // Sculpted floating upholstered shell (rounded seat cushion, reclined curved backrest, sweeping side wings)
-        const shW = W - 120;
-        const shD = D - 116;
-        add('Seat Cushion', shW, Math.round(H * 0.15), shD, 0, seatY, 22, 'fabric', 0, 0.08, 0.14, 0, -0.06, 'rounded_box');
-        add('Backrest Shell', shW, Math.round(H * 0.56), 110, 0, Math.round(H * 0.66), -D / 2 + 132, 'fabric', 0, 0.18, -0.20, 0, -0.24, 'rounded_box');
-        [-shW / 2 + 24, shW / 2 - 24].forEach(x => {
-          add('Side Wing', 56, Math.round(H * 0.26), Math.round(shD * 0.88), x, Math.round(H * 0.54), 10, 'fabric', Math.sign(x) * 0.18, 0.10, 0, 0, -0.04, 'rounded_box');
+        add('Front Stretcher Rail', Math.max(120, lx * 2 - 12), 28, 24, 0, railY, fz, 'accent', 0, -0.06, 0.14, 0, 0, 'rounded_box');
+        add('Rear Stretcher Rail', Math.max(120, lx * 2 - 12), 28, 24, 0, railY, bz, 'accent', 0, -0.06, -0.14, 0, 0, 'rounded_box');
+        // Sculpted floating upholstered shell nestled squarely inside the wood frame
+        const shW = Math.max(160, lx * 2 - 42);
+        const shD = Math.max(180, spanZ - 16);
+        add('Seat Cushion', shW, Math.round(H * 0.14), shD, 0, seatY, midZ + 12, 'fabric', 0, 0.08, 0.14, 0, -0.04, 'rounded_box');
+        add('Backrest Shell', shW, Math.round(H * 0.50), 96, 0, Math.round(H * 0.64), bz + 54, 'fabric', 0, 0.18, -0.20, 0, -0.20, 'rounded_box');
+        [-Math.round(shW / 2 - 22), Math.round(shW / 2 - 22)].forEach(x => {
+          add('Side Wing', 48, wingH, Math.round(shD * 0.84), x, wingY, midZ + 4, 'fabric', Math.sign(x) * 0.18, 0.10, 0, 0, 0, 'rounded_box');
         });
         return parts;
       }
@@ -15446,6 +15480,43 @@ Rules:
     };
 
     // ===== v18.2: 3-PHASE HIGH-ACCURACY HF MESH -> ORTHO GRID + SLICER + EXTRUDE PROFILES + GHOST OVERLAY =====
+    window.wfHfCache = (() => {
+      const DB = 'woodflow_hf_meshes_v1', STORE = 'glbs';
+      function _open() {
+        return new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB, 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      async function saveGlb(key, blob) {
+        if (!key || !blob) return;
+        try {
+          const db = await _open();
+          await new Promise((res, rej) => {
+            const tx = db.transaction(STORE, 'readwrite');
+            tx.objectStore(STORE).put(blob, String(key));
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+          });
+        } catch (_) {}
+      }
+      async function loadGlb(key) {
+        if (!key) return null;
+        try {
+          const db = await _open();
+          return await new Promise((res, rej) => {
+            const tx = db.transaction(STORE, 'readonly');
+            const req = tx.objectStore(STORE).get(String(key));
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => rej(req.error);
+          });
+        } catch (_) { return null; }
+      }
+      return { saveGlb, loadGlb };
+    })();
     window.wfHfPipeline = (() => {
       let _ghostGroup = null;
       let _viewMode = 'solid'; // 'solid' | 'ghost' | 'off'
