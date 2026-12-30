@@ -655,6 +655,8 @@
           <div id="pointsPartsBar" class="hidden flex items-center justify-between gap-2 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0 text-[10px]">
             <span id="pointsStatusText" class="truncate font-mono text-neutral-200">Tap any piece to drag its points</span>
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="pointsUndoBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Undo last points edit">↶</button>
+              <button type="button" id="pointsRedoBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Redo points edit">↷</button>
               <button type="button" id="pointsLockCamBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-300 hover:border-crimson hover:text-white transition" title="Lock camera orbit while dragging points">Lock</button>
               <button type="button" id="pointsMirrorBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-0.5 font-semibold text-white transition" title="Mirror curve edits symmetrically">Mirror</button>
               <button type="button" id="pointsResetBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Reset curves on selected piece">Reset</button>
@@ -3695,8 +3697,12 @@
           // snapshot existing vertices directly so ALL pieces are sculptable with all 9 control points!
           const pos = mesh.geometry.attributes && mesh.geometry.attributes.position;
           if (!pos || !pos.array || pos.array.length < 9) return false;
+          const pn = String(mesh.userData?.partName || '');
+          if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(pn)) return false;
           const info = _wfEnsureMeshSculptBounds(mesh);
           if (!info) return false;
+          const maxDim = Math.max(info.dims.w, info.dims.h, info.dims.d);
+          if (maxDim < 0.06) return false;
           mesh.userData.__wfBasePos = new Float32Array(pos.array);
           mesh.children.forEach(ch => { if (ch.isLineSegments) ch.visible = false; });
           return true;
@@ -3704,6 +3710,8 @@
 
         function applySculptToMesh(mesh, sc) {
           if (!mesh || !sc) return;
+          const _pn = String(mesh.userData?.partName || '');
+          if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(_pn)) return;
           if (!ensureSubdividedBox(mesh)) return;
           const base = mesh.userData.__wfBasePos;
           const dims = mesh.userData.__wfBoxDims;
@@ -3892,6 +3900,10 @@
           const idx = state.pointsSelectedIdx;
           const sc = (idx !== null && state.partSculpts) ? state.partSculpts[idx] : null;
           if (rst) rst.disabled = !sc;
+          const _uBtn = document.getElementById('pointsUndoBtn');
+          const _rBtn = document.getElementById('pointsRedoBtn');
+          if (_uBtn) _uBtn.disabled = !(typeof _ptsUndoStack !== 'undefined' && _ptsUndoStack.length > 0);
+          if (_rBtn) _rBtn.disabled = !(typeof _ptsRedoStack !== 'undefined' && _ptsRedoStack.length > 0);
           if (st) {
             if (idx === null) {
               st.textContent = 'Tap any piece to drag its points';
@@ -4021,9 +4033,48 @@
         });
         const _ptsMirrorBtn = document.getElementById('pointsMirrorBtn');
         if (_ptsMirrorBtn) _ptsMirrorBtn.addEventListener('click', () => { state.pointsMirror = !state.pointsMirror; updatePointsUi(); });
+        const _ptsUndoStack = [];
+        const _ptsRedoStack = [];
+        function _clonePartSculpts(obj) {
+          const out = {};
+          if (!obj) return out;
+          Object.keys(obj).forEach(k => {
+            const s = obj[k];
+            if (!s) return;
+            out[k] = {
+              ...s,
+              ...(Array.isArray(s.pins) ? { pins: s.pins.map(p => ({ ...p })) } : {})
+            };
+          });
+          return out;
+        }
+        function _pushPointsHistory() {
+          _ptsUndoStack.push(_clonePartSculpts(state.partSculpts));
+          if (_ptsUndoStack.length > 40) _ptsUndoStack.shift();
+          _ptsRedoStack.length = 0;
+        }
+        const _ptsUndoBtn = document.getElementById('pointsUndoBtn');
+        if (_ptsUndoBtn) _ptsUndoBtn.addEventListener('click', () => {
+          if (!_ptsUndoStack.length) return;
+          _ptsRedoStack.push(_clonePartSculpts(state.partSculpts));
+          state.partSculpts = _ptsUndoStack.pop();
+          rebuild3DModel();
+          refreshPointsOverlay();
+          showToast('Undo points edit');
+        });
+        const _ptsRedoBtn = document.getElementById('pointsRedoBtn');
+        if (_ptsRedoBtn) _ptsRedoBtn.addEventListener('click', () => {
+          if (!_ptsRedoStack.length) return;
+          _ptsUndoStack.push(_clonePartSculpts(state.partSculpts));
+          state.partSculpts = _ptsRedoStack.pop();
+          rebuild3DModel();
+          refreshPointsOverlay();
+          showToast('Redo points edit');
+        });
         const _ptsResetBtn = document.getElementById('pointsResetBtn');
         if (_ptsResetBtn) _ptsResetBtn.addEventListener('click', () => {
           if (state.pointsSelectedIdx === null) return;
+          if (state.partSculpts && state.partSculpts[state.pointsSelectedIdx]) _pushPointsHistory();
           if (state.partSculpts) delete state.partSculpts[state.pointsSelectedIdx];
           rebuild3DModel();
           refreshPointsOverlay();
@@ -4048,13 +4099,19 @@
               const existing = (state.partSculpts && state.partSculpts[idx])
                 ? { ...state.partSculpts[idx], pins: Array.isArray(state.partSculpts[idx].pins) ? state.partSculpts[idx].pins.map(p => ({ ...p })) : [] }
                 : { pins: [] };
+              _pushPointsHistory();
               activePointDrag = { kind, pinIdx, partIdx: idx, startX: clientX, startY: clientY, startSculpt: existing, source, id };
               if (typeof controls !== 'undefined' && controls) controls.enabled = false;
               return true;
             }
           }
           // 2) Otherwise tap ANYWHERE on a piece to select & freely sculpt that exact spot
-          const items = getMoveableChildren().filter(m => m.visible !== false);
+          const items = getMoveableChildren().filter(m => {
+            if (!m || m.visible === false) return false;
+            const pn = String(m.userData?.partName || '');
+            if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(pn)) return false;
+            return true;
+          });
           const partHits = ptsRay.intersectObjects(items, false);
           if (partHits.length > 0) {
             const hit = partHits[0];
@@ -4076,6 +4133,7 @@
                 const newPinIdx = existing.pins.length - 1;
                 if (!state.partSculpts) state.partSculpts = {};
                 state.partSculpts[pIdx] = existing;
+                _pushPointsHistory();
                 activePointDrag = { kind: 'pin', pinIdx: newPinIdx, partIdx: pIdx, startX: clientX, startY: clientY, startSculpt: { ...existing, pins: existing.pins.map(p => ({ ...p })) }, source, id };
                 if (typeof controls !== 'undefined' && controls) controls.enabled = false;
                 refreshPointsOverlay();
@@ -13887,13 +13945,20 @@ Rules:
           modelGroup.add(mesh);
         };
 
-        const rearBotZ = bz - 0.088;
-        const rearTopZ = bz + 0.082;
-        const rearTopY = H * 0.915;
+        // Iconic Finn Juhl "45 Chair" continuous J-curve arm-to-backrest ribbon:
+        // The armrest sweeps smoothly backward and curves UP right along the outer edge of the
+        // upholstered backrest (NO straight pole behind the back, NO sharp T-joint).
+        // The tapered rear leg rises from the floor foot directly into the underside of that curve,
+        // creating the signature sculpted Y-fork and small teardrop gap.
+        const rearBotZ = bz - 0.062;
+        const rearArmY = armFrontY - 0.022;
+        const rearArmZ = bz + 0.145;
+        const backTopY = H * 0.905;
+        const backTopZ = bz + 0.068;
         const fRailZ = fz + (fz - 0.022 - fz) * (railY / armFrontY);
-        const bRailT = 0.31;
-        const bRailZ = rearBotZ + (rearTopZ - rearBotZ) * bRailT;
-        const bRailY = rearTopY * bRailT;
+        const bRailT = railY / rearArmY;
+        const bRailZ = rearBotZ + (rearArmZ - rearBotZ) * bRailT;
+        const bRailY = railY;
 
         // Left & right exposed sculpted walnut frames
         [-1, 1].forEach(sx => {
@@ -13902,25 +13967,37 @@ Rules:
           const pFrontBot = new THREE.Vector3(xBot, 0, fz);
           const pFrontTop = new THREE.Vector3(xTop, armFrontY, fz - 0.022);
           const pRearBot  = new THREE.Vector3(xBot + sx * 0.008, 0, rearBotZ);
-          const pRearShoulder = new THREE.Vector3(sx * (lx - 0.004), rearTopY, rearTopZ);
-          const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.72);
+          const pRearArm  = new THREE.Vector3(xTop, rearArmY, rearArmZ);
+          const pBackTop  = new THREE.Vector3(sx * (lx - 0.010), backTopY, backTopZ);
           const pFrontRail = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, railY / armFrontY);
-          const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, bRailT);
+          const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearArm, bRailT);
           const pFrontLow  = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, 0.14);
-          const pRearLow   = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.33);
+          const pRearLow   = new THREE.Vector3().lerpVectors(pFrontRail, pRearRail, 0.88);
 
           // Front tapered leg
           addRod(pFrontBot, pFrontTop, 0.0105, 0.019, matAccent, sx < 0 ? 'Left Front Leg' : 'Right Front Leg', sx * 0.16, -0.04, 0.12);
-          // Double-tapered rear leg: slender foot -> fullest sculpted waist at armrest Y-junction -> slender tip flanking backrest
-          addSwellRod(pRearBot, pRearArm, 0.0105, 0.0175, 0.0205, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
-          addRod(pRearArm, pRearShoulder, 0.0195, 0.0095, matAccent, sx < 0 ? 'Left Rear Upper Leg' : 'Right Rear Upper Leg', sx * 0.16, 0.04, -0.14);
+
+          // Rear tapered leg rising cleanly into the underside of the curved arm-backrest bend
+          addSwellRod(pRearBot, pRearArm, 0.0105, 0.0175, 0.0195, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
+
+          // Continuous sculpted J-curve ribbon: front elbow -> gentle arm dip -> rounded upward bend -> hugs backrest edge to top corner
+          const armBackPts = [
+            new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
+            new THREE.Vector3(sx * (lx + 0.003), armFrontY - 0.010, fz * 0.42),
+            new THREE.Vector3(sx * (lx + 0.004), armFrontY - 0.025, 0.00),
+            new THREE.Vector3(sx * (lx + 0.001), rearArmY + 0.006, rearArmZ + 0.042),
+            new THREE.Vector3(sx * (lx - 0.002), rearArmY + 0.050, rearArmZ - 0.022),
+            new THREE.Vector3(sx * (lx - 0.006), H * 0.805, bz + 0.095),
+            new THREE.Vector3(pBackTop.x, pBackTop.y, pBackTop.z),
+          ];
+          addTube(armBackPts, 0.0155, matPrimary, sx < 0 ? 'Left Sculpted Arm & Back Upright' : 'Right Sculpted Arm & Back Upright', sx * 0.24, 0.12, 0);
 
           // Rounded finial cap at upper backrest tip
-          const capR = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 14, 10), matAccent);
-          capR.position.copy(pRearShoulder);
-          capR.position.x += sx * 0.16 * exp; capR.position.y += 0.04 * exp; capR.position.z -= 0.14 * exp;
+          const capR = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 14, 10), matPrimary);
+          capR.position.copy(pBackTop);
+          capR.position.x += sx * 0.24 * exp; capR.position.y += 0.12 * exp;
           capR.castShadow = true;
-          capR.userData = { partName: sx < 0 ? 'Left Rear Tip' : 'Right Rear Tip', ex: sx * 0.16, ey: 0.04, ez: -0.14 };
+          capR.userData = { partName: sx < 0 ? 'Left Rear Tip' : 'Right Rear Tip', ex: sx * 0.24, ey: 0.12, ez: 0 };
           modelGroup.add(capR);
 
           // Sculpted bowed side rail joining front & rear legs organically
@@ -13929,17 +14006,7 @@ Rules:
           // NON-crossing diagonal side brace ending cleanly in its respective bottom front leg and rear leg/rail junction
           addRod(pFrontLow, pRearLow, 0.008, 0.008, matAccent, sx < 0 ? 'Left Diagonal Brace' : 'Right Diagonal Brace', sx * 0.18, -0.12, 0);
 
-          // Taut, silky-smooth sculpted walnut armrest sweeping directly into the rear leg Y-junction hub
-          const armPts = [
-            new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
-            new THREE.Vector3(sx * (lx + 0.003), armFrontY - 0.010, fz * 0.45),
-            new THREE.Vector3(sx * (lx + 0.005), armFrontY - 0.026, -0.02),
-            new THREE.Vector3(sx * (lx + 0.004), armRearY - 0.026, pRearArm.z + 0.055),
-            new THREE.Vector3(pRearArm.x, pRearArm.y, pRearArm.z),
-          ];
-          addTube(armPts, 0.016, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
-
-          // Sculpted front elbow cap & rear Y-junction blend node
+          // Sculpted front elbow cap & rear Y-fork blend node
           const knF = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), matPrimary);
           knF.position.copy(pFrontTop);
           knF.position.x += sx * 0.22 * exp; knF.position.y += 0.10 * exp; knF.position.z += 0.10 * exp;
@@ -13947,7 +14014,7 @@ Rules:
           knF.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', ex: sx * 0.22, ey: 0.10, ez: 0.10 };
           modelGroup.add(knF);
 
-          const knR = new THREE.Mesh(new THREE.SphereGeometry(0.0195, 16, 12), matPrimary);
+          const knR = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
           knR.position.copy(pRearArm);
           knR.position.x += sx * 0.20 * exp; knR.position.y += 0.08 * exp; knR.position.z -= 0.08 * exp;
           knR.castShadow = true;
@@ -13955,11 +14022,30 @@ Rules:
           modelGroup.add(knR);
         });
 
-        // Front & rear horizontal seat stretchers (matching exact leg X at rail height)
+        // Front horizontal seat stretcher & sculpted arched Rear Seat Cross-Beam cradling the floating shell
         const fRailX = lx + 0.018 * (1 - railY / armFrontY);
-        const bRailX = lx + 0.026 * (1 - bRailT) - 0.004 * bRailT;
-        addRod(new THREE.Vector3(-fRailX, railY, fRailZ), new THREE.Vector3(fRailX, railY, fRailZ), 0.0135, 0.0135, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
-        addRod(new THREE.Vector3(-bRailX, bRailY, bRailZ), new THREE.Vector3(bRailX, bRailY, bRailZ), 0.0135, 0.0135, matAccent, 'Rear Seat Rail', 0, -0.06, -0.16);
+        const bRailX = lx + 0.026 * (1 - bRailT);
+        addSwellRod(new THREE.Vector3(-fRailX, railY, fRailZ), new THREE.Vector3(fRailX, railY, fRailZ), 0.012, 0.016, 0.012, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
+        const rearBeamShape = new THREE.Shape();
+        rearBeamShape.moveTo(-bRailX, -0.014);
+        rearBeamShape.quadraticCurveTo(0, 0.026, bRailX, -0.014);
+        rearBeamShape.lineTo(bRailX, 0.014);
+        rearBeamShape.quadraticCurveTo(0, 0.056, -bRailX, 0.014);
+        rearBeamShape.closePath();
+        const rearBeamGeo = new THREE.ExtrudeGeometry(rearBeamShape, {
+          depth: 0.024,
+          bevelEnabled: true,
+          bevelThickness: 0.004,
+          bevelSize: 0.004,
+          bevelSegments: 3,
+          curveSegments: 20,
+        });
+        rearBeamGeo.translate(0, 0, -0.012);
+        const rearBeamMesh = new THREE.Mesh(rearBeamGeo, matAccent);
+        rearBeamMesh.position.set(0, bRailY - 0.006 - 0.06 * exp, bRailZ - 0.16 * exp);
+        rearBeamMesh.castShadow = true; rearBeamMesh.receiveShadow = true;
+        rearBeamMesh.userData = { partName: 'Rear Arched Seat Beam', ex: 0, ey: -0.06, ez: -0.16 };
+        modelGroup.add(rearBeamMesh);
 
         // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry)
         const shellShape = new THREE.Shape();
