@@ -661,14 +661,15 @@
             </div>
           </div>
           <div id="hfGhostBar" class="hidden flex items-center justify-between gap-2 border-b border-cyan-500/35 bg-[#071316] px-2.5 py-1.5 shrink-0 text-[10px]">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <button type="button" id="hfGhostToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-cyan-400/70 bg-cyan-500/20 px-1.5 py-0.5 font-semibold text-cyan-200 transition">Ghost</button>
-              <span class="truncate font-mono text-cyan-100/90">HF Mesh Overlay</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <button type="button" id="hfSolidBtn" class="shrink-0 whitespace-nowrap rounded border border-white/60 bg-white/15 px-1.5 py-0.5 font-semibold text-white transition" title="Show sculpted solid HF 3D mesh">Solid</button>
+              <button type="button" id="hfGhostToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 font-semibold text-neutral-400 transition" title="Show translucent cyan mesh overlay">Ghost</button>
+              <button type="button" id="hfOffBtn" class="shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 font-semibold text-neutral-400 transition" title="Hide HF mesh (boards only)">Boards</button>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <input id="hfGhostOpacity" type="range" min="0" max="100" value="40" class="w-20 accent-cyan-400" title="Adjust HF mesh overlay opacity" />
-              <span id="hfGhostPct" class="w-7 text-right font-mono text-cyan-200 tabular-nums">40%</span>
-              <button type="button" id="hfGhostClearBtn" class="rounded border border-borderline px-1.5 py-0.5 text-neutral-400 hover:border-crimson hover:text-white transition" title="Remove HF mesh overlay">×</button>
+              <input id="hfGhostOpacity" type="range" min="0" max="100" value="100" class="w-20 accent-cyan-400" title="Adjust HF mesh opacity" />
+              <span id="hfGhostPct" class="w-8 text-right font-mono text-cyan-200 tabular-nums">100%</span>
+              <button type="button" id="hfGhostClearBtn" class="rounded border border-borderline px-1.5 py-0.5 text-neutral-400 hover:text-white" title="Clear HF mesh">×</button>
             </div>
           </div>
 
@@ -11140,6 +11141,25 @@ Rules:
           add('Tea Box Door', bW - 2 * pT - 4, doorT, bH - 2 * pT - 4, bCX, bCY, bD / 2 - doorT / 2, 0, 0, 0, 'primary');
           return out;
         },
+        finnjuhl_53_sofa(W, D, H, Ti) {
+          const out = [];
+          const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
+          const lx = W / 2 - 48, fz = D / 2 - 72, bz = -D / 2 + 78;
+          const armY = Math.round(H * 0.67);
+          const railY = Math.round(H * 0.28);
+          add('Front Left Leg', 36, 36, armY, -lx, armY / 2, fz, 0, 0, 0, 'accent');
+          add('Front Right Leg', 36, 36, armY, lx, armY / 2, fz, 0, 0, 0, 'accent');
+          add('Rear Left Leg', 36, 36, armY, -lx, armY / 2, bz, 0, 0, 0, 'accent');
+          add('Rear Right Leg', 36, 36, armY, lx, armY / 2, bz, 0, 0, 0, 'accent');
+          add('Left Side Rail', 24, fz - bz, 32, -lx, railY, (fz + bz) / 2, 0, 0, 0, 'accent');
+          add('Right Side Rail', 24, fz - bz, 32, lx, railY, (fz + bz) / 2, 0, 0, 0, 'accent');
+          add('Front Stretcher', lx * 2 - 36, 26, 34, 0, railY, fz - 12, 0, 0, 0, 'accent');
+          add('Rear Stretcher', lx * 2 - 36, 26, 34, 0, railY, bz + 12, 0, 0, 0, 'accent');
+          add('Left Sculpted Armrest', 54, Math.round(D * 0.68), 20, -lx, armY + 14, 0, 0, 0, 0, 'accent');
+          add('Right Sculpted Armrest', 54, Math.round(D * 0.68), 20, lx, armY + 14, 0, 0, 0, 0, 'accent');
+          add('Upholstered Shell', W - 120, D - 90, Math.round(H * 0.62), 0, Math.round(H * 0.62), 0, 0, 0, 0, 'primary');
+          return out;
+        },
         finnjuhl_silverware_cabinet(W, D, H, Ti) {
           const out = [];
           const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
@@ -12602,7 +12622,7 @@ Rules:
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
       const _wmHint = `${work.customType || ''} ${work.title || ''}`;
-      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet' : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : '')));
+      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : ''))));
       const preset = work.preset || 'bench';
       let shapes = '';
 
@@ -12756,6 +12776,14 @@ Rules:
           <rect x="55" y="32.5" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="40.8" width="7" height="1.5" fill="#18181b"/>
           <rect x="55" y="49" width="7" height="1.5" fill="#18181b"/>`;
+      } else if (mid === 'finnjuhl_53_sofa') {
+        shapes = `
+          <rect x="13" y="42" width="3.5" height="22" rx="1" fill="${aDk}"/>
+          <rect x="63.5" y="42" width="3.5" height="22" rx="1" fill="${aDk}"/>
+          <rect x="14" y="51" width="52" height="2.8" fill="${a1}"/>
+          <path d="M18 46 Q40 42 62 46 L60 28 Q40 24 20 28 Z" fill="#2b211c"/>
+          <rect x="11" y="38" width="12" height="2.8" rx="1" fill="${a1}"/>
+          <rect x="57" y="38" width="12" height="2.8" rx="1" fill="${a1}"/>`;
       } else if (mid === 'finnjuhl_silverware_cabinet') {
         shapes = `
           <rect x="13" y="14" width="4.2" height="54" rx="0.9" fill="${aDk}"/>
@@ -13493,6 +13521,97 @@ Rules:
         return true;
       }
 
+      if (modelId === 'finnjuhl_53_sofa') {
+        // Authentic Finn Juhl "The 53 Sofa" (1953, House of Finn Juhl):
+        // Exposed sculpted walnut frame w/ tapered round legs, swept lower rails, floating curved armrests
+        // tipped upward over slender brass spacer pins, and a smooth organic curved upholstered shell.
+        const fabricMat = new THREE.MeshStandardMaterial({ color: 0x211915, roughness: 0.94, metalness: 0.0 });
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0xc8a75d, roughness: 0.30, metalness: 0.80 });
+        const legTopR = Math.max(0.017, Math.min(0.023, D * 0.026));
+        const legBotR = legTopR * 0.56;
+        const lx = W / 2 - 0.048;
+        const fz = D / 2 - 0.088;
+        const bz = -D / 2 + 0.095;
+        const armY = H * 0.675;
+        const railY = H * 0.255;
+
+        // 4 tapered round walnut legs (angled subtly like the House of Finn Juhl frame)
+        [-1, 1].forEach(sx => {
+          const ox = sx * (lx + exp * 0.65);
+          // Front leg
+          const flGeo = new THREE.CylinderGeometry(legTopR, legBotR, armY - 0.010, 18);
+          addMesh(flGeo, matAccent, ox, (armY - 0.010) / 2, fz + exp * 0.45, -0.02, 0, sx * 0.035, false);
+          // Rear leg angled smoothly backward into the rear top elbow
+          const rlH = H * 0.695;
+          const rlGeo = new THREE.CylinderGeometry(legTopR * 1.05, legBotR, rlH, 18);
+          addMesh(rlGeo, matAccent, ox, rlH / 2, bz - 0.028 - exp * 0.45, 0.14, 0, sx * 0.04, false);
+          // Swept lower side rail connecting front & rear leg
+          const srLen = fz - (bz - 0.02) + 0.01;
+          const srGeo = new THREE.CylinderGeometry(legTopR * 0.82, legTopR * 0.82, srLen, 14);
+          srGeo.rotateX(Math.PI / 2);
+          addMesh(srGeo, matAccent, ox, railY, (fz + bz - 0.02) / 2, 0, 0, 0, false);
+          // Floating curved sculpted walnut armrest (swoops gently upward at the front tip past the brass pin)
+          const armShp = new THREE.Shape();
+          armShp.moveTo(bz - 0.035, armY - 0.008);
+          armShp.bezierCurveTo(bz + 0.08, armY - 0.004, fz - 0.10, armY + 0.002, fz + 0.085, armY + 0.026);
+          armShp.quadraticCurveTo(fz + 0.095, armY + 0.014, fz + 0.068, armY + 0.004);
+          armShp.bezierCurveTo(fz - 0.08, armY - 0.018, bz + 0.08, armY - 0.026, bz - 0.035, armY - 0.026);
+          armShp.closePath();
+          const armGeo = new THREE.ExtrudeGeometry(armShp, { depth: 0.046, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3, curveSegments: 18 });
+          armGeo.translate(0, 0, -0.023);
+          armGeo.rotateY(-Math.PI / 2);
+          addMesh(armGeo, matAccent, ox + sx * 0.004, 0, 0 + exp * 0.25, 0, 0, 0, false);
+          // Slender brass spacer pin supporting the front tip of the floating armrest
+          addMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.048, 12), brassMat, ox + sx * 0.004, armY - 0.018, fz + 0.010 + exp * 0.25, 0, 0, 0, false);
+        });
+        // Gently arched front & rear cross stretchers
+        const stW = lx * 2 - 0.01;
+        const fStGeo = new THREE.CylinderGeometry(legTopR * 0.85, legTopR * 0.85, stW, 14);
+        fStGeo.rotateZ(Math.PI / 2);
+        addMesh(fStGeo, matAccent, 0, railY, fz - 0.01 + exp * 0.55, 0, 0, 0, false);
+        const bStGeo = new THREE.CylinderGeometry(legTopR * 0.85, legTopR * 0.85, stW, 14);
+        bStGeo.rotateZ(Math.PI / 2);
+        addMesh(bStGeo, matAccent, 0, railY + 0.012, bz + 0.01 - exp * 0.55, 0, 0, 0, false);
+
+        // Smooth organic upholstered seat + reclined curved backrest shell (real Bezier ExtrudeGeometry profile!)
+        const shW = W - 0.122;
+        const shShp = new THREE.Shape();
+        const ySeatBot = railY + 0.048;
+        const ySeatTop = H * 0.43;
+        const yBackTop = H * 0.96;
+        // Start at rounded front edge of seat cushion
+        shShp.moveTo(fz + 0.048, ySeatTop - 0.018);
+        // Gently crowned seat top curving seamlessly up into the reclined backrest
+        shShp.bezierCurveTo(fz - 0.06, ySeatTop + 0.020, 0.04, ySeatTop - 0.012, bz + 0.12, ySeatTop + 0.018);
+        shShp.bezierCurveTo(bz + 0.05, ySeatTop + 0.12, bz - 0.02, H * 0.72, bz - 0.072, yBackTop - 0.024);
+        // Rounded top crest of backrest
+        shShp.quadraticCurveTo(bz - 0.115, yBackTop + 0.018, bz - 0.165, yBackTop - 0.012);
+        // Smooth curved rear shell dropping down to the under-seat cradle
+        shShp.bezierCurveTo(bz - 0.20, H * 0.70, bz - 0.15, ySeatBot + 0.06, bz - 0.04, ySeatBot);
+        shShp.bezierCurveTo(0.0, ySeatBot - 0.012, fz - 0.08, ySeatBot + 0.01, fz + 0.042, ySeatBot + 0.065);
+        shShp.quadraticCurveTo(fz + 0.078, ySeatBot + 0.105, fz + 0.048, ySeatTop - 0.018);
+        shShp.closePath();
+        const shGeo = new THREE.ExtrudeGeometry(shShp, { depth: shW, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.018, bevelSegments: 5, curveSegments: 22 });
+        shGeo.translate(0, 0, -shW / 2);
+        shGeo.rotateY(-Math.PI / 2);
+        addMesh(shGeo, fabricMat, 0, exp * 0.35, 0, 0, 0, 0, false);
+
+        // Gently contoured low side wings cradling the seat
+        const wingShp = new THREE.Shape();
+        wingShp.moveTo(bz + 0.08, ySeatBot + 0.06);
+        wingShp.lineTo(fz - 0.02, ySeatBot + 0.08);
+        wingShp.quadraticCurveTo(fz + 0.05, armY - 0.08, fz - 0.02, armY - 0.048);
+        wingShp.bezierCurveTo(0.0, armY - 0.032, bz + 0.14, armY - 0.042, bz + 0.02, H * 0.73);
+        wingShp.closePath();
+        [-1, 1].forEach(sx => {
+          const wg = new THREE.ExtrudeGeometry(wingShp, { depth: 0.044, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.010, bevelSegments: 4, curveSegments: 16 });
+          wg.translate(0, 0, -0.022);
+          wg.rotateY(-Math.PI / 2);
+          addMesh(wg, fabricMat, sx * (shW / 2 - 0.016 + exp * 0.35), exp * 0.25, 0, 0, 0, 0, false);
+        });
+        return true;
+      }
+
       if (modelId === 'finnjuhl_silverware_cabinet') {
         // Authentic Finn Juhl "The Silverware Cabinet" (1949, House of Finn Juhl):
         // 4 slender tapered walnut corner posts, open-front top gallery rail (back + sides),
@@ -13803,7 +13922,8 @@ Rules:
       const _isBcc = /\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_hintStr);
       const _isKrenovStand = /oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_hintStr);
       const _isSilverware = /silverware\s*cabinet/i.test(_hintStr);
-      const _exactModelId = work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null)));
+      const _isFj53Exact = /\b53\s*sofa\b/i.test(_hintStr);
+      const _exactModelId = _isFj53Exact ? 'finnjuhl_53_sofa' : (work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null))));
       if (_exactModelId) {
         state.customParts = [];
         state.influenceModelId = _exactModelId;
@@ -15328,41 +15448,106 @@ Rules:
     // ===== v18.2: 3-PHASE HIGH-ACCURACY HF MESH -> ORTHO GRID + SLICER + EXTRUDE PROFILES + GHOST OVERLAY =====
     window.wfHfPipeline = (() => {
       let _ghostGroup = null;
-      let _ghostVisible = true;
-      let _ghostOpacity = 0.85;
+      let _viewMode = 'solid'; // 'solid' | 'ghost' | 'off'
+      let _ghostOpacity = 1.0;
       let _lastNormScene = null;
+
+      function _applyHfMode() {
+        if (!_ghostGroup) return;
+        _ghostGroup.visible = (_viewMode !== 'off');
+        if (_viewMode === 'off') return;
+        const isSolid = (_viewMode === 'solid');
+        const solidMat = new THREE.MeshStandardMaterial({
+          color: 0xd6cfc4,
+          roughness: 0.62,
+          metalness: 0.06,
+          transparent: _ghostOpacity < 0.99,
+          opacity: _ghostOpacity,
+          depthWrite: _ghostOpacity >= 0.85,
+          side: THREE.DoubleSide,
+        });
+        const ghostMat = new THREE.MeshBasicMaterial({
+          color: 0x22d3ee,
+          transparent: true,
+          opacity: Math.min(0.85, _ghostOpacity),
+          wireframe: false,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        _ghostGroup.traverse(o => {
+          if (!o.isMesh) return;
+          if (isSolid) {
+            // Preserve embedded PBR vertex/map textures if present; otherwise studio clay PBR
+            const hasTex = o.userData._wfOrigMat && (o.userData._wfOrigMat.map || o.userData._wfOrigMat.vertexColors);
+            if (hasTex) {
+              const m = o.userData._wfOrigMat.clone();
+              m.transparent = _ghostOpacity < 0.99;
+              m.opacity = _ghostOpacity;
+              m.depthWrite = _ghostOpacity >= 0.85;
+              m.side = THREE.DoubleSide;
+              o.material = m;
+            } else {
+              o.material = solidMat;
+            }
+            o.castShadow = _ghostOpacity >= 0.6;
+            o.receiveShadow = true;
+          } else {
+            o.material = ghostMat;
+            o.castShadow = false;
+            o.receiveShadow = false;
+          }
+          o.raycast = () => {}; // Never interfere with Points/Move raycasting!
+        });
+      }
+
+      function _setActiveBtn(btn, on, clsOn) {
+        if (!btn) return;
+        btn.className = on
+          ? `shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 font-semibold transition ${clsOn}`
+          : 'shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 font-semibold text-neutral-400 transition';
+      }
 
       function _ensureGhostBar() {
         const bar = document.getElementById('hfGhostBar');
+        const solidBtn = document.getElementById('hfSolidBtn');
         const tog = document.getElementById('hfGhostToggleBtn');
+        const offBtn = document.getElementById('hfOffBtn');
         const sld = document.getElementById('hfGhostOpacity');
         const pct = document.getElementById('hfGhostPct');
         const clr = document.getElementById('hfGhostClearBtn');
         if (bar) bar.classList.toggle('hidden', !_ghostGroup);
-        if (tog) {
-          tog.textContent = _ghostVisible ? 'Ghost' : 'Hidden';
-          tog.classList.toggle('border-cyan-400/70', _ghostVisible);
-          tog.classList.toggle('bg-cyan-500/20', _ghostVisible);
-          tog.classList.toggle('text-cyan-200', _ghostVisible);
-          tog.classList.toggle('border-borderline', !_ghostVisible);
-          tog.classList.toggle('text-neutral-400', !_ghostVisible);
-        }
+        _setActiveBtn(solidBtn, _viewMode === 'solid', 'border-white/70 bg-white/15 text-white');
+        _setActiveBtn(tog, _viewMode === 'ghost', 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200');
+        _setActiveBtn(offBtn, _viewMode === 'off', 'border-neutral-400/70 bg-neutral-700/40 text-white');
         if (sld) sld.value = String(Math.round(_ghostOpacity * 100));
         if (pct) pct.textContent = `${Math.round(_ghostOpacity * 100)}%`;
         if (bar && !bar._wfBound) {
           bar._wfBound = true;
+          if (solidBtn) solidBtn.addEventListener('click', () => {
+            _viewMode = 'solid';
+            if (_ghostOpacity < 0.35) _ghostOpacity = 1.0;
+            _applyHfMode();
+            _ensureGhostBar();
+          });
           if (tog) tog.addEventListener('click', () => {
-            _ghostVisible = !_ghostVisible;
-            if (_ghostGroup) _ghostGroup.visible = _ghostVisible;
+            _viewMode = 'ghost';
+            if (_ghostOpacity > 0.85) _ghostOpacity = 0.55;
+            _applyHfMode();
+            _ensureGhostBar();
+          });
+          if (offBtn) offBtn.addEventListener('click', () => {
+            _viewMode = 'off';
+            _applyHfMode();
             _ensureGhostBar();
           });
           if (sld) sld.addEventListener('input', () => {
             _ghostOpacity = Math.max(0, Math.min(1, Number(sld.value) / 100));
-            if (_ghostGroup) {
+            if (_ghostGroup && _viewMode !== 'off') {
               _ghostGroup.traverse(o => {
                 if (o.isMesh && o.material) {
                   o.material.opacity = _ghostOpacity;
                   o.material.transparent = _ghostOpacity < 0.99;
+                  if (o.material.depthWrite !== undefined) o.material.depthWrite = (_viewMode === 'solid' && _ghostOpacity >= 0.85);
                 }
               });
             }
@@ -15413,26 +15598,25 @@ Rules:
         clearGhost();
         if (typeof scene === 'undefined' || !scene || !normGroup) return;
         const g = normGroup.clone(true);
-        const ghostMat = new THREE.MeshBasicMaterial({
-          color: 0x22d3ee,
-          transparent: true,
-          opacity: _ghostOpacity,
-          wireframe: false,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-        });
         g.traverse(o => {
           if (o.isMesh) {
-            o.material = ghostMat;
-            o.castShadow = false;
-            o.receiveShadow = false;
+            try {
+              if (o.geometry && !o.geometry.attributes.normal) {
+                o.geometry.computeVertexNormals();
+              } else if (o.geometry) {
+                o.geometry.computeVertexNormals();
+              }
+            } catch (_) {}
+            o.userData._wfOrigMat = o.material ? (Array.isArray(o.material) ? o.material[0] : o.material) : null;
             o.raycast = () => {}; // Never interfere with Points/Move raycasting!
           }
         });
-        g.visible = _ghostVisible;
+        _viewMode = 'solid';
+        _ghostOpacity = 1.0;
         scene.add(g);
         _ghostGroup = g;
         _lastNormScene = normGroup;
+        _applyHfMode();
         _ensureGhostBar();
       }
 
