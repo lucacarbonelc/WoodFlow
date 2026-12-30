@@ -3046,7 +3046,7 @@
         if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
         else if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
 
-        scene = new THREE.Scene();
+        scene = new THREE.Scene(); setTimeout(() => { if (window.wfHfPipeline && window.wfHfPipeline.flushPending) window.wfHfPipeline.flushPending(); }, 80);
         camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / wrap.clientHeight, 0.05, 50);
 
         // Procedural Studio Softbox Environment (gives wood realistic satin-oil sheen instead of flat CG matte)
@@ -13925,9 +13925,9 @@ Rules:
       const _isFj53Exact = /\b53\s*sofa\b/i.test(_hintStr);
       const _exactModelId = _isFj53Exact ? 'finnjuhl_53_sofa' : (work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null))));
       // Keep current piece's HF mesh visible; only clear/reload when switching to a different piece
-      const _rw = Number(work.dims?.w || work.dims?.width || 0);
-      const _rd = Number(work.dims?.d || work.dims?.depth || 0);
-      const _rh = Number(work.dims?.h || work.dims?.height || 0);
+      const _rw = Number(work.W || work.dims?.w || work.dims?.width || 0);
+      const _rd = Number(work.D || work.dims?.d || work.dims?.depth || 0);
+      const _rh = Number(work.H || work.dims?.h || work.dims?.height || 0);
       const _ck = `${String(work.title || '').toLowerCase().trim()}|${Math.round(_rw)}x${Math.round(_rd)}x${Math.round(_rh)}`;
       const _curOwner = (window.wfHfPipeline && typeof window.wfHfPipeline.getOwnerKey === 'function') ? window.wfHfPipeline.getOwnerKey() : '';
       if (_exactModelId || (_curOwner && _curOwner !== _ck)) {
@@ -13973,6 +13973,9 @@ Rules:
       if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
       renderAll();
       switchTab('studio');
+      if (window.wfHfPipeline && typeof window.wfHfPipeline.flushPending === 'function') {
+        setTimeout(() => window.wfHfPipeline.flushPending(), 120);
+      }
       showToast(`Visualizing "${work.title}" (${authorName})`);
     }
 
@@ -15528,6 +15531,8 @@ Rules:
       let _ghostOpacity = 1.0;
       let _lastNormScene = null;
       let _ghostOwnerKey = '';
+      let _pendingNormGroup = null;
+      let _pendingOwnerKey = '';
 
       function _applyHfMode() {
         if (!_ghostGroup) return;
@@ -15592,7 +15597,10 @@ Rules:
         const sld = document.getElementById('hfGhostOpacity');
         const pct = document.getElementById('hfGhostPct');
         const clr = document.getElementById('hfGhostClearBtn');
-        if (bar) bar.classList.toggle('hidden', !_ghostGroup);
+        if (bar) {
+          bar.classList.toggle('hidden', !_ghostGroup);
+          bar.style.display = _ghostGroup ? 'flex' : 'none';
+        }
         _setActiveBtn(solidBtn, _viewMode === 'solid', 'border-white/70 bg-white/15 text-white');
         _setActiveBtn(tog, _viewMode === 'ghost', 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200');
         _setActiveBtn(offBtn, _viewMode === 'off', 'border-neutral-400/70 bg-neutral-700/40 text-white');
@@ -15641,6 +15649,8 @@ Rules:
         _ghostGroup = null;
         _lastNormScene = null;
         _ghostOwnerKey = '';
+        _pendingNormGroup = null;
+        _pendingOwnerKey = '';
         _ensureGhostBar();
       }
 
@@ -15673,8 +15683,15 @@ Rules:
       }
 
       function attachGhostOverlay(normGroup, ownerKey) {
+        if (!normGroup) return;
+        if (typeof scene === 'undefined' || !scene) {
+          _pendingNormGroup = normGroup;
+          _pendingOwnerKey = String(ownerKey || '');
+          return;
+        }
         clearGhost();
-        if (typeof scene === 'undefined' || !scene || !normGroup) return;
+        _pendingNormGroup = null;
+        _pendingOwnerKey = '';
         const g = normGroup.clone(true);
         g.traverse(o => {
           if (o.isMesh) {
@@ -15881,7 +15898,8 @@ Rules:
         return out;
       }
 
-      return { normalizeGlbToDims, attachGhostOverlay, clearGhost, getOwnerKey: () => _ghostOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
+      function flushPending() { if (_pendingNormGroup && typeof scene !== 'undefined' && scene) { const g = _pendingNormGroup, k = _pendingOwnerKey; _pendingNormGroup = null; _pendingOwnerKey = ''; attachGhostOverlay(g, k); } }
+      return { normalizeGlbToDims, attachGhostOverlay, flushPending, clearGhost, getOwnerKey: () => _ghostOwnerKey || _pendingOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
     })();
 
   </script>
