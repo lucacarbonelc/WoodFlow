@@ -13559,12 +13559,12 @@ Rules:
         // horizontal side & seat rails, signature diagonal X-brace cross-stretchers,
         // floating rust/cognac upholstered shell (#8e5236) + warm cream seat pad (#cbb692).
         const rustMat = new THREE.MeshStandardMaterial({ color: 0x3d1c0f, roughness: 0.95, metalness: 0.0 });
-        const creamMat = new THREE.MeshStandardMaterial({ color: 0x8e7955, roughness: 0.93, metalness: 0.0 });
+        const creamMat = new THREE.MeshStandardMaterial({ color: 0x6b563a, roughness: 0.95, metalness: 0.0 });
         const lx = W / 2 - 0.046;
         const fz = D / 2 - 0.075;
         const bz = -D / 2 + 0.055;
         const armFrontY = H * 0.665;
-        const armRearY = H * 0.715;
+        const armRearY = H * 0.700;
         const railY = H * 0.305;
         const shellBotY = H * 0.325;
         const shW = Math.max(0.30, W - 0.155);
@@ -13595,8 +13595,8 @@ Rules:
         };
 
         const fRailZ = fz + (fz - 0.022 - fz) * (railY / armFrontY);
-        const bRailZ = (bz - 0.045) + ((bz + 0.085) - (bz - 0.045)) * 0.34;
-        const bRailY = H * 0.935 * 0.34;
+        const bRailZ = (bz - 0.045) + ((bz + 0.092) - (bz - 0.045)) * 0.34;
+        const bRailY = H * 0.895 * 0.34;
 
         // Left & right exposed walnut frames
         [-1, 1].forEach(sx => {
@@ -13605,7 +13605,7 @@ Rules:
           const pFrontBot = new THREE.Vector3(xBot, 0, fz);
           const pFrontTop = new THREE.Vector3(xTop, armFrontY, fz - 0.022);
           const pRearBot  = new THREE.Vector3(xBot, 0, bz - 0.045);
-          const pRearShoulder = new THREE.Vector3(sx * (lx + 0.008), H * 0.935, bz + 0.085);
+          const pRearShoulder = new THREE.Vector3(sx * (lx + 0.006), H * 0.895, bz + 0.092);
           const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.72);
           const pFrontRail = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, railY / armFrontY);
           const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.34);
@@ -13645,7 +13645,7 @@ Rules:
         const shellShape = new THREE.Shape();
         shellShape.moveTo(fz - 0.018, shellBotY + 0.048);
         shellShape.quadraticCurveTo(fz + 0.012, shellBotY + 0.078, fz - 0.018, shellBotY + 0.090);
-        shellShape.lineTo(bz + 0.245, shellBotY + 0.072);
+        shellShape.lineTo(bz + 0.235, shellBotY + 0.068);
         shellShape.quadraticCurveTo(bz + 0.195, shellBotY + 0.088, bz + 0.175, shellBotY + 0.17);
         shellShape.lineTo(bz + 0.092, H * 0.935);
         shellShape.quadraticCurveTo(bz + 0.074, H * 0.962, bz + 0.048, H * 0.935);
@@ -13671,7 +13671,7 @@ Rules:
 
         // Separate plush warm cream/oatmeal seat cushion pad resting flush on the seat pan
         const padW = shW - 0.028;
-        const padD = Math.max(0.32, (fz - (bz + 0.25)) - 0.035);
+        const padD = Math.max(0.38, (fz - (bz + 0.21)) - 0.012);
         const padShape = new THREE.Shape();
         const pw2 = padW / 2, pd2 = padD / 2, pr = 0.032;
         padShape.moveTo(-pw2 + pr, -pd2);
@@ -13684,15 +13684,15 @@ Rules:
         padShape.lineTo(-pw2, -pd2 + pr);
         padShape.quadraticCurveTo(-pw2, -pd2, -pw2 + pr, -pd2);
         const padGeo = new THREE.ExtrudeGeometry(padShape, {
-          depth: 0.024,
+          depth: 0.018,
           bevelEnabled: true,
-          bevelThickness: 0.014,
-          bevelSize: 0.016,
+          bevelThickness: 0.012,
+          bevelSize: 0.014,
           bevelSegments: 5,
         });
         padGeo.rotateX(Math.PI / 2);
         const padMesh = new THREE.Mesh(padGeo, creamMat);
-        padMesh.position.set(0, shellBotY + 0.122 + 0.28 * exp, (fz + (bz + 0.24)) / 2 + 0.015 + 0.10 * exp);
+        padMesh.position.set(0, shellBotY + 0.108 + 0.28 * exp, (fz + (bz + 0.21)) / 2 + 0.004 + 0.10 * exp);
         padMesh.rotation.x = -0.045;
         padMesh.castShadow = true; padMesh.receiveShadow = true;
         padMesh.userData = { partName: 'Seat Cushion Pad', ex: 0, ey: 0.28, ez: 0.10 };
