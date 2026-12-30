@@ -528,7 +528,7 @@
               <button id="bboxToggleBtn" class="flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition" title="Toggle 3D Bounding Box Caliper">
                 <i data-lucide="scan" class="h-3 w-3"></i>
               </button>
-              <button id="cadViewToggleBtn" type="button" class="hidden whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle between reconstructed CAD parts and raw AI scan">
+              <button id="cadViewToggleBtn" type="button" style="display:none" class="hidden whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-white hover:text-white transition" title="Toggle between reconstructed CAD parts and raw AI scan">
                 <i data-lucide="box" class="h-3 w-3"></i> <span id="cadViewLabel">CAD</span>
               </button>
               <button id="wireframeToggleBtn" class="flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition" title="Toggle CAD Edges">
@@ -3880,13 +3880,13 @@
             state.pointsLockCam = false;
             clearPointsOverlay();
             if (renderer?.domElement) renderer.domElement.style.touchAction = _prevTouchAction || '';
-            if (controls) controls.enabled = true;
+            if (typeof controls !== 'undefined' && controls) controls.enabled = true;
           } else {
             if (renderer?.domElement) {
               _prevTouchAction = renderer.domElement.style.touchAction || '';
               renderer.domElement.style.touchAction = 'none';
             }
-            if (controls) controls.enabled = !state.pointsLockCam;
+            if (typeof controls !== 'undefined' && controls) controls.enabled = !state.pointsLockCam;
             refreshPointsOverlay();
             showToast('Points mode: tap a piece, drag dots (or tap Lock to freeze camera)');
           }
@@ -3930,7 +3930,7 @@
               const idx = state.pointsSelectedIdx;
               const existing = (state.partSculpts && state.partSculpts[idx]) ? { ...state.partSculpts[idx] } : {};
               activePointDrag = { kind, partIdx: idx, startX: clientX, startY: clientY, startSculpt: existing, source, id };
-              if (controls) controls.enabled = false;
+              if (typeof controls !== 'undefined' && controls) controls.enabled = false;
               return true;
             }
           }
@@ -3990,7 +3990,7 @@
         function _finishPointDrag(pointerId) {
           if (!activePointDrag) return;
           activePointDrag = null;
-          if (controls) controls.enabled = !(state.pointsMode && state.pointsLockCam);
+          if (typeof controls !== 'undefined' && controls) controls.enabled = !(state.pointsMode && state.pointsLockCam);
           if (pointerId !== undefined) {
             try { renderer.domElement.releasePointerCapture?.(pointerId); } catch (_) {}
           }
@@ -4008,7 +4008,7 @@
           if (grabbed || state.pointsLockCam) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
-            if (controls) controls.enabled = false;
+            if (typeof controls !== 'undefined' && controls) controls.enabled = false;
           }
         }, { capture: true, passive: false });
         renderer.domElement.addEventListener('touchmove', (ev) => {
@@ -4050,7 +4050,7 @@
           if (grabbed || state.pointsLockCam) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
-            if (controls) controls.enabled = false;
+            if (typeof controls !== 'undefined' && controls) controls.enabled = false;
             if (grabbed) renderer.domElement.setPointerCapture?.(ev.pointerId);
           }
         }, { capture: true, passive: false });
@@ -13554,17 +13554,17 @@ Rules:
 
       if (modelId === 'finnjuhl_45_chair') {
         // Authentic Finn Juhl "The 45 Chair" (1945, House of Finn Juhl):
-        // Tapered front legs, dramatically raked rear legs reaching shoulder height,
-        // sculpted S-curve floating walnut armrests (CatmullRomCurve3 + TubeGeometry),
-        // horizontal side & seat rails, signature diagonal X-brace cross-stretchers,
-        // floating rust/cognac upholstered shell (#8e5236) + warm cream seat pad (#cbb692).
+        // Tapered front legs, forward-swept rear legs rising into a sculpted Y-junction armrest hub
+        // and tapering up the backrest edge, taut smooth S-curve armrests (no exaggerated wave),
+        // horizontal side & seat rails, NON-crossing diagonal side braces ending in their respective legs,
+        // slim floating cognac/rust upholstered shell (#3d1c0f) + tailored oatmeal seat pad (#6b563a).
         const rustMat = new THREE.MeshStandardMaterial({ color: 0x3d1c0f, roughness: 0.95, metalness: 0.0 });
         const creamMat = new THREE.MeshStandardMaterial({ color: 0x6b563a, roughness: 0.95, metalness: 0.0 });
         const lx = W / 2 - 0.046;
         const fz = D / 2 - 0.075;
         const bz = -D / 2 + 0.055;
         const armFrontY = H * 0.665;
-        const armRearY = H * 0.700;
+        const armRearY = H * 0.695;
         const railY = H * 0.305;
         const shellBotY = H * 0.325;
         const shW = Math.max(0.30, W - 0.155);
@@ -13572,7 +13572,7 @@ Rules:
         const addRod = (p1, p2, rBot, rTop, mat, name, ex, ey, ez) => {
           const dir = new THREE.Vector3().subVectors(p2, p1);
           const len = Math.max(0.02, dir.length());
-          const geo = new THREE.CylinderGeometry(rTop, rBot, len, 18);
+          const geo = new THREE.CylinderGeometry(rTop, rBot, len, 20);
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.copy(p1).addScaledVector(dir, 0.5);
           mesh.position.x += ex * exp;
@@ -13585,8 +13585,8 @@ Rules:
         };
 
         const addTube = (pts, radius, mat, name, ex, ey, ez) => {
-          const curve = new THREE.CatmullRomCurve3(pts);
-          const geo = new THREE.TubeGeometry(curve, 36, radius, 14, false);
+          const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+          const geo = new THREE.TubeGeometry(curve, 44, radius, 16, false);
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(ex * exp, ey * exp, ez * exp);
           mesh.castShadow = true; mesh.receiveShadow = true;
@@ -13598,48 +13598,59 @@ Rules:
         const bRailZ = (bz - 0.045) + ((bz + 0.092) - (bz - 0.045)) * 0.34;
         const bRailY = H * 0.895 * 0.34;
 
-        // Left & right exposed walnut frames
+        // Left & right exposed sculpted walnut frames
         [-1, 1].forEach(sx => {
           const xTop = sx * lx;
           const xBot = sx * (lx + 0.018);
           const pFrontBot = new THREE.Vector3(xBot, 0, fz);
           const pFrontTop = new THREE.Vector3(xTop, armFrontY, fz - 0.022);
           const pRearBot  = new THREE.Vector3(xBot, 0, bz - 0.045);
-          const pRearShoulder = new THREE.Vector3(sx * (lx + 0.006), H * 0.895, bz + 0.092);
-          const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.72);
+          const pRearShoulder = new THREE.Vector3(sx * (lx + 0.002), H * 0.895, bz + 0.092);
+          const pRearArm  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.76);
           const pFrontRail = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, railY / armFrontY);
           const pRearRail  = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.34);
+          const pFrontLow  = new THREE.Vector3().lerpVectors(pFrontBot, pFrontTop, 0.16);
+          const pRearLow   = new THREE.Vector3().lerpVectors(pRearBot, pRearShoulder, 0.36);
 
+          // Front tapered leg
           addRod(pFrontBot, pFrontTop, 0.011, 0.019, matAccent, sx < 0 ? 'Left Front Leg' : 'Right Front Leg', sx * 0.16, -0.04, 0.12);
+          // Rear tapered leg sweeping up through the armrest Y-junction to the backrest shoulder
           addRod(pRearBot, pRearShoulder, 0.012, 0.020, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
+          // Horizontal side rail joining front & rear legs
           addRod(pFrontRail, pRearRail, 0.015, 0.015, matAccent, sx < 0 ? 'Left Side Rail' : 'Right Side Rail', sx * 0.18, -0.05, 0);
 
+          // NON-crossing diagonal side brace ending cleanly in its respective bottom front leg and rear leg/rail junction
+          addRod(pFrontLow, pRearLow, 0.0085, 0.0085, matAccent, sx < 0 ? 'Left Diagonal Brace' : 'Right Diagonal Brace', sx * 0.18, -0.12, 0);
+
+          // Taut, silky-smooth sculpted walnut armrest sweeping directly into the rear leg Y-junction hub
           const armPts = [
             new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
-            new THREE.Vector3(sx * (lx + 0.006), armFrontY - 0.022, fz * 0.44),
-            new THREE.Vector3(sx * (lx + 0.010), armFrontY - 0.056, -0.01),
-            new THREE.Vector3(sx * (lx + 0.009), armRearY - 0.038, pRearArm.z + 0.055),
+            new THREE.Vector3(sx * (lx + 0.003), armFrontY - 0.010, fz * 0.45),
+            new THREE.Vector3(sx * (lx + 0.005), armFrontY - 0.026, -0.02),
+            new THREE.Vector3(sx * (lx + 0.004), armRearY - 0.022, pRearArm.z + 0.055),
             new THREE.Vector3(pRearArm.x, pRearArm.y, pRearArm.z),
           ];
-          addTube(armPts, 0.017, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
+          addTube(armPts, 0.0165, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
 
-          const kn = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
-          kn.position.copy(pFrontTop);
-          kn.position.x += sx * 0.22 * exp;
-          kn.position.y += 0.10 * exp;
-          kn.position.z += 0.10 * exp;
-          kn.castShadow = true;
-          kn.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', ex: sx * 0.22, ey: 0.10, ez: 0.10 };
-          modelGroup.add(kn);
+          // Sculpted front elbow cap & rear Y-junction blend node
+          const knF = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
+          knF.position.copy(pFrontTop);
+          knF.position.x += sx * 0.22 * exp; knF.position.y += 0.10 * exp; knF.position.z += 0.10 * exp;
+          knF.castShadow = true;
+          knF.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', ex: sx * 0.22, ey: 0.10, ez: 0.10 };
+          modelGroup.add(knF);
+
+          const knR = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
+          knR.position.copy(pRearArm);
+          knR.position.x += sx * 0.20 * exp; knR.position.y += 0.08 * exp; knR.position.z -= 0.08 * exp;
+          knR.castShadow = true;
+          knR.userData = { partName: sx < 0 ? 'Left Arm Junction' : 'Right Arm Junction', ex: sx * 0.20, ey: 0.08, ez: -0.08 };
+          modelGroup.add(knR);
         });
 
         // Front & rear horizontal seat stretchers
         addRod(new THREE.Vector3(-lx, railY, fRailZ), new THREE.Vector3(lx, railY, fRailZ), 0.014, 0.014, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
         addRod(new THREE.Vector3(-lx, bRailY, bRailZ), new THREE.Vector3(lx, bRailY, bRailZ), 0.014, 0.014, matAccent, 'Rear Seat Rail', 0, -0.06, -0.16);
-
-        // Signature diagonal X-brace cross-stretchers beneath the seat
-        addRod(new THREE.Vector3(-lx, H * 0.12, fz - 0.01), new THREE.Vector3(lx, bRailY - 0.01, bRailZ), 0.0085, 0.0085, matAccent, 'Diagonal Cross Brace A', -0.06, -0.14, 0);
-        addRod(new THREE.Vector3(lx, H * 0.12, fz - 0.01), new THREE.Vector3(-lx, bRailY - 0.01, bRailZ), 0.0085, 0.0085, matAccent, 'Diagonal Cross Brace B', 0.06, -0.14, 0);
 
         // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry)
         const shellShape = new THREE.Shape();
@@ -13647,8 +13658,8 @@ Rules:
         shellShape.quadraticCurveTo(fz + 0.012, shellBotY + 0.078, fz - 0.018, shellBotY + 0.090);
         shellShape.lineTo(bz + 0.235, shellBotY + 0.068);
         shellShape.quadraticCurveTo(bz + 0.195, shellBotY + 0.088, bz + 0.175, shellBotY + 0.17);
-        shellShape.lineTo(bz + 0.092, H * 0.935);
-        shellShape.quadraticCurveTo(bz + 0.074, H * 0.962, bz + 0.048, H * 0.935);
+        shellShape.lineTo(bz + 0.092, H * 0.895);
+        shellShape.quadraticCurveTo(bz + 0.074, H * 0.922, bz + 0.048, H * 0.895);
         shellShape.lineTo(bz + 0.118, shellBotY + 0.13);
         shellShape.quadraticCurveTo(bz + 0.152, shellBotY + 0.028, bz + 0.255, shellBotY + 0.024);
         shellShape.lineTo(fz - 0.055, shellBotY + 0.032);
@@ -13659,7 +13670,7 @@ Rules:
           bevelThickness: 0.026,
           bevelSize: 0.018,
           bevelSegments: 6,
-          curveSegments: 24,
+          curveSegments: 28,
         });
         shellGeo.rotateY(-Math.PI / 2);
         shellGeo.translate(shW / 2, 0, 0);
@@ -13669,7 +13680,7 @@ Rules:
         shellMesh.userData = { partName: 'Upholstered Shell', ex: 0, ey: 0.18, ez: -0.06 };
         modelGroup.add(shellMesh);
 
-        // Separate plush warm cream/oatmeal seat cushion pad resting flush on the seat pan
+        // Tailored warm oatmeal seat cushion pad resting flush near the front lip
         const padW = shW - 0.028;
         const padD = Math.max(0.38, (fz - (bz + 0.21)) - 0.012);
         const padShape = new THREE.Shape();
@@ -14528,7 +14539,7 @@ Rules:
                           hfRatioNote = `HF 3D mesh bounding ratio W:D:H ≈ ${sz.x.toFixed(2)} : ${sz.z.toFixed(2)} : ${sz.y.toFixed(2)}.`;
                           state.lastGlbBlobUrl = objUrl;
                           const _cadBtn = document.getElementById('cadViewToggleBtn');
-                          if (_cadBtn) _cadBtn.classList.remove('hidden');
+                          if (_cadBtn) { _cadBtn.classList.add('hidden'); _cadBtn.style.display = 'none'; }
                           if (window.wfHfPipeline) {
                             setSt('Step 2/5: Locking scale & rendering ortho grids…');
                             const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, W, D, H);
