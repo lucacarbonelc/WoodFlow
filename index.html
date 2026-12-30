@@ -11384,12 +11384,13 @@ Rules:
           add('Rear Right Leg', 36, 36, Math.round(H * 0.95), lx, Math.round(H * 0.475), bz, 0, 0, 0, 'accent');
           add('Left Side Rail', 26, Math.round(fz - bz), 30, -lx, railY, Math.round((fz + bz) / 2), 0, 0, 0, 'accent');
           add('Right Side Rail', 26, Math.round(fz - bz), 30, lx, railY, Math.round((fz + bz) / 2), 0, 0, 0, 'accent');
-          add('Left Sculpted Armrest', 34, Math.round(fz - bz), 34, -lx, armY, Math.round((fz + bz) / 2), 0, 0, 0, 'primary');
-          add('Right Sculpted Armrest', 34, Math.round(fz - bz), 34, lx, armY, Math.round((fz + bz) / 2), 0, 0, 0, 'primary');
-          add('Front Seat Rail', Math.round(lx * 2), 26, 28, 0, railY, fz, 0, 0, 0, 'accent');
-          add('Rear Seat Rail', Math.round(lx * 2), 26, 28, 0, railY, bz, 0, 0, 0, 'accent');
-          add('Diagonal Cross Brace A', Math.round(Math.hypot(lx * 2, fz - bz)), 18, 18, 0, Math.round(H * 0.22), Math.round((fz + bz) / 2), 0, 0, 0, 'accent');
-          add('Diagonal Cross Brace B', Math.round(Math.hypot(lx * 2, fz - bz)), 18, 18, 0, Math.round(H * 0.22), Math.round((fz + bz) / 2), 0, 0, 0, 'accent');
+          add('Left Arm & Back Upright', 31, Math.round(fz - bz + 160), 31, -lx, armY, Math.round((fz + bz) / 2), 0, 0, 0, 'primary');
+          add('Right Arm & Back Upright', 31, Math.round(fz - bz + 160), 31, lx, armY, Math.round((fz + bz) / 2), 0, 0, 0, 'primary');
+          add('Front Seat Rail', Math.round(lx * 2), 27, 27, 0, railY, fz, 0, 0, 0, 'accent');
+          add('Rear Arched Seat Beam', Math.round(lx * 2), 36, 52, 0, railY, bz, 0, 0, 0, 'accent');
+          add('Rear Lower Stretcher', Math.round(lx * 2), 22, 22, 0, Math.round(railY * 0.96), bz, 0, 0, 0, 'accent');
+          add('Left Diagonal Brace', Math.round(Math.hypot(fz - bz, H * 0.16)), 16, 16, -lx, Math.round(H * 0.20), Math.round((fz + bz) / 2), 0, 0, 0, 'accent');
+          add('Right Diagonal Brace', Math.round(Math.hypot(fz - bz, H * 0.16)), 16, 16, lx, Math.round(H * 0.20), Math.round((fz + bz) / 2), 0, 0, 0, 'accent');
           add('Upholstered Shell', Math.round(W - 115), Math.round(D * 0.72), Math.round(H * 0.62), 0, Math.round(H * 0.62), Math.round((fz + bz) / 2), 0, 0, 0, 'primary');
           add('Seat Cushion Pad', Math.round(W - 140), Math.round(D * 0.56), Math.round(H * 0.075), 0, Math.round(H * 0.44), Math.round((fz + bz) / 2), 0, 0, 0, 'primary');
           return out;
@@ -11677,6 +11678,18 @@ Rules:
         return hasSculpts || hasOffsets || hasDeleted;
       }
 
+      function _wfModelHasSculptedCurves() {
+        if (state.influenceModelId === 'finnjuhl_45_chair' || state.influenceModelId === 'finnjuhl_53_sofa') return true;
+        if (typeof modelGroup === 'undefined' || !modelGroup || !Array.isArray(modelGroup.children)) return false;
+        let hasCurved = false;
+        modelGroup.traverse((obj) => {
+          if (hasCurved || !obj || !obj.isMesh || !obj.visible || !obj.geometry) return;
+          const t = String(obj.geometry.type || '');
+          if (t === 'TubeGeometry' || t === 'LatheGeometry' || t === 'ExtrudeGeometry') hasCurved = true;
+        });
+        return hasCurved;
+      }
+
       function _wfCollectLiveModelSegments() {
         if (typeof modelGroup === 'undefined' || !modelGroup || typeof THREE === 'undefined' || !THREE.EdgesGeometry) return null;
         if (!Array.isArray(modelGroup.children) || modelGroup.children.length === 0) return null;
@@ -11702,7 +11715,7 @@ Rules:
             }
             let eg;
             try {
-              eg = new THREE.EdgesGeometry(obj.geometry, 10);
+              eg = new THREE.EdgesGeometry(obj.geometry, _wfHasLiveGeometryEdits() ? 10 : 18);
             } catch (_) {
               return;
             }
@@ -11773,7 +11786,7 @@ Rules:
         const guideCol = isPaper ? '#D1D5DB' : '#2A2A2A';
 
         // Live geometry sync when user edited model via Points, Move, or Delete
-        const _useLiveGeom = _wfHasLiveGeometryEdits();
+        const _useLiveGeom = _wfHasLiveGeometryEdits() || _wfModelHasSculptedCurves();
         const _liveGeom = _useLiveGeom ? _wfCollectLiveModelSegments() : null;
 
         // Compute true bounding box in mm (accounting for exact tapered endpoints)
@@ -12301,7 +12314,7 @@ Rules:
             <text x="12" y="53" fill="${ink}" font-family="monospace" font-size="10">• Parts: ${parts.length} components</text>
             <text x="12" y="70" fill="${ink}" font-family="monospace" font-size="10">• Joinery: ${escXml(jointText)}</text>
             <text x="12" y="87" fill="${ink}" font-family="monospace" font-size="10">• Overall: ${fmtLen(Wmm)} × ${fmtLen(Dmm)} × ${fmtLen(Hmm)}</text>
-            <text x="12" y="104" fill="${inkMute}" font-family="monospace" font-size="9">${_liveGeom ? 'Live edits synced from Design · Tol. ±0.5 mm.' : 'Tol. ±0.5 mm · Dry-fit before glue-up.'}</text>
+            <text x="12" y="104" fill="${inkMute}" font-family="monospace" font-size="9">${_wfHasLiveGeometryEdits() ? 'Live edits synced from Design · Tol. ±0.5 mm.' : (_liveGeom ? 'Exact 3D model projection · Tol. ±0.5 mm.' : 'Tol. ±0.5 mm · Dry-fit before glue-up.')}</text>
 
             <text x="10" y="130" fill="${inkMute}" font-family="monospace" font-size="8">PROJECT:</text>
             <text x="12" y="149" fill="${ink}" font-family="sans-serif" font-size="13" font-weight="700">${escXml(projName.slice(0, 30).toUpperCase())}</text>
@@ -13937,7 +13950,7 @@ Rules:
 
         const addTube = (pts, radius, mat, name, ex, ey, ez) => {
           const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
-          const geo = new THREE.TubeGeometry(curve, 44, radius, 16, false);
+          const geo = new THREE.TubeGeometry(curve, 72, radius, 24, false);
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(ex * exp, ey * exp, ez * exp);
           mesh.castShadow = true; mesh.receiveShadow = true;
@@ -13951,8 +13964,8 @@ Rules:
         // The tapered rear leg rises from the floor foot directly into the underside of that curve,
         // creating the signature sculpted Y-fork and small teardrop gap.
         const rearBotZ = bz - 0.062;
-        const rearArmY = armFrontY - 0.022;
-        const rearArmZ = bz + 0.145;
+        const rearArmY = armFrontY - 0.008;
+        const rearArmZ = bz + 0.160;
         const backTopY = H * 0.905;
         const backTopZ = bz + 0.068;
         const fRailZ = fz + (fz - 0.022 - fz) * (railY / armFrontY);
@@ -13980,14 +13993,13 @@ Rules:
           // Rear tapered leg rising cleanly into the underside of the curved arm-backrest bend
           addSwellRod(pRearBot, pRearArm, 0.0105, 0.0175, 0.0195, matAccent, sx < 0 ? 'Left Rear Leg' : 'Right Rear Leg', sx * 0.16, -0.04, -0.14);
 
-          // Continuous sculpted J-curve ribbon: front elbow -> gentle arm dip -> rounded upward bend -> hugs backrest edge to top corner
+          // Silky-smooth continuous J-curve ribbon (gentle taut sweep -> velvety upward bend hugging backrest)
           const armBackPts = [
-            new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
-            new THREE.Vector3(sx * (lx + 0.003), armFrontY - 0.010, fz * 0.42),
-            new THREE.Vector3(sx * (lx + 0.004), armFrontY - 0.025, 0.00),
-            new THREE.Vector3(sx * (lx + 0.001), rearArmY + 0.006, rearArmZ + 0.042),
-            new THREE.Vector3(sx * (lx - 0.002), rearArmY + 0.050, rearArmZ - 0.022),
-            new THREE.Vector3(sx * (lx - 0.006), H * 0.805, bz + 0.095),
+            new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.001, pFrontTop.z),
+            new THREE.Vector3(sx * (lx + 0.002), armFrontY - 0.011, fz * 0.35),
+            new THREE.Vector3(sx * (lx + 0.003), armFrontY - 0.019, -0.02),
+            new THREE.Vector3(sx * (lx + 0.000), rearArmY + 0.004, rearArmZ + 0.002),
+            new THREE.Vector3(sx * (lx - 0.004), H * 0.785, bz + 0.102),
             new THREE.Vector3(pBackTop.x, pBackTop.y, pBackTop.z),
           ];
           addTube(armBackPts, 0.0155, matPrimary, sx < 0 ? 'Left Sculpted Arm & Back Upright' : 'Right Sculpted Arm & Back Upright', sx * 0.24, 0.12, 0);
@@ -14026,26 +14038,34 @@ Rules:
         const fRailX = lx + 0.018 * (1 - railY / armFrontY);
         const bRailX = lx + 0.026 * (1 - bRailT);
         addSwellRod(new THREE.Vector3(-fRailX, railY, fRailZ), new THREE.Vector3(fRailX, railY, fRailZ), 0.012, 0.016, 0.012, matAccent, 'Front Seat Rail', 0, -0.06, 0.16);
+        // Deep sculpted walnut saddle beam cradling the floating rear seat curve + lower back cross-stretcher
         const rearBeamShape = new THREE.Shape();
-        rearBeamShape.moveTo(-bRailX, -0.014);
-        rearBeamShape.quadraticCurveTo(0, 0.026, bRailX, -0.014);
-        rearBeamShape.lineTo(bRailX, 0.014);
-        rearBeamShape.quadraticCurveTo(0, 0.056, -bRailX, 0.014);
+        rearBeamShape.moveTo(-bRailX, -0.018);
+        rearBeamShape.quadraticCurveTo(0, 0.042, bRailX, -0.018);
+        rearBeamShape.lineTo(bRailX, 0.020);
+        rearBeamShape.quadraticCurveTo(0, 0.072, -bRailX, 0.020);
         rearBeamShape.closePath();
         const rearBeamGeo = new THREE.ExtrudeGeometry(rearBeamShape, {
-          depth: 0.024,
+          depth: 0.036,
           bevelEnabled: true,
-          bevelThickness: 0.004,
-          bevelSize: 0.004,
-          bevelSegments: 3,
-          curveSegments: 20,
+          bevelThickness: 0.005,
+          bevelSize: 0.005,
+          bevelSegments: 4,
+          curveSegments: 28,
         });
-        rearBeamGeo.translate(0, 0, -0.012);
+        rearBeamGeo.translate(0, 0, -0.018);
         const rearBeamMesh = new THREE.Mesh(rearBeamGeo, matAccent);
-        rearBeamMesh.position.set(0, bRailY - 0.006 - 0.06 * exp, bRailZ - 0.16 * exp);
+        rearBeamMesh.position.set(0, bRailY + 0.008 - 0.06 * exp, bRailZ + 0.012 - 0.16 * exp);
         rearBeamMesh.castShadow = true; rearBeamMesh.receiveShadow = true;
         rearBeamMesh.userData = { partName: 'Rear Arched Seat Beam', ex: 0, ey: -0.06, ez: -0.16 };
         modelGroup.add(rearBeamMesh);
+
+        // Lower-back diagonal brace tie bar spanning left-to-right across the rear lower frame
+        addSwellRod(
+          new THREE.Vector3(-bRailX * 0.99, bRailY * 0.98, bRailZ - 0.004),
+          new THREE.Vector3(bRailX * 0.99, bRailY * 0.98, bRailZ - 0.004),
+          0.011, 0.014, 0.011, matAccent, 'Rear Lower Stretcher', 0, -0.10, -0.18
+        );
 
         // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry)
         const shellShape = new THREE.Shape();
