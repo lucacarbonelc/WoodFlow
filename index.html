@@ -13924,15 +13924,16 @@ Rules:
       const _isSilverware = /silverware\s*cabinet/i.test(_hintStr);
       const _isFj53Exact = /\b53\s*sofa\b/i.test(_hintStr);
       const _exactModelId = _isFj53Exact ? 'finnjuhl_53_sofa' : (work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null))));
-      // Clear any previous piece's HF overlay and auto-restore this piece's cached sculpted HF mesh from IndexedDB
-      if (window.wfHfPipeline && typeof window.wfHfPipeline.clearGhost === 'function') {
-        window.wfHfPipeline.clearGhost();
+      // Keep current piece's HF mesh visible; only clear/reload when switching to a different piece
+      const _rw = Number(work.dims?.w || work.dims?.width || 0);
+      const _rd = Number(work.dims?.d || work.dims?.depth || 0);
+      const _rh = Number(work.dims?.h || work.dims?.height || 0);
+      const _ck = `${String(work.title || '').toLowerCase().trim()}|${Math.round(_rw)}x${Math.round(_rd)}x${Math.round(_rh)}`;
+      const _curOwner = (window.wfHfPipeline && typeof window.wfHfPipeline.getOwnerKey === 'function') ? window.wfHfPipeline.getOwnerKey() : '';
+      if (_exactModelId || (_curOwner && _curOwner !== _ck)) {
+        if (window.wfHfPipeline && typeof window.wfHfPipeline.clearGhost === 'function') window.wfHfPipeline.clearGhost();
       }
-      if (!_exactModelId && window.wfHfCache && typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
-        const _rw = Number(work.dims?.w || work.dims?.width || 0);
-        const _rd = Number(work.dims?.d || work.dims?.depth || 0);
-        const _rh = Number(work.dims?.h || work.dims?.height || 0);
-        const _ck = `${String(work.title || '').toLowerCase().trim()}|${Math.round(_rw)}x${Math.round(_rd)}x${Math.round(_rh)}`;
+      if (!_exactModelId && _curOwner !== _ck && window.wfHfCache && typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
         window.wfHfCache.loadGlb(_ck).then(blob => {
           if (!blob || !window.wfHfPipeline) return;
           const url = URL.createObjectURL(blob);
@@ -13940,7 +13941,7 @@ Rules:
           loader.load(url, gltf => {
             try {
               const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, _rw, _rd, _rh);
-              window.wfHfPipeline.attachGhostOverlay(norm.root);
+              window.wfHfPipeline.attachGhostOverlay(norm.root, _ck);
             } catch (_) {}
             setTimeout(() => URL.revokeObjectURL(url), 4000);
           }, undefined, () => URL.revokeObjectURL(url));
@@ -14315,6 +14316,9 @@ Rules:
                         if (rf.ok) hfBlob = await rf.blob();
                         break;
                       } else if (st.status === 'error') {
+                        const _se = st.error || 'server error';
+                        setSt(`HF error: ${_se}`);
+                        showToast(`HF 3D error: ${_se}`);
                         break;
                       }
                     }
@@ -14324,6 +14328,7 @@ Rules:
               if (!handledAsync && !hfBlob) {
                 const syncRes = await fetch(hfUrl, { method: 'POST', headers, body: JSON.stringify(payload) });
                 if (syncRes.ok) hfBlob = await syncRes.blob();
+                else showToast(`HF 3D HTTP ${syncRes.status} — showing template fallback`);
               }
               if (hfBlob && hfBlob.size > 500) {
                 hfDone = true;
@@ -14344,9 +14349,9 @@ Rules:
                           if (window.wfHfPipeline) {
                             setSt('Step 2/5: Locking scale & rendering ortho grids…');
                             const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, W, D, H);
-                            window.wfHfPipeline.attachGhostOverlay(norm.root);
+                            const _ck = `${String(title || '').toLowerCase().trim()}|${Math.round(W)}x${Math.round(D)}x${Math.round(H)}`;
+                            window.wfHfPipeline.attachGhostOverlay(norm.root, _ck);
                             if (window.wfHfCache && hfBlob) {
-                              const _ck = `${String(title || '').toLowerCase().trim()}|${Math.round(W)}x${Math.round(D)}x${Math.round(H)}`;
                               window.wfHfCache.saveGlb(_ck, hfBlob);
                             }
                             hfOrthoParts = window.wfHfPipeline.renderOrthoGridViews(norm.root, W, D, H);
@@ -14358,7 +14363,7 @@ Rules:
                           }
                         }
                         resolve();
-                      }, undefined, () => resolve());
+                      }, undefined, (gErr) => { showToast(`HF GLB load failed: ${gErr?.message || 'parse error'}`); resolve(); });
                     });
                   } catch (_) {}
                 }
@@ -15522,6 +15527,7 @@ Rules:
       let _viewMode = 'solid'; // 'solid' | 'ghost' | 'off'
       let _ghostOpacity = 1.0;
       let _lastNormScene = null;
+      let _ghostOwnerKey = '';
 
       function _applyHfMode() {
         if (!_ghostGroup) return;
@@ -15634,6 +15640,7 @@ Rules:
         } catch (_) {}
         _ghostGroup = null;
         _lastNormScene = null;
+        _ghostOwnerKey = '';
         _ensureGhostBar();
       }
 
@@ -15665,7 +15672,7 @@ Rules:
         return { root: wrap, rawRatio: { x: sz.x, y: sz.y, z: sz.z } };
       }
 
-      function attachGhostOverlay(normGroup) {
+      function attachGhostOverlay(normGroup, ownerKey) {
         clearGhost();
         if (typeof scene === 'undefined' || !scene || !normGroup) return;
         const g = normGroup.clone(true);
@@ -15687,6 +15694,7 @@ Rules:
         scene.add(g);
         _ghostGroup = g;
         _lastNormScene = normGroup;
+        _ghostOwnerKey = String(ownerKey || '');
         _applyHfMode();
         _ensureGhostBar();
       }
@@ -15873,7 +15881,7 @@ Rules:
         return out;
       }
 
-      return { normalizeGlbToDims, attachGhostOverlay, clearGhost, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
+      return { normalizeGlbToDims, attachGhostOverlay, clearGhost, getOwnerKey: () => _ghostOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
     })();
 
   </script>
