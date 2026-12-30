@@ -13558,8 +13558,8 @@ Rules:
         // sculpted S-curve floating walnut armrests (CatmullRomCurve3 + TubeGeometry),
         // horizontal side & seat rails, signature diagonal X-brace cross-stretchers,
         // floating rust/cognac upholstered shell (#8e5236) + warm cream seat pad (#cbb692).
-        const rustMat = new THREE.MeshStandardMaterial({ color: 0x5c2e1c, roughness: 0.95, metalness: 0.0 });
-        const creamMat = new THREE.MeshStandardMaterial({ color: 0xa8926e, roughness: 0.92, metalness: 0.0 });
+        const rustMat = new THREE.MeshStandardMaterial({ color: 0x3d1c0f, roughness: 0.95, metalness: 0.0 });
+        const creamMat = new THREE.MeshStandardMaterial({ color: 0x8e7955, roughness: 0.93, metalness: 0.0 });
         const lx = W / 2 - 0.046;
         const fz = D / 2 - 0.075;
         const bz = -D / 2 + 0.055;
@@ -13567,7 +13567,7 @@ Rules:
         const armRearY = H * 0.715;
         const railY = H * 0.305;
         const shellBotY = H * 0.325;
-        const shW = Math.max(0.32, W - 0.115);
+        const shW = Math.max(0.30, W - 0.155);
 
         const addRod = (p1, p2, rBot, rTop, mat, name, ex, ey, ez) => {
           const dir = new THREE.Vector3().subVectors(p2, p1);
@@ -13616,9 +13616,9 @@ Rules:
 
           const armPts = [
             new THREE.Vector3(pFrontTop.x, pFrontTop.y - 0.002, pFrontTop.z),
-            new THREE.Vector3(sx * (lx + 0.004), armFrontY - 0.032, fz * 0.42),
-            new THREE.Vector3(sx * (lx - 0.002), armFrontY - 0.048, -0.02),
-            new THREE.Vector3(sx * (lx - 0.006), armRearY - 0.042, pRearArm.z + 0.065),
+            new THREE.Vector3(sx * (lx + 0.006), armFrontY - 0.022, fz * 0.44),
+            new THREE.Vector3(sx * (lx + 0.010), armFrontY - 0.056, -0.01),
+            new THREE.Vector3(sx * (lx + 0.009), armRearY - 0.038, pRearArm.z + 0.055),
             new THREE.Vector3(pRearArm.x, pRearArm.y, pRearArm.z),
           ];
           addTube(armPts, 0.017, matPrimary, sx < 0 ? 'Left Sculpted Armrest' : 'Right Sculpted Armrest', sx * 0.24, 0.12, 0);
@@ -13643,16 +13643,16 @@ Rules:
 
         // Organic floating upholstered rust/cognac shell (smooth side-profile ExtrudeGeometry)
         const shellShape = new THREE.Shape();
-        shellShape.moveTo(fz - 0.015, shellBotY + 0.045);
-        shellShape.quadraticCurveTo(fz + 0.025, shellBotY + 0.095, fz - 0.015, shellBotY + 0.115);
-        shellShape.lineTo(bz + 0.255, shellBotY + 0.095);
-        shellShape.quadraticCurveTo(bz + 0.205, shellBotY + 0.105, bz + 0.185, shellBotY + 0.18);
-        shellShape.lineTo(bz + 0.095, H * 0.945);
-        shellShape.quadraticCurveTo(bz + 0.075, H * 0.975, bz + 0.045, H * 0.945);
-        shellShape.lineTo(bz + 0.120, shellBotY + 0.14);
-        shellShape.quadraticCurveTo(bz + 0.155, shellBotY + 0.015, bz + 0.265, shellBotY + 0.012);
-        shellShape.lineTo(fz - 0.055, shellBotY + 0.022);
-        shellShape.quadraticCurveTo(fz - 0.025, shellBotY + 0.024, fz - 0.015, shellBotY + 0.045);
+        shellShape.moveTo(fz - 0.018, shellBotY + 0.048);
+        shellShape.quadraticCurveTo(fz + 0.012, shellBotY + 0.078, fz - 0.018, shellBotY + 0.090);
+        shellShape.lineTo(bz + 0.245, shellBotY + 0.072);
+        shellShape.quadraticCurveTo(bz + 0.195, shellBotY + 0.088, bz + 0.175, shellBotY + 0.17);
+        shellShape.lineTo(bz + 0.092, H * 0.935);
+        shellShape.quadraticCurveTo(bz + 0.074, H * 0.962, bz + 0.048, H * 0.935);
+        shellShape.lineTo(bz + 0.118, shellBotY + 0.13);
+        shellShape.quadraticCurveTo(bz + 0.152, shellBotY + 0.028, bz + 0.255, shellBotY + 0.024);
+        shellShape.lineTo(fz - 0.055, shellBotY + 0.032);
+        shellShape.quadraticCurveTo(fz - 0.026, shellBotY + 0.034, fz - 0.018, shellBotY + 0.048);
         const shellGeo = new THREE.ExtrudeGeometry(shellShape, {
           depth: shW,
           bevelEnabled: true,
@@ -13684,15 +13684,15 @@ Rules:
         padShape.lineTo(-pw2, -pd2 + pr);
         padShape.quadraticCurveTo(-pw2, -pd2, -pw2 + pr, -pd2);
         const padGeo = new THREE.ExtrudeGeometry(padShape, {
-          depth: 0.038,
+          depth: 0.024,
           bevelEnabled: true,
-          bevelThickness: 0.018,
+          bevelThickness: 0.014,
           bevelSize: 0.016,
           bevelSegments: 5,
         });
         padGeo.rotateX(Math.PI / 2);
         const padMesh = new THREE.Mesh(padGeo, creamMat);
-        padMesh.position.set(0, shellBotY + 0.155 + 0.28 * exp, (fz + (bz + 0.24)) / 2 + 0.015 + 0.10 * exp);
+        padMesh.position.set(0, shellBotY + 0.122 + 0.28 * exp, (fz + (bz + 0.24)) / 2 + 0.015 + 0.10 * exp);
         padMesh.rotation.x = -0.045;
         padMesh.castShadow = true; padMesh.receiveShadow = true;
         padMesh.userData = { partName: 'Seat Cushion Pad', ex: 0, ey: 0.28, ez: 0.10 };
