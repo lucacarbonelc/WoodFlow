@@ -6093,8 +6093,12 @@
       // Render physically accurate 3D joinery details flush on mating wood edges
       const _jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
       const _hasAnyJoint = Object.values(_jMap).some(v => v && v !== 'none') || (state.jointType && state.jointType !== 'none');
-      const _isCaseInfluence = ['krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza'].includes(state.influenceModelId);
-      if (state.exploded && _hasAnyJoint && (!state.influenceModelId || _isCaseInfluence) && state.presetId !== 'blank' && state.presetId !== 'stool' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+      const _hasCustomCaseParts = state.influenceModelId === '__custom_ai__' && Array.isArray(state.customParts)
+        && state.customParts.some(p => /top.*(slab|panel)/i.test(p.name || ''))
+        && state.customParts.some(p => /bottom.*(slab|panel)/i.test(p.name || ''))
+        && state.customParts.some(p => /(left|right).*(side|panel)/i.test(p.name || ''));
+      const _isCaseInfluence = ['krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza'].includes(state.influenceModelId) || _hasCustomCaseParts;
+      if (state.exploded && _hasAnyJoint && state.presetId !== 'blank' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
         const jt = state.jointType;
@@ -6164,7 +6168,38 @@
         if (state.presetId === 'credenza' || state.presetId === 'cabinet' || _isCaseInfluence) {
           let isCred = state.presetId === 'credenza';
           let legH, bodyH, topY, sideTopY, botY, sideBotY, shelfY, sideX, sideExpX, caseW, caseD, shelfZ = -0.005, hasShelf = true;
-          if (state.influenceModelId === 'krenov_cabinet_on_stand') {
+          if (state.influenceModelId === '__custom_ai__' && _hasCustomCaseParts) {
+            const _ae = exp * 2.2;
+            const _cp = state.customParts;
+            const _find = (re) => _cp.find(p => re.test(p.name || ''));
+            const _pTop = _find(/top\s*(cabinet)?\s*(slab|panel)/i);
+            const _pBot = _find(/bottom\s*(cabinet)?\s*(slab|panel)/i);
+            const _pSide = _find(/right.*(side|coopered)/i) || _find(/left.*(side|coopered)/i);
+            const _pShelf = _find(/shelf/i);
+            const _py = (p) => ((Number(p.y) || 0) / 1000) + (Number(p.ey) || 0) * _ae;
+            const _px = (p) => ((Number(p.x) || 0) / 1000) + (Number(p.ex) || 0) * _ae;
+            const _pz = (p) => ((Number(p.z) || 0) / 1000) + (Number(p.ez) || 0) * _ae;
+            caseW = _pTop ? Math.max(0.18, (Number(_pTop.w) || 500) / 1000) : W;
+            caseD = _pSide ? Math.max(0.14, (Number(_pSide.d) || 260) / 1000) : D;
+            legH = _pBot ? Math.max(0.08, ((Number(_pBot.y) || 0) - (Number(_pBot.h) || 18) / 2) / 1000) : H * 0.43;
+            bodyH = _pTop && _pBot ? Math.max(0.18, ((Number(_pTop.y) || 0) - (Number(_pBot.y) || 0)) / 1000) : H - legH;
+            topY = _pTop ? _py(_pTop) : H - T / 2;
+            botY = _pBot ? _py(_pBot) : legH + T / 2;
+            const _sH = _pSide ? (Number(_pSide.h) || 400) / 1000 : bodyH - T * 2;
+            const _sCY = _pSide ? _py(_pSide) : (topY + botY) / 2;
+            sideTopY = _sCY + _sH / 2;
+            sideBotY = _sCY - _sH / 2;
+            sideX = caseW / 2 - T / 2;
+            sideExpX = _pSide ? Math.max(0.08, Math.abs(_px(_pSide)) - ((Number(_pSide.w) || 18) / 2000)) : sideX + _ae * 0.16;
+            if (_pShelf) {
+              hasShelf = true;
+              shelfY = _py(_pShelf);
+              shelfZ = _pz(_pShelf);
+            } else {
+              hasShelf = false;
+              shelfY = (topY + botY) / 2;
+            }
+          } else if (state.influenceModelId === 'krenov_cabinet_on_stand') {
             const standH = H * 0.43;
             const caseH = H - standH;
             const lipH = 0.018, topT = Math.max(0.020, T + 0.002), botT = Math.max(0.018, T);
@@ -6248,12 +6283,15 @@
             const xShelfEnd = side * (caseW / 2 - T);
 
             // --- ZONE 1: TOP CORNERS (Side top edge <-> Top panel underside) ---
-            if (jtTop === 'dovetail') {
-              const count = 4, step = depthSpan / count;
+            if (jtTop === 'dovetail' || jtTop === 'halfLapDovetail') {
+              const isHalf = jtTop === 'halfLapDovetail';
+              const count = isHalf ? 3 : 4, step = depthSpan / count;
+              const jH = isHalf ? T * 0.62 : T * 0.95;
+              const jT = isHalf ? T * 0.70 : T * 0.98;
               for (let i = 0; i < count; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * step;
-                addDovetailTail(xSide, sideTopY, z, step * 0.42, step * 0.64, T * 0.95, T * 0.98, matPrimary, 'verticalSide');
-                addDovetailTail(xEnd, topY - T / 2 - 0.001, z, step * 0.44, step * 0.66, 0.004, T * 1.0, slotMat, 'verticalSide');
+                addDovetailTail(xSide, sideTopY, z, step * 0.42, step * 0.64, jH, jT, matPrimary, 'verticalSide');
+                addDovetailTail(xEnd, topY - T / 2 - 0.001, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
               }
             } else if (jtTop === 'box') {
               const fingers = 7, fw = depthSpan / fingers;
@@ -6283,13 +6321,16 @@
             }
 
             // --- ZONE 2: BOTTOM CORNERS (Side bottom edge <-> Bottom panel top surface) ---
-            if (jtBot === 'dovetail') {
-              const count = 4, step = depthSpan / count;
+            if (jtBot === 'dovetail' || jtBot === 'halfLapDovetail') {
+              const isHalf = jtBot === 'halfLapDovetail';
+              const count = isHalf ? 3 : 4, step = depthSpan / count;
+              const jH = isHalf ? T * 0.62 : T * 0.95;
+              const jT = isHalf ? T * 0.70 : T * 0.98;
               for (let i = 0; i < count; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * step;
-                const tMesh = addDovetailTail(xSide, sideBotY, z, step * 0.42, step * 0.64, T * 0.95, T * 0.98, matPrimary, 'verticalSide');
+                const tMesh = addDovetailTail(xSide, sideBotY, z, step * 0.42, step * 0.64, jH, jT, matPrimary, 'verticalSide');
                 tMesh.rotation.z = Math.PI;
-                const sMesh = addDovetailTail(xEnd, botY + T / 2 + 0.001, z, step * 0.44, step * 0.66, 0.004, T * 1.0, slotMat, 'verticalSide');
+                const sMesh = addDovetailTail(xEnd, botY + T / 2 + 0.001, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
                 sMesh.rotation.z = Math.PI;
               }
             } else if (jtBot === 'box') {
@@ -6338,10 +6379,11 @@
                 addPartBox(0.018, T * 0.56, 0.044, xShelfEnd + side * 0.009, shelfY, z, matPrimary);
                 addPartBox(0.0012, T * 0.62, 0.048, xInnerFace, shelfY, z, slotMat, false);
               });
-            } else if (jtShelf === 'dovetail') {
-              addPartBox(0.0012, T * 0.98, D * 0.88, xInnerFace, shelfY, -0.005, slotMat, false);
-              addDovetailTail(xShelfEnd + side * 0.006, shelfY - T * 0.45, -0.005, T * 0.55, T * 0.85, 0.012, D * 0.82, matPrimary, 'horizontalEnd');
-            } else if (jtShelf === 'box') {
+            } else if (hasShelf && (jtShelf === 'dovetail' || jtShelf === 'halfLapDovetail')) {
+              const isHalf = jtShelf === 'halfLapDovetail';
+              addPartBox(0.0012, T * 0.98, D * 0.88, xInnerFace, shelfY, shelfZ, slotMat, false);
+              addDovetailTail(xShelfEnd + side * 0.006, shelfY - T * 0.45, shelfZ, T * (isHalf ? 0.44 : 0.55), T * (isHalf ? 0.68 : 0.85), isHalf ? 0.009 : 0.012, D * 0.82, matPrimary, 'horizontalEnd');
+            } else if (hasShelf && jtShelf === 'box') {
               const fingers = 5, fw = (D * 0.82) / fingers;
               for (let i = 0; i < fingers; i++) {
                 const z = -D * 0.41 + (i + 0.5) * fw;
@@ -6375,6 +6417,100 @@
               addPartBox(0.004, 0.06, 0.028, px - sx * 0.024, railY, pz, slotMat, false);
             }
           });
+        } else if (state.influenceModelId && !_isCaseInfluence || state.presetId === 'stool') {
+          // Universal 3D joinery overlay for ANY non-case built-in or AI-generated model (WOOD members only — skips fabric, cord, glass, metal hardware)
+          const _bList = [];
+          modelGroup.children.forEach(ch => {
+            if (!ch || !ch.isMesh || !ch.geometry) return;
+            if (ch.userData && (ch.userData.isGlass || ch.userData.sculptable === false)) return;
+            const mat = ch.material;
+            if (mat) {
+              if (mat.transparent && (mat.opacity || 1) < 0.5) return;
+              // Skip upholstery/fabric/paper cord (matte untextured high roughness) & metals (brass/steel)
+              if (!mat.map && (mat.roughness || 0) >= 0.88) return;
+              if ((mat.metalness || 0) >= 0.45) return;
+            }
+            if (!ch.geometry.boundingBox) ch.geometry.computeBoundingBox();
+            const bb = ch.geometry.boundingBox;
+            if (!bb) return;
+            const sz = new THREE.Vector3();
+            bb.getSize(sz);
+            const ctr = new THREE.Vector3();
+            bb.getCenter(ctr);
+            ctr.add(ch.position);
+            if (Math.max(sz.x, sz.y, sz.z) < 0.045) return;
+            _bList.push({
+              cx: ctr.x, cy: ctr.y, cz: ctr.z,
+              sx: sz.x, sy: sz.y, sz: sz.z,
+              minX: ctr.x - sz.x / 2, maxX: ctr.x + sz.x / 2,
+              minY: ctr.y - sz.y / 2, maxY: ctr.y + sz.y / 2,
+              minZ: ctr.z - sz.z / 2, maxZ: ctr.z + sz.z / 2,
+            });
+          });
+          const _ov = (a0, a1, b0, b1, pad = 0.24) => (Math.min(a1, b1) + pad) - Math.max(a0, b0) > 0;
+          const _seen = new Set();
+          let _placed = 0;
+          const _placeUniversal = (jx, jy, jz, axis, jKey) => {
+            if (!jKey || jKey === 'none' || _placed >= 28) return;
+            const key = `${Math.round(jx * 28)}_${Math.round(jy * 28)}_${Math.round(jz * 28)}`;
+            if (_seen.has(key)) return;
+            _seen.add(key);
+            _placed++;
+            if (jKey === 'dowels') {
+              addPinCylinder(jx, jy, jz, axis, 0.0062, 0.052, beechMat);
+              addPinCylinder(jx + (axis === 'x' ? 0.026 : 0), jy + (axis === 'y' ? 0.026 : 0), jz + (axis === 'z' ? 0.026 : 0), axis, 0.0072, 0.004, slotMat);
+            } else if (jKey === 'domino') {
+              addRealDomino(jx, jy, jz, axis, beechMat);
+            } else if (jKey === 'dovetail' || jKey === 'halfLapDovetail') {
+              const isHalf = jKey === 'halfLapDovetail';
+              addDovetailTail(jx, jy - (axis === 'y' ? 0.012 : 0.010), jz, 0.020, 0.032, isHalf ? 0.018 : 0.026, isHalf ? 0.016 : 0.022, beechMat, axis === 'y' ? 'verticalSide' : 'horizontalEnd');
+              addPartBox(0.022, 0.005, 0.034, jx, jy + (axis === 'y' ? 0.014 : 0), jz, slotMat, false);
+            } else if (jKey === 'box') {
+              for (let fi = -1; fi <= 1; fi++) {
+                const off = fi * 0.012;
+                const ox = axis === 'x' ? jx : jx + off;
+                const oz = axis === 'z' ? jz : jz + off;
+                addPartBox(0.010, 0.018, 0.010, ox, jy, oz, fi === 0 ? slotMat : beechMat, fi !== 0);
+              }
+            } else if (jKey === 'dado') {
+              if (axis === 'y') addPartBox(0.038, 0.008, 0.038, jx, jy, jz, slotMat, false);
+              else if (axis === 'x') addPartBox(0.008, 0.026, 0.036, jx, jy, jz, slotMat, false);
+              else addPartBox(0.036, 0.026, 0.008, jx, jy, jz, slotMat, false);
+            } else {
+              if (axis === 'y') {
+                addPartBox(0.018, 0.034, 0.026, jx, jy, jz, beechMat);
+                addPartBox(0.020, 0.005, 0.028, jx, jy + 0.017, jz, slotMat, false);
+              } else {
+                addPartBox(axis === 'x' ? 0.034 : 0.016, 0.026, axis === 'z' ? 0.034 : 0.016, jx, jy, jz, beechMat);
+                addPartBox(axis === 'x' ? 0.005 : 0.018, 0.028, axis === 'z' ? 0.005 : 0.018, jx, jy, jz, slotMat, false);
+              }
+            }
+          };
+          for (let i = 0; i < _bList.length && _placed < 28; i++) {
+            const a = _bList[i];
+            for (let j = i + 1; j < _bList.length && _placed < 28; j++) {
+              const b = _bList[j];
+              const dx = Math.abs(a.cx - b.cx), dy = Math.abs(a.cy - b.cy), dz = Math.abs(a.cz - b.cz);
+              const ox = _ov(a.minX, a.maxX, b.minX, b.maxX, 0.24);
+              const oy = _ov(a.minY, a.maxY, b.minY, b.maxY, 0.24);
+              const oz = _ov(a.minZ, a.maxZ, b.minZ, b.maxZ, 0.24);
+              if (!(ox && oy && oz)) continue;
+              // Require at least one member to be slender/structural (avoid pairing two giant flat surfaces)
+              const aMax = Math.max(a.sx, a.sy, a.sz), bMax = Math.max(b.sx, b.sy, b.sz);
+              const axis = (dy >= dx && dy >= dz) ? 'y' : (dx >= dz ? 'x' : 'z');
+              // Only join across reasonable exploded separation (< 0.24m gap)
+              const gapX = Math.max(0, Math.max(a.minX, b.minX) - Math.min(a.maxX, b.maxX));
+              const gapY = Math.max(0, Math.max(a.minY, b.minY) - Math.min(a.maxY, b.maxY));
+              const gapZ = Math.max(0, Math.max(a.minZ, b.minZ) - Math.min(a.maxZ, b.maxZ));
+              if (Math.max(gapX, gapY, gapZ) > 0.26 || aMax < 0.05 || bMax < 0.05) continue;
+              const jx = (Math.max(a.minX, b.minX) + Math.min(a.maxX, b.maxX)) / 2;
+              const jy = (Math.max(a.minY, b.minY) + Math.min(a.maxY, b.maxY)) / 2;
+              const jz = (Math.max(a.minZ, b.minZ) + Math.min(a.maxZ, b.maxZ)) / 2;
+              const yNorm = jy / Math.max(0.2, H);
+              const jKey = yNorm > 0.56 ? (_jMap.top || jt) : (yNorm < 0.36 ? (_jMap.bottom || jt) : (_jMap.shelf || jt));
+              _placeUniversal(jx, jy, jz, axis, jKey);
+            }
+          }
         } else {
           // Shelving / default unit: accurate flush joints along upright-to-shelf interfaces
           const shelfCount = Math.max(3, Math.round(H / 340));
