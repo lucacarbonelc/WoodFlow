@@ -11178,28 +11178,21 @@ Rules:
           [0.34, 0.67].forEach(f => {
             add('Interior Shelf', W - sideT * 2 - 2, D - 46, 13, 0, cBotY + botT + cInnerH * f, -10, 0, 0, 0, 'primary');
           });
-          // Twin framed glazed double doors (3 slender vertical wood mullions per door)
-          const doorOpenW = Math.max(180, W - sideT * 2 - 4);
-          const doorW = Math.round((doorOpenW - 4) / 2);
+          // Single framed glazed door opening from the left (5 slender vertical wood mullions)
+          const doorW = Math.max(160, W - sideT * 2 - 4);
           const doorH = cInnerH - 4;
-          const stileOuter = 26, stileInner = 28, railTop = 30, railBot = 36;
-          const glassW = Math.max(40, doorW - stileOuter - stileInner);
+          const stileL = 28, stileR = 28, railTop = 30, railBot = 36;
+          const glassW = Math.max(80, doorW - stileL - stileR);
           const glassH = Math.max(80, doorH - railTop - railBot);
           const doorZ = D / 2 - 14;
-          [-1, 1].forEach(dir => {
-            const dx = dir * (doorW / 2 + 1);
-            const outerX = dx + dir * (doorW / 2 - stileOuter / 2);
-            const innerX = dx - dir * (doorW / 2 - stileInner / 2);
-            const glassCenterX = (outerX - dir * stileOuter / 2 + innerX + dir * stileInner / 2) / 2;
-            add(dir < 0 ? 'Left Door Top Rail' : 'Right Door Top Rail', doorW, 18, railTop, dx, cBotY + botT + doorH - railTop / 2 + 2, doorZ, 0, 0, 0, 'primary');
-            add(dir < 0 ? 'Left Door Bottom Rail' : 'Right Door Bottom Rail', doorW, 18, railBot, dx, cBotY + botT + railBot / 2 + 2, doorZ, 0, 0, 0, 'primary');
-            add(dir < 0 ? 'Left Door Outer Stile' : 'Right Door Outer Stile', stileOuter, 18, glassH, outerX, cMidY, doorZ, 0, 0, 0, 'primary');
-            add(dir < 0 ? 'Left Door Inner Stile' : 'Right Door Inner Stile', stileInner, 18, glassH, innerX, cMidY, doorZ, 0, 0, 0, 'primary');
-            for (let m = 1; m <= 3; m++) {
-              const mx = glassCenterX - glassW / 2 + (glassW * m) / 4;
-              add('Door Vertical Mullion', 8, 13, glassH, mx, cMidY, doorZ, 0, 0, 0, 'primary');
-            }
-          });
+          add('Door Top Rail', doorW, 18, railTop, 0, cBotY + botT + doorH - railTop / 2 + 2, doorZ, 0, 0, 0, 'primary');
+          add('Door Bottom Rail', doorW, 18, railBot, 0, cBotY + botT + railBot / 2 + 2, doorZ, 0, 0, 0, 'primary');
+          add('Door Left Stile', stileL, 18, glassH, -doorW / 2 + stileL / 2, cMidY, doorZ, 0, 0, 0, 'primary');
+          add('Door Right Stile', stileR, 18, glassH, doorW / 2 - stileR / 2, cMidY, doorZ, 0, 0, 0, 'primary');
+          for (let m = 1; m <= 5; m++) {
+            const mx = -glassW / 2 + (glassW * m) / 6;
+            add('Door Vertical Mullion', 8, 13, glassH, mx, cMidY, doorZ, 0, 0, 0, 'primary');
+          }
           return out;
         },
         finnjuhl_credenza(W, D, H, Ti) {
@@ -13818,81 +13811,69 @@ Rules:
           addBox(W - sideT * 2 - 0.002, 0.013, D - 0.044, 0, cBotY + botT + cInnerH * f + exp * (0.48 + idx * 0.14), -0.010 + exp * 0.35, 'primary');
         });
 
-        // 4) Twin framed glazed double doors w/ 3 slender vertical wood mullions per door (6 total)
-        const doorOpenW = Math.max(0.18, W - sideT * 2 - 0.004);
-        const doorW = Math.max(0.085, (doorOpenW - 0.004) / 2);
+        // 4) Single framed glazed door opening from the LEFT (pull on left stile, hinges on right edge, 5 vertical mullions)
+        const doorW = Math.max(0.16, W - sideT * 2 - 0.004);
         const doorH = cInnerH - 0.004;
         const doorT = 0.018;
-        const stileOuter = Math.max(0.024, doorW * 0.115);
-        const stileInner = Math.max(0.026, doorW * 0.125);
+        const stileL = Math.max(0.026, doorW * 0.062);
+        const stileR = Math.max(0.026, doorW * 0.062);
         const railTop = Math.max(0.028, doorH * 0.042);
         const railBot = Math.max(0.034, doorH * 0.050);
-        const glassW = Math.max(0.04, doorW - stileOuter - stileInner);
+        const glassW = Math.max(0.08, doorW - stileL - stileR);
         const glassH = Math.max(0.08, doorH - railTop - railBot);
         const doorBotY = cBotY + botT + 0.002;
-        const doorMidY = doorBotY + doorH / 2;
+        const glassCY = doorBotY + railBot + glassH / 2;
         const doorZ = D / 2 - bowIn * 0.65 - doorT / 2 - 0.004 + exp * 1.15;
 
-        [-1, 1].forEach(dir => {
-          const ex = dir * exp * 0.28;
-          const dx = dir * (doorW / 2 + 0.001) + ex;
-          const outerX = dx + dir * (doorW / 2 - stileOuter / 2);
-          const innerX = dx - dir * (doorW / 2 - stileInner / 2);
-          const glassMinX = Math.min(outerX - dir * stileOuter / 2, innerX + dir * stileInner / 2);
-          const glassMaxX = Math.max(outerX - dir * stileOuter / 2, innerX + dir * stileInner / 2);
-          const glassCenterX = (glassMinX + glassMaxX) / 2;
+        // Wood perimeter frame
+        addBox(doorW, railTop, doorT, 0, doorBotY + doorH - railTop / 2 + exp * 0.56, doorZ, 'primary');
+        addBox(doorW, railBot, doorT, 0, doorBotY + railBot / 2 + exp * 0.56, doorZ, 'primary');
+        addBox(stileL, glassH, doorT, -doorW / 2 + stileL / 2, glassCY + exp * 0.56, doorZ, 'primary');
+        addBox(stileR, glassH, doorT, doorW / 2 - stileR / 2, glassCY + exp * 0.56, doorZ, 'primary');
 
-          // Door wood perimeter rails & stiles
-          addBox(doorW, railTop, doorT, dx, doorBotY + doorH - railTop / 2 + exp * 0.56, doorZ, 'primary');
-          addBox(doorW, railBot, doorT, dx, doorBotY + railBot / 2 + exp * 0.56, doorZ, 'primary');
-          addBox(stileOuter, glassH, doorT, outerX, doorBotY + railBot + glassH / 2 + exp * 0.56, doorZ, 'primary');
-          addBox(stileInner, glassH, doorT, innerX, doorBotY + railBot + glassH / 2 + exp * 0.56, doorZ, 'primary');
+        // Transparent single glass pane
+        const gMesh = addMesh(
+          new THREE.BoxGeometry(glassW + 0.002, glassH + 0.002, 0.004),
+          glassMat,
+          0,
+          glassCY + exp * 0.56,
+          doorZ - 0.001,
+          0, 0, 0,
+          false
+        );
+        tagNonSculpt(gMesh);
+        if (gMesh && gMesh.userData) gMesh.userData.isGlass = true;
 
-          // Transparent glass pane
-          const gMesh = addMesh(
-            new THREE.BoxGeometry(glassW + 0.002, glassH + 0.002, 0.004),
-            glassMat,
-            glassCenterX,
-            doorBotY + railBot + glassH / 2 + exp * 0.56,
-            doorZ - 0.001,
+        // 5 slender vertical wood mullions evenly spaced across the single glass pane
+        for (let m = 1; m <= 5; m++) {
+          const mx = -glassW / 2 + (glassW * m) / 6;
+          addBox(0.008, glassH, 0.013, mx, glassCY + exp * 0.56, doorZ + 0.001, 'primary');
+        }
+
+        // Single dark carved wood pull on LEFT stile (opening from left)
+        const pullMesh = addMesh(
+          new THREE.BoxGeometry(0.012, 0.014, 0.014),
+          metalDark,
+          -doorW / 2 + stileL / 2,
+          doorBotY + doorH * 0.52 + exp * 0.56,
+          doorZ + doorT / 2 + 0.006,
+          0, 0, -0.20,
+          false
+        );
+        tagNonSculpt(pullMesh);
+
+        // Brass barrel hinge pins on RIGHT outer door edge
+        [0.20, 0.80].forEach(hf => {
+          const hPin = addMesh(
+            new THREE.CylinderGeometry(0.0022, 0.0022, 0.028, 8),
+            brassMat,
+            doorW / 2 + 0.001,
+            doorBotY + doorH * hf + exp * 0.56,
+            doorZ + doorT / 2 - 0.001,
             0, 0, 0,
             false
           );
-          tagNonSculpt(gMesh);
-          if (gMesh && gMesh.userData) gMesh.userData.isGlass = true;
-
-          // 3 slender vertical wood mullions evenly spaced across each glass pane
-          for (let m = 1; m <= 3; m++) {
-            const mx = glassMinX + ((glassMaxX - glassMinX) * m) / 4;
-            addBox(0.008, glassH, 0.013, mx, doorBotY + railBot + glassH / 2 + exp * 0.56, doorZ + 0.001, 'primary');
-          }
-
-          // Delicate dark carved wood leaf/butterfly pulls meeting at center stiles
-          const pullX = dir * (0.013 + exp * 0.28);
-          const pullY = doorBotY + doorH * 0.52 + exp * 0.56;
-          const pullMesh = addMesh(
-            new THREE.BoxGeometry(0.014, 0.016, 0.014),
-            metalDark,
-            pullX, pullY, doorZ + doorT / 2 + 0.006,
-            0, 0, dir * 0.28,
-            false
-          );
-          tagNonSculpt(pullMesh);
-
-          // Tiny brass barrel hinge pins along outer door edge
-          const hingeX = dir * (W / 2 - sideT - 0.001) + ex;
-          [0.20, 0.80].forEach(hf => {
-            const hPin = addMesh(
-              new THREE.CylinderGeometry(0.0022, 0.0022, 0.028, 8),
-              brassMat,
-              hingeX,
-              doorBotY + doorH * hf + exp * 0.56,
-              doorZ + doorT / 2 - 0.001,
-              0, 0, 0,
-              false
-            );
-            tagNonSculpt(hPin);
-          });
+          tagNonSculpt(hPin);
         });
         return true;
       }
@@ -14813,12 +14794,12 @@ Rules:
           }, undefined, () => URL.revokeObjectURL(url));
         });
       }
-      if (_exactModelId) {
-        state.customParts = [];
-        state.influenceModelId = _exactModelId;
-      } else if (Array.isArray(work.customParts) && work.customParts.length > 0) {
+      if (Array.isArray(work.customParts) && work.customParts.length > 0) {
         state.customParts = work.customParts.map(p => ({ ...p }));
         state.influenceModelId = '__custom_ai__';
+      } else if (_exactModelId) {
+        state.customParts = [];
+        state.influenceModelId = _exactModelId;
       } else {
         state.customParts = [];
         state.influenceModelId = null;
@@ -15267,7 +15248,7 @@ Rules:
               hfSliceSummary,
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
-              `Return ONLY valid JSON: {"template":"cabinet_on_stand","primaryWood":"cherry","accentWood":"cherry","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":false,"hasUpperCagePosts":false,"hasDrawers":false,"hasDoubleArchedApron":true,"hasArchedTop":false,"hasBowFront":true,"bowDir":"concave","bowDepthFrac":0.045,"hasGlassDoors":true,"mullionCount":3,"pullStyle":"leaf","legHeightFrac":0.50,"drawerColumns":[0],"doorCount":2,"shelfCount":2}`,
+              `Return ONLY valid JSON: {"template":"cabinet_on_stand","primaryWood":"cherry","accentWood":"cherry","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":false,"hasUpperCagePosts":false,"hasDrawers":false,"hasDoubleArchedApron":false,"hasArchedTop":false,"hasBowFront":true,"bowDir":"concave","bowDepthFrac":0.045,"hasGlassDoors":true,"mullionCount":5,"pullStyle":"leaf","pullSide":"left","legHeightFrac":0.50,"drawerColumns":[0],"doorCount":1,"shelfCount":2}`,
               `Rules: Inspect EVERY photo carefully. primaryWood/accentWood: whiteOak|walnut|maple|cherry|birch|ebonized (match real wood tone). recommendedJoint: none|dowels|mortise|dovetail|box|dado|domino. legStyle: straight|tapered|splayed. hasUpperCagePosts: true ONLY if corner posts rise past the top of the cabinet. hasDrawers: true ONLY if drawers are visibly present. hasDoubleArchedApron: true if the front stand apron forms twin open curved arches touching at center. hasGlassDoors: true if doors are transparent/glazed. mullionCount: exact vertical wood dividers per door (0-5). hasBowFront: true if front top/bottom edges curve concave/convex. bowDir: concave|convex. hasArchedTop: true ONLY if roof domes upward. pullStyle: leaf|knob|bar|none.`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
@@ -15396,7 +15377,7 @@ Rules:
                         `You are a strict master cabinetmaker visually verifying a 3D CAD render against real reference photos.`,
                         `First images = REAL REFERENCE PHOTOS. Final images = WOODFLOW'S CURRENT 3D RENDER (FRONT_RENDER, THREE_QUARTER_RENDER).`,
                         `Current JSON spec: ${JSON.stringify(rawSpec)}`,
-                        `Check carefully for mismatches: (1) stand height ratio vs cabinet height, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) concave/convex front bow, (9) door & shelf count, (10) tapered vs straight legs, (11) wood tone.`,
+                        `Check carefully for mismatches: (1) stand height ratio vs cabinet height, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) wood tone.`,
                         `Return ONLY valid JSON: {"matchScore": 0-100, "issues": ["short issue 1"], "correctedSpec": { ...complete updated spec using the same keys... }}`,
                       ].join('\n')
                     },
@@ -16186,7 +16167,8 @@ Rules:
         const hasDrawers = !!spec?.hasDrawers;
         const hasDoubleArch = spec?.hasDoubleArchedApron !== undefined ? !!spec.hasDoubleArchedApron : (!hasDrawers && !hasUpperCagePosts);
         const hasGlassDoors = !!spec?.hasGlassDoors;
-        const mullionCount = Math.max(0, Math.min(5, Math.round(Number(spec?.mullionCount ?? (hasGlassDoors ? 3 : 0)))));
+        const mullionCount = Math.max(0, Math.min(6, Math.round(Number(spec?.mullionCount ?? (hasGlassDoors ? 3 : 0)))));
+        const pullSide = String(spec?.pullSide || 'left').toLowerCase();
         const hasBowFront = !!spec?.hasBowFront;
         const bowSign = spec?.bowDir === 'convex' ? -1 : 1;
         const bowMm = hasBowFront ? Math.round(Math.min(18, Math.max(6, D * (Number(spec?.bowDepthFrac) || 0.045)))) * bowSign : 0;
@@ -16318,12 +16300,18 @@ Rules:
           } else {
             add(`Door ${d + 1}`, doorW, doorH, doorT, dx, doorBotY + doorH / 2, doorZ, 'primary', ex, 0.12, 0.28);
           }
+          const _openFromLeft = pullSide === 'left';
+          const _singlePullDir = _openFromLeft ? -1 : 1;
+          const _singleHingeDir = -_singlePullDir;
           if (pullStyle !== 'none') {
-            const px = dc === 2 ? dir * 13 : dx - dir * (doorW / 2 - 22);
+            const px = dc === 1
+              ? dx + _singlePullDir * (doorW / 2 - 14)
+              : (dc === 2 ? dir * 13 : dx - dir * (doorW / 2 - 22));
             const py = doorBotY + doorH * 0.52;
-            add(`Door ${d + 1} Pull`, pullStyle === 'bar' ? 10 : 14, pullStyle === 'bar' ? 42 : 16, 14, px, py, doorZ + doorT / 2 + 6, 'pull', ex, 0.12, 0.30, dir * (pullStyle === 'leaf' ? 0.28 : 0), 0, 'box', { sculptable: false });
+            const pRot = dc === 1 ? _singlePullDir * (pullStyle === 'leaf' ? 0.20 : 0) : dir * (pullStyle === 'leaf' ? 0.28 : 0);
+            add(`Door ${d + 1} Pull`, pullStyle === 'bar' ? 10 : 12, pullStyle === 'bar' ? 42 : 14, 14, px, py, doorZ + doorT / 2 + 6, 'pull', ex, 0.12, 0.30, pRot, 0, 'box', { sculptable: false });
           }
-          const hx = dx + dir * (doorW / 2 + 1);
+          const hx = dc === 1 ? dx + _singleHingeDir * (doorW / 2 + 1) : dx + dir * (doorW / 2 + 1);
           [0.20, 0.80].forEach(hf => {
             add(`Door ${d + 1} Hinge`, 5, 28, 5, hx, doorBotY + doorH * hf, doorZ + doorT / 2 - 1, 'brass', ex, 0.12, 0.28, 0, 0, 'cyl_taper', { sculptable: false, taperFrac: 1.0 });
           });
