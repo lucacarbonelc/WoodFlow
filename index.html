@@ -839,7 +839,7 @@
             </div>
           </div>
 
-          <!-- Live Material Cost Estimator (integrated directly in Studio) -->
+          <!-- Live Material Cost Estimator (per wood type used) -->
           <div class="rounded-2xl border border-borderline bg-surface p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <div class="text-[11px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
@@ -847,34 +847,26 @@
               </div>
               <span id="estTotalCost" class="font-mono text-base font-bold text-crimson tabular-nums">€0</span>
             </div>
-            <div class="flex items-center justify-between text-[10px]">
-              <span id="activeWoodPriceLabel" class="font-medium text-neutral-300">Price for active wood</span>
-              <button id="resetWoodPriceBtn" type="button" class="hidden text-[9px] font-medium text-crimson hover:underline">Reset to EU avg</button>
+            <div id="usedWoodsCostList" class="space-y-2"></div>
+            <div class="flex items-center justify-between rounded-xl border border-borderline/80 bg-obsidian/70 px-3 py-2 text-[10px]">
+              <div class="flex items-center gap-2 text-neutral-300">
+                <span class="font-medium">Hardware &amp; Finish</span>
+                <label class="inline-flex items-center gap-1 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-[10px] text-white">
+                  <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-8 bg-transparent text-right outline-none" autocomplete="off" data-1p-ignore="true" />
+                  <span class="text-neutral-400">%</span>
+                </label>
+              </div>
+              <span id="estHwCostVal" class="font-mono text-[11px] font-semibold text-neutral-200 tabular-nums">€0</span>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-              <label class="space-y-0.5">
-                <span class="text-neutral-400">€/Sheet</span>
-                <input id="sheetPriceInput" type="number" min="0" step="1" value="78" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-              </label>
-              <label class="space-y-0.5">
-                <span class="text-neutral-400">€/m³ Solid</span>
-                <input id="solidPriceInput" type="number" min="0" step="50" value="2400" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-              </label>
-              <label class="space-y-0.5">
-                <span class="text-neutral-400">+HW/Fin %</span>
-                <input id="hwMarkupInput" type="number" min="0" max="100" step="1" value="15" class="w-full rounded bg-obsidian border border-borderline px-2 py-1 font-mono text-[11px] text-white outline-none focus:border-crimson" autocomplete="off" data-1p-ignore="true" />
-              </label>
-            </div>
-            <div id="estCostBreakdown" class="font-mono text-[10px] text-neutral-400">Sheets €0 · Solid €0 · HW/Fin €0</div>
             <div class="pt-1 border-t border-borderline/70 space-y-1.5">
               <div class="flex items-center justify-between text-[10px]">
-                <button id="toggleWoodCompareBtn" type="button" class="font-semibold uppercase tracking-wider text-neutral-300 hover:text-white flex items-center gap-1 transition">
-                  <span>Compare by Wood</span>
-                  <span id="toggleWoodCompareIcon" class="text-neutral-500">▾</span>
+                <button id="toggleWoodCompareBtn" type="button" class="font-semibold uppercase tracking-wider text-neutral-400 hover:text-white flex items-center gap-1 transition">
+                  <span>Compare all woods</span>
+                  <span id="toggleWoodCompareIcon" class="text-neutral-500">▸</span>
                 </button>
-                <span class="text-[9px] text-neutral-500">Your prices / EU avg · Tap to apply</span>
+                <span class="text-[9px] text-neutral-500">Tap to switch primary</span>
               </div>
-              <div id="woodCostCompareList" class="grid grid-cols-1 gap-1 max-h-[210px] overflow-y-auto pr-0.5 text-[10px]"></div>
+              <div id="woodCostCompareList" class="hidden grid grid-cols-1 gap-1 max-h-[210px] overflow-y-auto pr-0.5 text-[10px]"></div>
             </div>
             <button id="addStudioToShopBtn" type="button" class="flex w-full items-center justify-center gap-1.5 rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition">
               <i data-lucide="shopping-bag" class="h-3.5 w-3.5"></i> Add Design to Shop (with Price)
@@ -7344,24 +7336,7 @@
       const progBadge = document.getElementById('cutProgressBadge');
       if (progBadge) progBadge.textContent = `${doneParts} / ${totalParts} cut`;
 
-      let solidVolM3 = 0;
-      parts.forEach(p => {
-        if (p.stockType !== 'sheet') {
-          solidVolM3 += (p.displayL * p.displayW * p.displayT * p.qty) / 1e9;
-        }
-      });
-
-      const sCost = sheetCount * (Number(state.sheetPrice) || 0);
-      const wCost = solidVolM3 * (Number(state.solidPriceM3) || 0);
-      const subCost = sCost + wCost;
-      const hwCost = subCost * ((Number(state.hwMarkupPct) || 0) / 100);
-      const totalCost = subCost + hwCost;
-      const tcEl = document.getElementById('estTotalCost');
-      const bdEl = document.getElementById('estCostBreakdown');
-      if (tcEl) tcEl.textContent = `€${Math.round(totalCost)}`;
-      if (bdEl) bdEl.textContent = `Sheets €${Math.round(sCost)} · Solid €${Math.round(wCost)} · HW/Fin €${Math.round(hwCost)}`;
-
-      // v13.0 Live Cost Comparison across all Wood Species (EU indicative excl. VAT)
+      // v20.45 Per-Wood Cost Breakdown (each wood type used gets its own price & cost)
       const WOOD_EU_PRICES = {
         douglasFir:    { solid: 950,  sheet: 52 },
         birchPly:      { solid: 1100, sheet: 65 },
@@ -7386,64 +7361,168 @@
         if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
       };
       const _customWP = _getCustomWoodPrices();
-      const _curWoodId = state.primaryWood || 'whiteOak';
-      const _curBaseP = WOOD_EU_PRICES[_curWoodId] || { solid: 2400, sheet: 84 };
-      const _curCustom = _curWoodId && _customWP[_curWoodId];
-      const _curWoodLabelEl = document.getElementById('activeWoodPriceLabel');
-      const _resetWPBtn = document.getElementById('resetWoodPriceBtn');
-      const _curWoodName = (typeof WOODS === 'object' && WOODS[_curWoodId] && WOODS[_curWoodId].name) ? WOODS[_curWoodId].name : _curWoodId;
-      if (_curWoodLabelEl) _curWoodLabelEl.textContent = `${_curWoodName}${_curCustom ? ' · Custom price' : ' · EU avg'}`;
-      if (_resetWPBtn) {
-        _resetWPBtn.classList.toggle('hidden', !_curCustom);
-        _resetWPBtn.onclick = () => {
-          const map = _getCustomWoodPrices();
-          delete map[_curWoodId];
-          _saveCustomWoodPrices(map);
-          state.sheetPrice = _curBaseP.sheet;
-          state.solidPriceM3 = _curBaseP.solid;
-          const spIn = document.getElementById('sheetPriceInput');
-          const wpIn = document.getElementById('solidPriceInput');
-          if (spIn) spIn.value = String(_curBaseP.sheet);
-          if (wpIn) wpIn.value = String(_curBaseP.solid);
-          renderAll();
-          showToast(`Reset ${_curWoodName} to EU avg (€${_curBaseP.sheet}/sheet · €${_curBaseP.solid}/m³)`);
+      const _getWoodPrice = (wId) => {
+        const base = WOOD_EU_PRICES[wId] || { solid: 2400, sheet: 84 };
+        const cust = _customWP[wId];
+        return {
+          solid: (cust && Number.isFinite(Number(cust.solid))) ? Number(cust.solid) : base.solid,
+          sheet: (cust && Number.isFinite(Number(cust.sheet))) ? Number(cust.sheet) : base.sheet,
+          isCustom: !!cust,
         };
-      }
-      const _spBind = document.getElementById('sheetPriceInput');
-      const _wpBind = document.getElementById('solidPriceInput');
-      if (_spBind && !_spBind.dataset.perWoodBound) {
-        _spBind.dataset.perWoodBound = '1';
-        _spBind.addEventListener('change', () => {
-          const wId = state.primaryWood || 'whiteOak';
-          const map = _getCustomWoodPrices();
-          const base = WOOD_EU_PRICES[wId] || { solid: 2400, sheet: 84 };
-          map[wId] = { sheet: Math.max(0, Number(_spBind.value) || 0), solid: (map[wId] && Number.isFinite(map[wId].solid)) ? map[wId].solid : (Number(state.solidPriceM3) || base.solid) };
-          _saveCustomWoodPrices(map);
-          renderAll();
+      };
+
+      // Group parts by actual wood species used
+      const _usedMap = {};
+      let solidVolM3 = 0;
+      parts.forEach(p => {
+        const isPrimary = (p.role === 'primary');
+        const wId = isPrimary ? (state.primaryWood || 'whiteOak') : (state.accentWood || state.primaryWood || 'whiteOak');
+        if (!_usedMap[wId]) {
+          _usedMap[wId] = { wId, roles: new Set(), sheetParts: [], solidVolM3: 0, partQty: 0 };
+        }
+        const g = _usedMap[wId];
+        g.roles.add(isPrimary ? 'Primary' : 'Accent');
+        const qty = Number(p.qty) || 1;
+        g.partQty += qty;
+        if (p.stockType === 'sheet') {
+          g.sheetParts.push(p);
+        } else {
+          const vol = ((Number(p.displayL) || 0) * (Number(p.displayW) || 0) * (Number(p.displayT) || 0) * qty) / 1e9;
+          g.solidVolM3 += vol;
+          solidVolM3 += vol;
+        }
+      });
+
+      const _usedEntries = Object.values(_usedMap).map(g => {
+        const sheetsNeeded = g.sheetParts.length > 0 ? computeNesting(g.sheetParts, 'sheet').sheets.length : 0;
+        const pr = _getWoodPrice(g.wId);
+        const sheetCost = sheetsNeeded * pr.sheet;
+        const solidCost = g.solidVolM3 * pr.solid;
+        const woodTotal = sheetCost + solidCost;
+        return { ...g, sheetsNeeded, pr, sheetCost, solidCost, woodTotal };
+      });
+
+      const subCost = _usedEntries.reduce((s, e) => s + e.woodTotal, 0);
+      const hwPct = Math.max(0, Number(state.hwMarkupPct) || 0);
+      const hwCost = subCost * (hwPct / 100);
+      const totalCost = subCost + hwCost;
+
+      const tcEl = document.getElementById('estTotalCost');
+      const hwEl = document.getElementById('estHwCostVal');
+      const usedListEl = document.getElementById('usedWoodsCostList');
+      if (tcEl) tcEl.textContent = `€${Math.round(totalCost)}`;
+      if (hwEl) hwEl.textContent = `€${Math.round(hwCost)}`;
+
+      // Sync active wood price fields onto state for legacy readers
+      const _curWoodPr = _getWoodPrice(state.primaryWood || 'whiteOak');
+      state.sheetPrice = _curWoodPr.sheet;
+      state.solidPriceM3 = _curWoodPr.solid;
+
+      const _recalcUsedCostLive = () => {
+        const map = _getCustomWoodPrices();
+        let liveSub = 0;
+        _usedEntries.forEach(e => {
+          const cust = map[e.wId];
+          const base = WOOD_EU_PRICES[e.wId] || { solid: 2400, sheet: 84 };
+          const sp = (cust && Number.isFinite(Number(cust.sheet))) ? Number(cust.sheet) : base.sheet;
+          const wp = (cust && Number.isFinite(Number(cust.solid))) ? Number(cust.solid) : base.solid;
+          const wTot = e.sheetsNeeded * sp + e.solidVolM3 * wp;
+          liveSub += wTot;
+          const rowTotEl = usedListEl ? usedListEl.querySelector(`[data-wood-row-total="${e.wId}"]`) : null;
+          if (rowTotEl) rowTotEl.textContent = `€${Math.round(wTot)}`;
         });
+        const liveHwPct = Math.max(0, Number(state.hwMarkupPct) || 0);
+        const liveHw = liveSub * (liveHwPct / 100);
+        if (tcEl) tcEl.textContent = `€${Math.round(liveSub + liveHw)}`;
+        if (hwEl) hwEl.textContent = `€${Math.round(liveHw)}`;
+      };
+
+      if (usedListEl) {
+        if (_usedEntries.length === 0) {
+          usedListEl.innerHTML = `<div class="rounded-xl border border-borderline/60 bg-obsidian/50 px-3 py-2.5 text-[10px] text-neutral-500">No wood parts in this design yet.</div>`;
+        } else {
+          usedListEl.innerHTML = _usedEntries.map(e => {
+            const wObj = (typeof WOODS === 'object' && WOODS[e.wId]) ? WOODS[e.wId] : { name: e.wId, baseHex: '#B69469' };
+            const roleTxt = Array.from(e.roles).join(' & ');
+            const usageParts = [];
+            if (e.sheetsNeeded > 0) usageParts.push(`${e.sheetsNeeded} sheet${e.sheetsNeeded === 1 ? '' : 's'}`);
+            if (e.solidVolM3 > 0) usageParts.push(`${e.solidVolM3.toFixed(3)} m³`);
+            const usageStr = usageParts.join(' · ') || `${e.partQty} pcs`;
+            const sheetInputHtml = e.sheetsNeeded > 0
+              ? `<label class="inline-flex items-center gap-1 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-[10px] text-white" title="Price per sheet for ${wObj.name}">
+                   <span class="text-neutral-500">€</span>
+                   <input data-wp-wood="${e.wId}" data-wp-kind="sheet" type="number" min="0" step="1" value="${e.pr.sheet}" class="used-wood-price-in w-11 bg-transparent text-right outline-none" autocomplete="off" data-1p-ignore="true" />
+                   <span class="text-neutral-400">/sht</span>
+                 </label>`
+              : '';
+            const solidInputHtml = e.solidVolM3 > 0
+              ? `<label class="inline-flex items-center gap-1 rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-[10px] text-white" title="Price per m³ for ${wObj.name}">
+                   <span class="text-neutral-500">€</span>
+                   <input data-wp-wood="${e.wId}" data-wp-kind="solid" type="number" min="0" step="50" value="${e.pr.solid}" class="used-wood-price-in w-12 bg-transparent text-right outline-none" autocomplete="off" data-1p-ignore="true" />
+                   <span class="text-neutral-400">/m³</span>
+                 </label>`
+              : '';
+            const resetBtnHtml = e.pr.isCustom
+              ? `<button type="button" data-wp-reset="${e.wId}" class="used-wood-reset-btn text-[9px] font-medium text-crimson hover:underline">Reset</button>`
+              : '';
+            return `
+              <div class="rounded-xl border border-borderline bg-obsidian/80 px-3 py-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="h-3 w-3 rounded-sm border border-white/25 shrink-0" style="background:${wObj.baseHex || '#B69469'}"></span>
+                    <span class="truncate text-[12px] font-semibold text-white">${wObj.name}</span>
+                    <span class="rounded bg-white/10 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-neutral-300 shrink-0">${roleTxt}</span>
+                  </div>
+                  <span data-wood-row-total="${e.wId}" class="font-mono text-[12px] font-bold text-white tabular-nums shrink-0">€${Math.round(e.woodTotal)}</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                  <div class="flex items-center gap-2 text-neutral-400">
+                    <span class="font-mono">${usageStr}</span>
+                    ${resetBtnHtml}
+                  </div>
+                  <div class="flex items-center gap-1.5">${sheetInputHtml}${solidInputHtml}</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          usedListEl.querySelectorAll('.used-wood-price-in').forEach(inp => {
+            inp.addEventListener('input', () => {
+              const wId = inp.dataset.wpWood;
+              const kind = inp.dataset.wpKind;
+              const map = _getCustomWoodPrices();
+              const base = WOOD_EU_PRICES[wId] || { solid: 2400, sheet: 84 };
+              const prev = map[wId] || { sheet: base.sheet, solid: base.solid };
+              map[wId] = {
+                sheet: kind === 'sheet' ? Math.max(0, Number(inp.value) || 0) : (Number.isFinite(Number(prev.sheet)) ? Number(prev.sheet) : base.sheet),
+                solid: kind === 'solid' ? Math.max(0, Number(inp.value) || 0) : (Number.isFinite(Number(prev.solid)) ? Number(prev.solid) : base.solid),
+              };
+              _saveCustomWoodPrices(map);
+              _recalcUsedCostLive();
+            });
+            inp.addEventListener('change', () => {
+              renderAll();
+            });
+          });
+          usedListEl.querySelectorAll('.used-wood-reset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const wId = btn.dataset.wpReset;
+              const map = _getCustomWoodPrices();
+              delete map[wId];
+              _saveCustomWoodPrices(map);
+              const wName = (typeof WOODS === 'object' && WOODS[wId] && WOODS[wId].name) ? WOODS[wId].name : wId;
+              renderAll();
+              showToast(`Reset ${wName} price to EU avg`);
+            });
+          });
+        }
       }
-      if (_wpBind && !_wpBind.dataset.perWoodBound) {
-        _wpBind.dataset.perWoodBound = '1';
-        _wpBind.addEventListener('change', () => {
-          const wId = state.primaryWood || 'whiteOak';
-          const map = _getCustomWoodPrices();
-          const base = WOOD_EU_PRICES[wId] || { solid: 2400, sheet: 84 };
-          map[wId] = { solid: Math.max(0, Number(_wpBind.value) || 0), sheet: (map[wId] && Number.isFinite(map[wId].sheet)) ? map[wId].sheet : (Number(state.sheetPrice) || base.sheet) };
-          _saveCustomWoodPrices(map);
-          renderAll();
-        });
-      }
+
       const cmpListEl = document.getElementById('woodCostCompareList');
       if (cmpListEl && typeof WOODS === 'object') {
-        const hwMult = 1 + ((Number(state.hwMarkupPct) || 0) / 100);
+        const hwMult = 1 + (hwPct / 100);
         const rows = Object.values(WOODS).map(w => {
-          const basePr = WOOD_EU_PRICES[w.id] || { solid: 2400, sheet: 84 };
-          const customPr = _customWP[w.id];
-          const pr = {
-            solid: (customPr && Number.isFinite(customPr.solid)) ? customPr.solid : basePr.solid,
-            sheet: (customPr && Number.isFinite(customPr.sheet)) ? customPr.sheet : basePr.sheet,
-            isCustom: !!customPr,
-          };
+          const pr = _getWoodPrice(w.id);
           const wSheet = sheetCount * pr.sheet;
           const wSolid = solidVolM3 * pr.solid;
           const wTotal = (wSheet + wSolid) * hwMult;
@@ -7454,7 +7533,7 @@
           const diff = Math.round(total - totalCost);
           const customBadge = pr.isCustom ? '<span class="rounded bg-white/10 px-1 py-0 text-[8px] text-neutral-300">CUSTOM</span>' : '';
           const diffTxt = isCur
-            ? '<span class="text-[9px] font-bold text-crimson">ACTIVE</span>'
+            ? '<span class="text-[9px] font-bold text-crimson">PRIMARY</span>'
             : `<span class="text-[9px] tabular-nums ${diff < 0 ? 'text-emerald-400' : 'text-neutral-400'}">${diff > 0 ? '+' : ''}€${diff}</span>`;
           return `
             <button type="button" data-apply-wood-cost="${w.id}" data-sheet-p="${pr.sheet}" data-solid-p="${pr.solid}" class="wood-cost-row flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1 text-left transition ${isCur ? 'border-crimson bg-crimson/15' : 'border-borderline bg-obsidian/70 hover:border-white/30'}">
@@ -7478,10 +7557,6 @@
             state.primaryWood = wId;
             state.sheetPrice = sp;
             state.solidPriceM3 = wp;
-            const spIn = document.getElementById('sheetPriceInput');
-            const wpIn = document.getElementById('solidPriceInput');
-            if (spIn) spIn.value = String(sp);
-            if (wpIn) wpIn.value = String(wp);
             renderAll();
             if (typeof rebuild3DModel === 'function') rebuild3DModel();
             const wName = (WOODS[wId] && WOODS[wId].name) ? WOODS[wId].name : wId;
