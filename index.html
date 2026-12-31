@@ -8651,7 +8651,12 @@
       });
     }
 
-    document.getElementById('sculptMeshToggleBtn')?.addEventListener('click', () => { window.wfHfPipeline?.toggleSculptMesh?.(); });
+    document.getElementById('sculptMeshToggleBtn')?.addEventListener('click', () => {
+      const ok = window.wfHfPipeline?.toggleSculptMesh?.();
+      if (ok === undefined || (ok === false && !window.wfHfPipeline?.getOwnerKey?.())) {
+        showToast('No sculpted HF mesh cached — run Library → ✏️ → ✨ HF + AI Build');
+      }
+    });
     document.getElementById('explodeToggleBtn').addEventListener('click', (e) => {
       state.exploded = !state.exploded;
       e.currentTarget.classList.toggle('bg-crimson', state.exploded);
@@ -15105,7 +15110,8 @@ Rules:
         const cpW = mxX - mnX, cpH = mxY - mnY;
         if (cpW > 0 && cpH > 0 && cpW > cpH * 1.15) _cpMismatch = true;
       }
-      if (_hasCP && !_cpMismatch) {
+      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair';
+      if (_hasCP && !_cpMismatch && !_preferSculptedBuiltin) {
         state.customParts = work.customParts.map(p => ({ ...p }));
         state.influenceModelId = '__custom_ai__';
       } else if (_exactModelId) {
@@ -15128,6 +15134,8 @@ Rules:
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;
       if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
+      const _sbVis = document.getElementById('sculptMeshToggleBtn');
+      if (_sbVis) _sbVis.classList.toggle('hidden', state.influenceModelId !== '__custom_ai__' && !_preferSculptedBuiltin);
       renderAll();
       switchTab('studio');
       if (window.wfHfPipeline && typeof window.wfHfPipeline.flushPending === 'function') {
