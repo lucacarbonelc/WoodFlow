@@ -3794,6 +3794,13 @@
                 fx += (Number(pin.dx) || 0) * w;
                 fy += (Number(pin.dy) || 0) * w;
                 fz += (Number(pin.dz) || 0) * w;
+                if (pin.mirror && Math.abs(Number(pin.lx) || 0) > 0.008) {
+                  const mdx = bx + (Number(pin.lx) || 0);
+                  const mw = Math.exp(-(mdx * mdx + ddy * ddy + ddz * ddz) / (2 * rr * rr));
+                  fx -= (Number(pin.dx) || 0) * mw;
+                  fy += (Number(pin.dy) || 0) * mw;
+                  fz += (Number(pin.dz) || 0) * mw;
+                }
               }
             }
             arr[i] = fx;
@@ -4191,6 +4198,7 @@
             pin.dx = clampC((pin.dx || 0) + worldDelta.x);
             pin.dy = clampC((pin.dy || 0) + worldDelta.y);
             pin.dz = clampC((pin.dz || 0) + worldDelta.z);
+            pin.mirror = !!state.pointsMirror;
           } else if (k === 'center') {
             sc.centerY = clampC((sc.centerY || 0) + dyPx * scale);
           } else if (k === 'left' || k === 'right') {
@@ -5254,7 +5262,7 @@
       const D = state.D * s;
       const H = state.H * s;
       const T = state.T * s;
-      const exp = state.exploded ? 0.14 : 0;
+      const exp = state.exploded ? 0.26 : 0;
 
       const _pfP = _grainProfile(state.primaryWood);
       const _pfA = _grainProfile(state.accentWood);
@@ -13566,10 +13574,11 @@ Rules:
                   ? _glassSharedMat
                   : (p.role === 'interior' ? _interiorBackSharedMat : (p.role === 'accent' ? matAccent : matPrimary))))));
           const m = new THREE.Mesh(geo, _mMat);
+          const _aiExp = exp * 2.2;
           m.position.set(
-            (p.x / 1000) + (p.ex || 0) * exp,
-            (p.y / 1000) + (p.ey || 0) * exp,
-            (p.z / 1000) + (p.ez || 0) * exp
+            (p.x / 1000) + (p.ex || 0) * _aiExp,
+            (p.y / 1000) + (p.ey || 0) * _aiExp,
+            (p.z / 1000) + (p.ez || 0) * _aiExp
           );
           m.rotation.set(Number(p.rx) || 0, Number(p.ry) || 0, Number(p.rz) || 0);
           m.castShadow = true;
