@@ -12144,17 +12144,28 @@ Rules:
             }
             if ((minY + Hmm) - uniqH[uniqH.length - 1].top > 18) segs.push([uniqH[uniqH.length - 1].top, minY + Hmm]);
             segs.forEach(([y0, y1]) => {
+              const mmGap = Math.round(y1 - y0);
               const sy0 = frontBaseY - (y0 - minY) * sc;
               const sy1 = frontBaseY - (y1 - minY) * sc;
+              if (Math.abs(sy0 - sy1) < 16 || mmGap < 30) return;
               frontInnerDims += `<line x1="${fRight.toFixed(1)}" y1="${sy0.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy0.toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" stroke-dasharray="2 2" />`;
               frontInnerDims += `<line x1="${fRight.toFixed(1)}" y1="${sy1.toFixed(1)}" x2="${(dx + 6).toFixed(1)}" y2="${sy1.toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" stroke-dasharray="2 2" />`;
-              frontInnerDims += dimLine(dx, sy1, dx, sy0, String(Math.round(y1 - y0)), 10, 0, true);
+              frontInnerDims += dimLine(dx, sy1, dx, sy0, String(mmGap), 10, 0, true);
             });
           }
-          parts.filter(p => /drawer front|door/i.test(p.name)).forEach(dr => {
+          // Only label full door panes / drawer fronts — never sub-parts (mullions, stiles, rails, hinges, pulls)
+          parts.filter(p => {
+            if (!/drawer front|door/i.test(p.name)) return false;
+            if (/mullion|hinge|pull|knob|handle|stile|rail/i.test(p.name)) return false;
+            if (/glass/i.test(p.name)) return p.L >= 80 && p.T >= 120;
+            return (p.L >= 90 && p.T >= 45);
+          }).forEach(dr => {
             const dx = frontCX + (dr.cx - cX) * sc;
             const dy = frontBaseY - (dr.cy - minY) * sc;
-            frontInnerDims += dimText(dx, dy + 3, `${Math.round(dr.L)}×${Math.round(dr.T)}`, false, 'middle');
+            const lbl = `${Math.round(dr.L)}×${Math.round(dr.T)}`;
+            const boxW = Math.max(36, lbl.length * 5.6 + 6);
+            frontInnerDims += `<rect x="${(dx - boxW / 2).toFixed(1)}" y="${(dy - 5.5).toFixed(1)}" width="${boxW.toFixed(1)}" height="11" rx="2" fill="${bg}" fill-opacity="0.88" />`;
+            frontInnerDims += dimText(dx, dy + 3, lbl, false, 'middle');
           });
         }
 
@@ -12174,7 +12185,8 @@ Rules:
             const yLeg = frontBaseY + 18;
             [[outerL, l1.cx - l1.hw], [l1.cx + l1.hw, l2.cx - l2.hw], [l2.cx + l2.hw, outerR]].forEach(([x0, x1]) => {
               const mmVal = Math.round(x1 - x0);
-              if (mmVal > 8) {
+              const pxSpan = Math.abs(x1 - x0) * sc;
+              if (mmVal >= 25 && pxSpan >= 22) {
                 const sx0 = frontCX + (x0 - cX) * sc;
                 const sx1 = frontCX + (x1 - cX) * sc;
                 frontLegChain += `<line x1="${sx0.toFixed(1)}" y1="${frontBaseY}" x2="${sx0.toFixed(1)}" y2="${(yLeg + 4).toFixed(1)}" stroke="${dimCol}" stroke-width="0.45" stroke-dasharray="2 2" />`;
@@ -14930,7 +14942,21 @@ Rules:
           }, undefined, () => URL.revokeObjectURL(url));
         });
       }
-      if (Array.isArray(work.customParts) && work.customParts.length > 0) {
+      const _fixKrenovDims = _exactModelId === 'krenov_cabinet_on_stand' && (Number(work.H) || 0) < 900;
+      const _hasCP = Array.isArray(work.customParts) && work.customParts.length > 0;
+      let _cpMismatch = false;
+      if (_hasCP && _fixKrenovDims) {
+        let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
+        work.customParts.forEach(p => {
+          const hw = (Number(p.w) || 0) / 2, hh = (Number(p.h) || 0) / 2;
+          const x = Number(p.x) || 0, y = Number(p.y) || 0;
+          mnX = Math.min(mnX, x - hw); mxX = Math.max(mxX, x + hw);
+          mnY = Math.min(mnY, y - hh); mxY = Math.max(mxY, y + hh);
+        });
+        const cpW = mxX - mnX, cpH = mxY - mnY;
+        if (cpW > 0 && cpH > 0 && cpW > cpH * 1.15) _cpMismatch = true;
+      }
+      if (_hasCP && !_cpMismatch) {
         state.customParts = work.customParts.map(p => ({ ...p }));
         state.influenceModelId = '__custom_ai__';
       } else if (_exactModelId) {
@@ -14942,7 +14968,6 @@ Rules:
       }
       state.loadedProjectId = null;
       state.loadedProjectName = `${authorName} — ${work.title}`;
-      const _fixKrenovDims = _exactModelId === 'krenov_cabinet_on_stand' && (Number(work.H) || 0) < 900;
       state.W = _fixKrenovDims ? 560 : (Number(work.W) || PRESETS[key].W);
       state.D = _fixKrenovDims ? 320 : (Number(work.D) || PRESETS[key].D);
       state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
@@ -15244,9 +15269,13 @@ Rules:
             showToast('Enter a title or attach at least one reference image');
             return;
           }
-          let W = Number(document.getElementById('infWorkAddW')?.value) || 1600;
-          let D = Number(document.getElementById('infWorkAddD')?.value) || 450;
-          let H = Number(document.getElementById('infWorkAddH')?.value) || 760;
+          const _rawWVal = Number(document.getElementById('infWorkAddW')?.value) || 0;
+          const _rawDVal = Number(document.getElementById('infWorkAddD')?.value) || 0;
+          const _rawHVal = Number(document.getElementById('infWorkAddH')?.value) || 0;
+          const _dimsWereBlank = (_rawWVal <= 0 || _rawDVal <= 0 || _rawHVal <= 0);
+          let W = _rawWVal;
+          let D = _rawDVal;
+          let H = _rawHVal;
           const statusEl = document.getElementById('infWorkAiStatus');
           const setSt = (msg, ok = false) => {
             if (!statusEl) return;
@@ -15334,13 +15363,17 @@ Rules:
                           if (_cadBtn) { _cadBtn.classList.add('hidden'); _cadBtn.style.display = 'none'; }
                           if (window.wfHfPipeline) {
                             setSt('Step 2/5: Locking scale & rendering ortho grids…');
-                            const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, W, D, H);
-                            const _ck = `${String(title || '').toLowerCase().trim()}|${Math.round(W)}x${Math.round(D)}x${Math.round(H)}`;
+                            const _mxSz = Math.max(0.001, sz.x, sz.y, sz.z);
+                            const _hfW = W > 0 ? W : Math.max(200, Math.round((sz.x / _mxSz) * 1000));
+                            const _hfD = D > 0 ? D : Math.max(180, Math.round((sz.z / _mxSz) * 1000));
+                            const _hfH = H > 0 ? H : Math.max(200, Math.round((sz.y / _mxSz) * 1000));
+                            const norm = window.wfHfPipeline.normalizeGlbToDims(gltf.scene, _hfW, _hfD, _hfH);
+                            const _ck = `${String(title || '').toLowerCase().trim()}|${Math.round(_hfW)}x${Math.round(_hfD)}x${Math.round(_hfH)}`;
                             window.wfHfPipeline.attachGhostOverlay(norm.root, _ck);
                             if (window.wfHfCache && hfBlob) {
                               window.wfHfCache.saveGlb(_ck, hfBlob);
                             }
-                            hfOrthoParts = window.wfHfPipeline.renderOrthoGridViews(norm.root, W, D, H);
+                            hfOrthoParts = window.wfHfPipeline.renderOrthoGridViews(norm.root, _hfW, _hfD, _hfH);
                             setSt('Step 3/5: Slicing mesh cross-sections in mm…');
                             const sliced = window.wfHfPipeline.sliceNormalizedMesh(norm.root, 16);
                             hfSliceSummary = sliced.summaryText || '';
@@ -15382,9 +15415,11 @@ Rules:
               sourceUrl ? `Reference URL (context only): ${sourceUrl}` : '',
               hfRatioNote,
               hfSliceSummary,
-              `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
+              _dimsWereBlank
+                ? `Overall dimensions were left BLANK by the user. Measure the true width-to-height proportion directly from the uploaded photo and return realistic woodworking dimensions in mm inside "estimatedDimsMm": {"W": <mm>, "D": <mm>, "H": <mm>}.`
+                : `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
-              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>","hasCurvedSides":<bool>,"sideBowFrac":<0.0-0.14>}`,
+              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>","hasCurvedSides":<bool>,"sideBowFrac":<0.0-0.14>,"estimatedDimsMm":{"W":<mm>,"D":<mm>,"H":<mm>}}`,
               `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door = count ONLY the thin vertical wood BARS inside the glass (do NOT count glass panes — e.g. 3 panes means mullionCount: 2, 4 panes means mullionCount: 3! Range 0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasCurvedSides/sideBowFrac (true if the left/right vertical cabinet sides bow/curve smoothly outward like coopered panels), hasBowFront/bowDir (true ONLY if the FRONT glass edge itself visibly curves inward or outward; if the FRONT glass face is flat and only the LEFT/RIGHT side panels curve outward, set hasBowFront: false and hasCurvedSides: true), hasArchedTop (true if the top cabinet slab curves/arches even gently across the front elevation — check the silhouette against the background!), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
@@ -15470,6 +15505,27 @@ Rules:
             }
             if (!rawSpec || !rawSpec.template) {
               throw lastErr || new Error('Gemini returned no valid template spec');
+            }
+            if (_dimsWereBlank) {
+              const est = rawSpec.estimatedDimsMm || {};
+              const clampMm = (v, fb) => {
+                const n = Math.round(Number(v) || 0);
+                return (n >= 150 && n <= 3500) ? n : fb;
+              };
+              const isTall = /cabinet_on_stand|display_cabinet|wardrobe|shelving/i.test(String(rawSpec.template || ''));
+              const isChair = /chair|stool/i.test(String(rawSpec.template || ''));
+              const fbW = isTall ? 600 : (isChair ? 540 : 1400);
+              const fbD = isTall ? 300 : (isChair ? 520 : 450);
+              const fbH = isTall ? 1500 : (isChair ? 780 : 760);
+              if (W <= 0) W = clampMm(est.W, fbW);
+              if (D <= 0) D = clampMm(est.D, fbD);
+              if (H <= 0) H = clampMm(est.H, fbH);
+              const wEl = document.getElementById('infWorkAddW');
+              const dEl = document.getElementById('infWorkAddD');
+              const hEl = document.getElementById('infWorkAddH');
+              if (wEl && !Number(wEl.value)) wEl.value = String(W);
+              if (dEl && !Number(dEl.value)) dEl.value = String(D);
+              if (hEl && !Number(hEl.value)) hEl.value = String(H);
             }
             const clean = (typeof window.wfBuildFromTemplate === 'function')
               ? (() => {
