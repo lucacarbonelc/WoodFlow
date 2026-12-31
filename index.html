@@ -11196,8 +11196,8 @@ Rules:
           add('Door Bottom Rail', doorW, 18, railBot, 0, cBotY + botT + railBot / 2 + 2, doorZ, 0, 0, 0, 'primary');
           add('Door Left Stile', stileL, 18, glassH, -doorW / 2 + stileL / 2, cMidY, doorZ, 0, 0, 0, 'primary');
           add('Door Right Stile', stileR, 18, glassH, doorW / 2 - stileR / 2, cMidY, doorZ, 0, 0, 0, 'primary');
-          for (let m = 1; m <= 5; m++) {
-            const mx = -glassW / 2 + (glassW * m) / 6;
+          for (let m = 1; m <= 3; m++) {
+            const mx = -glassW / 2 + (glassW * m) / 4;
             add('Door Vertical Mullion', 8, 13, glassH, mx, cMidY, doorZ, 0, 0, 0, 'primary');
           }
           return out;
@@ -13344,6 +13344,16 @@ Rules:
       const trayBlue = new THREE.MeshStandardMaterial({ color: 0x3b6e82, roughness: 0.55, metalness: 0.04 });
       const trayCream = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.55, metalness: 0.02 });
 
+      if (modelId === '__custom_ai__' && state.customFreeformCode && typeof window._wfValidateAndBuildFreeform === 'function') {
+        const _ffGlass = (typeof THREE.MeshPhysicalMaterial === 'function')
+          ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0.08, transparent: true, opacity: 0.09, clearcoat: 1.0, reflectivity: 0.96, depthWrite: false })
+          : new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.05, metalness: 0.12, transparent: true, opacity: 0.09, depthWrite: false });
+        const _ffRes = window._wfValidateAndBuildFreeform(state.customFreeformCode, W, D, H, T, THREE, matPrimary, matAccent, _ffGlass, metalDark, brassMat, edgeMat);
+        if (_ffRes && _ffRes.group && _ffRes.meshCount > 0) {
+          modelGroup.add(_ffRes.group);
+          return true;
+        }
+      }
       if (modelId === '__custom_ai__' && Array.isArray(state.customParts) && state.customParts.length > 0) {
         const _makeGlassMat = () => {
           if (typeof THREE.MeshPhysicalMaterial === 'function') {
@@ -13883,8 +13893,18 @@ Rules:
         // Bottom & top flat horizontal cabinet slabs (NO convex dome roof)
         const botGeo = makeBowSlabGeo(W, botT, D, bowIn);
         addMesh(botGeo, matPrimary, 0, cBotY + exp * 0.22, 0);
-        const topGeo = makeBowSlabGeo(W + 0.004, topT, D + 0.004, bowIn);
-        addMesh(topGeo, matPrimary, 0, H - topT + exp * 1.15, 0);
+        // Curvilinear gently arched top slab (visible curved crest from Front AND subtle concave sweep)
+        const topRise = Math.min(0.022, W * 0.036);
+        const topShp = new THREE.Shape();
+        const thw = (W + 0.008) / 2;
+        topShp.moveTo(-thw, 0);
+        topShp.lineTo(thw, 0);
+        topShp.lineTo(thw, topT);
+        topShp.quadraticCurveTo(0, topT + topRise * 2, -thw, topT);
+        topShp.closePath();
+        const topGeo = new THREE.ExtrudeGeometry(topShp, { depth: D + 0.006, bevelEnabled: false, curveSegments: 24 });
+        topGeo.translate(0, 0, -(D + 0.006) / 2);
+        addMesh(topGeo, matPrimary, 0, H - topT + exp * 1.15, 0, 0, 0, 0, false);
 
         // Smooth coopered (outward-bowed) vertical side panels wrapping organically into the front
         const sideD = D - 0.008;
@@ -13943,9 +13963,9 @@ Rules:
         tagNonSculpt(gMesh);
         if (gMesh && gMesh.userData) gMesh.userData.isGlass = true;
 
-        // 5 slender vertical wood mullions evenly spaced across the single glass pane
-        for (let m = 1; m <= 5; m++) {
-          const mx = -glassW / 2 + (glassW * m) / 6;
+        // 3 slender well-spaced vertical wood mullions (4 wide airy glass panes)
+        for (let m = 1; m <= 3; m++) {
+          const mx = -glassW / 2 + (glassW * m) / 4;
           addMesh(new THREE.BoxGeometry(0.007, glassH, 0.012), matPrimary, mx, glassCY + exp * 0.56, doorZ + 0.001, 0, 0, 0, false);
         }
 
@@ -15348,7 +15368,7 @@ Rules:
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
               `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>","hasCurvedSides":<bool>,"sideBowFrac":<0.0-0.14>}`,
-              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door (0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasCurvedSides/sideBowFrac (true if the left/right vertical cabinet sides bow/curve smoothly outward like coopered panels), hasBowFront/bowDir (concave inward vs convex outward front curve), hasArchedTop (true ONLY if roof domes upward), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
+              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door = count ONLY the thin vertical wood BARS inside the glass (do NOT count glass panes — e.g. 3 panes means mullionCount: 2, 4 panes means mullionCount: 3! Range 0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasCurvedSides/sideBowFrac (true if the left/right vertical cabinet sides bow/curve smoothly outward like coopered panels), hasBowFront/bowDir (concave inward vs convex outward front curve), hasArchedTop (true if the top cabinet slab curves/arches even gently across the front elevation — check the silhouette against the background!), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
             if (hfOrthoParts.length > 0) {
@@ -15376,10 +15396,10 @@ Rules:
             }
             const savedModel = (() => { try { return (localStorage.getItem('woodflow_gemini_model') || '').trim(); } catch (_) { return ''; } })();
             const tryModels = Array.from(new Set(
-              ['gemini-3.5-flash-lite', savedModel, 'gemini-3.6-flash', 'gemini-3.8-flash']
+              [savedModel, 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
                 .filter(m => m && !/^gemini-2\./i.test(m))
             ));
-            let rawSpec = null, lastErr = null;
+            let rawSpec = null, lastErr = null, activeModelName = tryModels[0] || 'gemini-3.6-flash';
             for (let mi = 0; mi < tryModels.length; mi++) {
               const mName = tryModels[mi];
               try {
@@ -15423,6 +15443,7 @@ Rules:
                   const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                   const cleaned = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
                   rawSpec = JSON.parse(cleaned);
+                  activeModelName = mName;
                   break;
                 }
                 lastErr = new Error((data && data.error && data.error.message) || `Gemini error (${res.status})`);
@@ -15470,7 +15491,7 @@ Rules:
             // v20.20: Autonomous Self-Verification Loop (up to 2 passes)
             let finalMatchScore = null;
             let bestParts = clean;
-            const verifyModelName = tryModels[0] || 'gemini-3.5-flash-lite';
+            const verifyModelName = activeModelName || 'gemini-3.6-flash';
             const _imgPartsForVerify = [];
             for (let vi = 0; vi < Math.min(3, imgs.length); vi++) {
               try {
@@ -15488,13 +15509,18 @@ Rules:
                   setSt(`Step 6/6: Self-checking 3D render vs photo (pass ${pass}/2)…`);
                   const snaps = window._wfRenderCustomPartsSnapshots(bestParts, W, D, H, rawSpec.primaryWood || 'cherry', rawSpec.accentWood || rawSpec.primaryWood || 'cherry');
                   if (!snaps || snaps.length === 0) break;
+                  const _sil = (typeof window._wfComputeSilhouetteScore === 'function' && imgs[0] && snaps[0]?.dataUrl)
+                    ? await window._wfComputeSilhouetteScore(imgs[0], snaps[0].dataUrl)
+                    : null;
+                  if (_sil) setSt(`Step 6/6: ${verifyModelName} check (pass ${pass}/2 · IoU ${_sil.iou}%)…`);
                   const vParts = [
                     {
                       text: [
                         `You are a strict master cabinetmaker visually verifying a 3D CAD render against real reference photos.`,
                         `First images = REAL REFERENCE PHOTOS. Final images = WOODFLOW'S CURRENT 3D RENDER (FRONT_RENDER, THREE_QUARTER_RENDER).`,
+                        _sil ? `OBJECTIVE PIXEL SILHOUETTE MEASUREMENT: ${_sil.note}` : '',
                         `Current JSON spec: ${JSON.stringify(rawSpec)}`,
-                        `Check carefully for mismatches: (1) legHeightFrac measured directly from photo pixels (floor-to-cabinet-bottom / total-height) compared side-by-side against FRONT_RENDER, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) curved outward-bowed coopered side panels (hasCurvedSides) AND concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) REAL wood tone (blonde oak = whiteOak, NOT walnut!), (12) open-frame wooden chair (isUpholstered=false, seatType=cord/wood, backStyle=curved_rail/slats, hasArmrests) vs puffy upholstered armchair.`,
+                        `Check carefully for mismatches: (1) legHeightFrac measured directly from photo pixels (floor-to-cabinet-bottom / total-height) compared side-by-side against FRONT_RENDER, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood BARS per door (remember: 3 glass panes = 2 mullions, NOT 3!), (7) curvilinear/arched top slab silhouette vs dead-flat rectangle, (8) curved outward-bowed coopered side panels (hasCurvedSides) AND concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) REAL wood tone (blonde oak = whiteOak, NOT walnut!), (12) open-frame wooden chair (isUpholstered=false, seatType=cord/wood, backStyle=curved_rail/slats, hasArmrests) vs puffy upholstered armchair.`,
                         `Return ONLY valid JSON: {"matchScore": 0-100, "issues": ["short issue 1"], "correctedSpec": { ...complete updated spec using the same keys... }}`,
                       ].join('\n')
                     },
@@ -15526,7 +15552,8 @@ Rules:
                   const vData = await vRes.json().catch(() => ({}));
                   const vTxt = vData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                   const vJson = JSON.parse(vTxt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
-                  finalMatchScore = Number.isFinite(Number(vJson.matchScore)) ? Math.round(Number(vJson.matchScore)) : null;
+                  const _llmScore = Number.isFinite(Number(vJson.matchScore)) ? Math.round(Number(vJson.matchScore)) : null;
+                  finalMatchScore = (_sil && _llmScore !== null) ? Math.round(0.45 * _sil.score + 0.55 * _llmScore) : (_llmScore ?? (_sil ? _sil.score : null));
                   if (finalMatchScore !== null && finalMatchScore >= 92) break;
                   if (vJson && vJson.correctedSpec && typeof vJson.correctedSpec === 'object') {
                     const nextSpec = { ...rawSpec, ...vJson.correctedSpec };
@@ -16066,6 +16093,132 @@ Rules:
     })();
   
 
+
+    // ===== v20.28: Free, Local Pixel-Level Silhouette IoU & Aspect-Ratio Checker ($0 Canvas Math) =====
+    window._wfComputeSilhouetteScore = async function(refDataUrl, renderDataUrl) {
+      if (!refDataUrl || !renderDataUrl || typeof document === 'undefined' || typeof Image === 'undefined') return null;
+      const loadImg = (url) => new Promise((res) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = url;
+      });
+      const extractMask = (img, isRenderBgDark) => {
+        const S = 96;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.fillStyle = isRenderBgDark ? '#1f2024' : '#ffffff';
+        ctx.fillRect(0, 0, S, S);
+        const sc = Math.min(S / img.width, S / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+        const data = ctx.getImageData(0, 0, S, S).data;
+        // Sample 4 corner border patches to estimate background RGB
+        let br = 0, bg = 0, bb = 0, bn = 0;
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            if (x < 3 || x >= S - 3 || y < 3 || y >= S - 3) {
+              const i = (y * S + x) * 4;
+              br += data[i]; bg += data[i + 1]; bb += data[i + 2]; bn++;
+            }
+          }
+        }
+        br /= bn; bg /= bn; bb /= bn;
+        const thresh = isRenderBgDark ? 20 : 34;
+        const raw = new Uint8Array(S * S);
+        let minX = S, minY = S, maxX = -1, maxY = -1, count = 0;
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const i = (y * S + x) * 4;
+            const dist = Math.hypot(data[i] - br, data[i + 1] - bg, data[i + 2] - bb);
+            if (dist > thresh) {
+              raw[y * S + x] = 1;
+              count++;
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (count < 25 || maxX <= minX || maxY <= minY) return null;
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        // Normalize foreground into centered 80x80 grid for fair IoU
+        const N = 80;
+        const norm = new Uint8Array(N * N);
+        const fsc = Math.min(N / bw, N / bh);
+        const offX = (N - bw * fsc) / 2, offY = (N - bh * fsc) / 2;
+        for (let ny = 0; ny < N; ny++) {
+          const sy = Math.round(minY + (ny - offY) / fsc);
+          if (sy < 0 || sy >= S) continue;
+          for (let nx = 0; nx < N; nx++) {
+            const sx = Math.round(minX + (nx - offX) / fsc);
+            if (sx < 0 || sx >= S) continue;
+            norm[ny * N + nx] = raw[sy * S + sx];
+          }
+        }
+        return { norm, aspect: bw / bh };
+      };
+      try {
+        const [refImg, renImg] = await Promise.all([loadImg(refDataUrl), loadImg(renderDataUrl)]);
+        if (!refImg || !renImg) return null;
+        const mRef = extractMask(refImg, false);
+        const mRen = extractMask(renImg, true);
+        if (!mRef || !mRen) return null;
+        let inter = 0, union = 0;
+        for (let i = 0; i < mRef.norm.length; i++) {
+          const a = mRef.norm[i], b = mRen.norm[i];
+          if (a & b) inter++;
+          if (a | b) union++;
+        }
+        const iou = union > 0 ? Math.round((inter / union) * 100) : 0;
+        const ratioErr = Math.abs(Math.log(Math.max(0.05, mRen.aspect) / Math.max(0.05, mRef.aspect)));
+        const aspectMatch = Math.max(0, Math.min(100, Math.round(100 * Math.exp(-ratioErr * 1.8))));
+        const score = Math.round(0.65 * iou + 0.35 * aspectMatch);
+        const note = `Silhouette IoU: ${iou}% · Aspect W:H match: ${aspectMatch}% (photo ${mRef.aspect.toFixed(2)} vs render ${mRen.aspect.toFixed(2)})`;
+        return { iou, aspectMatch, score, refAspect: mRef.aspect, renAspect: mRen.aspect, note };
+      } catch (_) {
+        return null;
+      }
+    };
+
+    // ===== v20.28: Sandboxed Free-Form Parametric Three.js Runner (safe allowlist) =====
+    window._wfValidateAndBuildFreeform = function(codeStr, W, D, H, T, THREE, matPrimary, matAccent, glassMat, metalDark, brassMat, edgeMat) {
+      if (!codeStr || typeof codeStr !== 'string') return null;
+      const trimmed = codeStr.trim();
+      if (trimmed.length < 20 || trimmed.length > 18000) return null;
+      const forbidden = /\b(fetch|XMLHttpRequest|WebSocket|window|document|localStorage|sessionStorage|indexedDB|cookie|eval|Function|import|require|process|globalThis|navigator|location|alert|confirm|prompt|setTimeout|setInterval|__proto__|constructor\s*\()\b/i;
+      if (forbidden.test(trimmed)) return null;
+      const group = new THREE.Group();
+      let meshCount = 0;
+      const addMesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, addEdges = false) => {
+        if (meshCount >= 120 || !geo || !mat) return null;
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(Number(x) || 0, Number(y) || 0, Number(z) || 0);
+        m.rotation.set(Number(rx) || 0, Number(ry) || 0, Number(rz) || 0);
+        m.castShadow = mat !== glassMat;
+        m.receiveShadow = mat !== glassMat;
+        if (mat === glassMat) { m.userData.isGlass = true; m.userData.sculptable = false; }
+        if (mat === brassMat || mat === metalDark) { m.userData.sculptable = false; }
+        if (addEdges && mat !== glassMat) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
+        group.add(m);
+        meshCount++;
+        return m;
+      };
+      const addBox = (w, h, d, x = 0, y = 0, z = 0, role = 'primary') => {
+        const m = role === 'accent' ? matAccent : (role === 'glass' ? glassMat : (role === 'brass' ? brassMat : (role === 'dark' ? metalDark : matPrimary)));
+        return addMesh(new THREE.BoxGeometry(Math.max(0.003, Number(w) || 0.01), Math.max(0.003, Number(h) || 0.01), Math.max(0.003, Number(d) || 0.01)), m, x, y, z, 0, 0, 0, false);
+      };
+      try {
+        const fn = new Function('W', 'D', 'H', 'T', 'THREE', 'matPrimary', 'matAccent', 'glassMat', 'metalDark', 'brassMat', 'edgeMat', 'addMesh', 'addBox', trimmed);
+        fn(W, D, H, T, THREE, matPrimary, matAccent, glassMat, metalDark, brassMat, edgeMat, addMesh, addBox);
+        return meshCount > 0 ? { group, meshCount } : null;
+      } catch (_) {
+        return null;
+      }
+    };
+
     // ===== v20.20: Offscreen 3D Snapshot Renderer for Autonomous Self-Verification =====
     window._wfRenderCustomPartsSnapshots = function(parts, Wmm, Dmm, Hmm, primaryWoodKey, accentWoodKey) {
       if (!Array.isArray(parts) || !parts.length || typeof THREE === 'undefined' || !THREE.WebGLRenderer) return [];
@@ -16388,7 +16541,7 @@ Rules:
 
         add('Bottom Plinth Lip', W + 2, lipH, D + 2, 0, standH + lipH / 2, 0, 'accent', 0, 0.02, 0, 0, 0, slabShape, { bowMm });
         add('Bottom Cabinet Slab', W, botT, D, 0, cBotY + botT / 2, 0, 'primary', 0, 0.05, 0, 0, 0, slabShape, { bowMm });
-        add('Top Cabinet Slab', W + 4, topT, D + 4, 0, H - topT / 2, 0, 'primary', 0, 0.24, 0, 0, 0, slabShape, { bowMm });
+        add('Top Cabinet Slab', W + 4, topT + (hasArch ? 12 : 0), D + 4, 0, H - (topT + (hasArch ? 12 : 0)) / 2, 0, 'primary', 0, 0.24, 0, 0, 0, hasArch ? 'arch_rail' : slabShape, hasArch ? { archRiseTop: 14, archRiseBot: 0, archEndDrop: 0 } : { bowMm });
         const hasCurvedSides = !!spec?.hasCurvedSides;
         const sideBowMm = hasCurvedSides ? Math.round(Math.max(16, D * (Number(spec?.sideBowFrac) || 0.095))) : 0;
         if (hasCurvedSides) {
