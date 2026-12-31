@@ -6157,18 +6157,21 @@
           let isCred = state.presetId === 'credenza';
           let legH, bodyH, topY, sideTopY, botY, sideBotY, shelfY, sideX, sideExpX, caseW, caseD, shelfZ = -0.005, hasShelf = true;
           if (state.influenceModelId === 'krenov_cabinet_on_stand') {
-            const standH = H * 0.46;
+            const standH = H * 0.505;
             const caseH = H - standH;
-            caseW = W * 0.96; caseD = D * 0.94;
+            const lipH = 0.018, topT = Math.max(0.020, T + 0.002), botT = Math.max(0.018, T);
+            const cBotY = standH + lipH;
+            const cInnerH = Math.max(0.20, caseH - lipH - topT - botT);
+            caseW = W; caseD = D - 0.008;
             legH = standH; bodyH = caseH;
-            topY = standH + caseH - T / 2 + exp * 1.25;
-            sideTopY = standH + caseH - T + exp * 0.60;
-            botY = standH + T / 2 + exp * 0.18;
-            sideBotY = standH + T + exp * 0.60;
-            shelfY = standH + caseH * 0.48 + exp * 0.60;
-            shelfZ = -0.01 + exp * 0.50;
-            sideX = caseW / 2 - T / 2;
-            sideExpX = sideX + exp * 1.05;
+            topY = H - topT / 2 + exp * 1.15;
+            sideTopY = H - topT + exp * 0.56;
+            botY = cBotY + botT / 2 + exp * 0.22;
+            sideBotY = cBotY + botT + exp * 0.56;
+            shelfY = cBotY + botT + cInnerH * 0.34 + exp * 0.48;
+            shelfZ = -0.010 + exp * 0.35;
+            sideX = W / 2 - T / 2;
+            sideExpX = sideX + exp * 0.85;
           } else if (state.influenceModelId === 'finnjuhl_credenza') {
             const fLegH = H * 0.30, gap = 0.022, fBodyH = H - fLegH - gap, fBodyY = fLegH + gap;
             caseW = W; caseD = D;
@@ -6210,18 +6213,22 @@
           const jtBot = _jMap.bottom || 'none';
           const jtShelf = _jMap.shelf || 'none';
 
-          // For Krenov Cabinet on Stand, also draw apron tenons / dowels into legs!
+          // Aligned apron tenons / mortise slots for Krenov Cabinet on Stand rails
           if (state.influenceModelId === 'krenov_cabinet_on_stand' && jtBot !== 'none') {
-            const lx = caseW / 2 - 0.042, lz = caseD / 2 - 0.040;
-            const apY = legH - 0.022 - exp * 0.18;
+            const legTopS = Math.max(0.026, Math.min(0.036, W * 0.056));
+            const lx = W / 2 - legTopS / 2 - 0.008, lz = D / 2 - legTopS / 2 - 0.008;
+            const railTopY = legH - 0.018;
+            const apY = railTopY - 0.015 - exp * 0.18;
             [-1, 1].forEach(sx => {
               [-1, 1].forEach(sz => {
-                // Front/back apron tenon
-                addPartBox(0.022, 0.028, 0.010, sx * (lx - 0.008), apY, sz * (lz + exp * 0.65), beechMat, false);
-                // Side apron tenon
-                addPartBox(0.010, 0.028, 0.022, sx * (lx + exp * 0.85), apY, sz * (lz - 0.008), beechMat, false);
-                // Dark mortise slot marks on leg faces
-                addPartBox(0.012, 0.030, 0.003, sx * (lx + sx * exp * 0.90), legH - 0.022 - exp * 0.55, sz * (lz + sz * exp * 0.75) - sz * 0.015, slotMat, false);
+                const legOx = sx * (lx + exp * 0.78);
+                const legOz = sz * (lz + exp * 0.68);
+                // Front/back rail tenon aligned with railTopY & rail explode offset
+                addPartBox(0.020, 0.020, 0.010, sx * (lx - 0.008), apY, sz * (lz + exp * 0.72), beechMat, false);
+                // Side rail tenon aligned with side rail explode offset
+                addPartBox(0.010, 0.020, 0.020, legOx, apY, sz * (lz - 0.008), beechMat, false);
+                // Dark mortise slot mark flush on the leg inner face
+                addPartBox(0.010, 0.022, 0.003, legOx, railTopY - 0.015, legOz - sz * (legTopS * 0.45), slotMat, false);
               });
             });
           }
@@ -15248,8 +15255,8 @@ Rules:
               hfSliceSummary,
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
-              `Return ONLY valid JSON: {"template":"cabinet_on_stand","primaryWood":"cherry","accentWood":"cherry","recommendedJoint":"mortise","legStyle":"tapered","hasGalleryRail":false,"hasUpperCagePosts":false,"hasDrawers":false,"hasDoubleArchedApron":false,"hasArchedTop":false,"hasBowFront":true,"bowDir":"concave","bowDepthFrac":0.045,"hasGlassDoors":true,"mullionCount":5,"pullStyle":"leaf","pullSide":"left","legHeightFrac":0.50,"drawerColumns":[0],"doorCount":1,"shelfCount":2}`,
-              `Rules: Inspect EVERY photo carefully. primaryWood/accentWood: whiteOak|walnut|maple|cherry|birch|ebonized (match real wood tone). recommendedJoint: none|dowels|mortise|dovetail|box|dado|domino. legStyle: straight|tapered|splayed. hasUpperCagePosts: true ONLY if corner posts rise past the top of the cabinet. hasDrawers: true ONLY if drawers are visibly present. hasDoubleArchedApron: true if the front stand apron forms twin open curved arches touching at center. hasGlassDoors: true if doors are transparent/glazed. mullionCount: exact vertical wood dividers per door (0-5). hasBowFront: true if front top/bottom edges curve concave/convex. bowDir: concave|convex. hasArchedTop: true ONLY if roof domes upward. pullStyle: leaf|knob|bar|none.`,
+              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>}`,
+              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door (0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasBowFront/bowDir (concave inward vs convex outward front curve), hasArchedTop (true ONLY if roof domes upward), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching photo tone), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
             if (hfOrthoParts.length > 0) {
@@ -15257,14 +15264,21 @@ Rules:
               hfOrthoParts.forEach(op => contentParts.push(op));
             }
             const imgs = infWorkDraftPhotos.slice(0, 3);
+            const _compactRefParts = [];
             for (let ii = 0; ii < imgs.length; ii++) {
               setSt(`Step 5/5: Preparing image ${ii + 1}/${imgs.length}…`);
               try {
                 if (typeof dataUrlToInlinePart === 'function') {
-                  contentParts.push(await dataUrlToInlinePart(imgs[ii], 768, 0.78));
+                  const part = await dataUrlToInlinePart(imgs[ii], 576, 0.72);
+                  contentParts.push(part);
+                  if (ii < 2) _compactRefParts.push(part);
                 } else {
                   const m = String(imgs[ii] || '').match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-                  if (m) contentParts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+                  if (m) {
+                    const part = { inline_data: { mime_type: m[1], data: m[2] } };
+                    contentParts.push(part);
+                    if (ii < 2) _compactRefParts.push(part);
+                  }
                 }
               } catch (_) {}
             }
@@ -15288,15 +15302,26 @@ Rules:
                 const tmr = ctrl ? setTimeout(() => ctrl.abort(), 120000) : null;
                 let res;
                 try {
-                  res = await fetch(ep, {
+                  const _sendReq = (partsArr) => fetch(ep, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                      contents: [{ parts: contentParts }],
+                      contents: [{ parts: partsArr }],
                       generationConfig: { responseMimeType: 'application/json', temperature: 0.1, maxOutputTokens: 4096 },
                     }),
                     signal: ctrl ? ctrl.signal : undefined,
                   });
+                  try {
+                    res = await _sendReq(contentParts);
+                  } catch (firstNetErr) {
+                    if (/load failed|failed to fetch/i.test(String(firstNetErr?.message || '')) && _compactRefParts.length > 0) {
+                      setSt(`Step 5/5: Retrying compact upload (${mName})…`);
+                      await new Promise(r => setTimeout(r, 800));
+                      res = await _sendReq([{ text: promptText }, ..._compactRefParts]);
+                    } else {
+                      throw firstNetErr;
+                    }
+                  }
                 } finally {
                   clearInterval(tick);
                   if (tmr) clearTimeout(tmr);
@@ -15377,7 +15402,7 @@ Rules:
                         `You are a strict master cabinetmaker visually verifying a 3D CAD render against real reference photos.`,
                         `First images = REAL REFERENCE PHOTOS. Final images = WOODFLOW'S CURRENT 3D RENDER (FRONT_RENDER, THREE_QUARTER_RENDER).`,
                         `Current JSON spec: ${JSON.stringify(rawSpec)}`,
-                        `Check carefully for mismatches: (1) stand height ratio vs cabinet height, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) wood tone.`,
+                        `Check carefully for mismatches: (1) legHeightFrac measured directly from photo pixels (floor-to-cabinet-bottom / total-height) compared side-by-side against FRONT_RENDER, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) wood tone.`,
                         `Return ONLY valid JSON: {"matchScore": 0-100, "issues": ["short issue 1"], "correctedSpec": { ...complete updated spec using the same keys... }}`,
                       ].join('\n')
                     },
@@ -15467,7 +15492,12 @@ Rules:
             const scoreLbl = finalMatchScore !== null ? ` · ${finalMatchScore}% match` : '';
             showToast(hfDone ? `HF mesh + ${clean.length} parts${scoreLbl}${jLbl} ready!` : `Built ${clean.length} parts${scoreLbl}${jLbl} — tap Save to keep`);
           } catch (err) {
-            const msg = (err && err.name === 'AbortError') ? 'Timed out — try fewer photos or Wi-Fi' : (err?.message || 'Network error — check API key / Private Relay');
+            const _rawM = String(err?.message || '');
+            const msg = (err && err.name === 'AbortError')
+              ? 'Timed out — try fewer photos or Wi-Fi'
+              : (/load failed|failed to fetch/i.test(_rawM)
+                ? 'Network dropped (iOS Safari / Private Relay or large upload) — retry on Wi-Fi or with 1–2 cropped photos'
+                : (_rawM || 'Network error — check API key / Private Relay'));
             setSt(`Failed: ${msg}`, false);
             showToast(`AI Build failed: ${msg}`);
           } finally {
