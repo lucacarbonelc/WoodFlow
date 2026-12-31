@@ -11725,7 +11725,7 @@ Rules:
           const vB = new THREE.Vector3();
           modelGroup.traverse((obj) => {
             if (!obj || !obj.isMesh || !obj.visible || !obj.geometry || !obj.geometry.attributes || !obj.geometry.attributes.position) return;
-            if (obj.userData && (obj.userData.__wfPointKind || obj.userData.__wfHelper)) return;
+            if (obj.userData && (obj.userData.__wfPointKind || obj.userData.__wfHelper || obj.userData.sculptable === false)) return;
             let p = obj.parent;
             while (p && p !== modelGroup) {
               if (!p.visible) return;
@@ -11733,7 +11733,9 @@ Rules:
             }
             let eg;
             try {
-              eg = new THREE.EdgesGeometry(obj.geometry, _wfHasLiveGeometryEdits() ? 10 : 18);
+              const _gType = String(obj.geometry.type || '');
+              const _edgeThresh = (_gType === 'CylinderGeometry' || _gType === 'LatheGeometry') ? 10 : (_wfHasLiveGeometryEdits() ? 10 : 14);
+              eg = new THREE.EdgesGeometry(obj.geometry, _edgeThresh);
             } catch (_) {
               return;
             }
@@ -11757,6 +11759,7 @@ Rules:
             if (eg.dispose) eg.dispose();
           });
           if (segments.length > 0 && Number.isFinite(minX)) {
+            if (minY < 0 && minY > -15) minY = 0;
             result = { segments, minX, maxX, minY, maxY, minZ, maxZ };
           }
         } finally {
