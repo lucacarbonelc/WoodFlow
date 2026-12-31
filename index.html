@@ -7840,6 +7840,13 @@
       state.customParts = Array.isArray(item.customParts) ? item.customParts : [];
       state.extractedParts = Array.isArray(item.extractedParts) ? item.extractedParts : [];
       state.partStockOverrides = item.partStockOverrides || {};
+      state.influenceModelId = item.influenceModelId || null;
+      state.partOffsets = item.partOffsets ? JSON.parse(JSON.stringify(item.partOffsets)) : {};
+      state.partRotations = item.partRotations ? JSON.parse(JSON.stringify(item.partRotations)) : {};
+      state.partSculpts = item.partSculpts ? JSON.parse(JSON.stringify(item.partSculpts)) : {};
+      state.addedPieces = Array.isArray(item.addedPieces) ? JSON.parse(JSON.stringify(item.addedPieces)) : [];
+      if (typeof item.pointsMirror === 'boolean') state.pointsMirror = item.pointsMirror;
+      state._wfSculptSig = `${state.presetId}|${state.influenceModelId || ''}|${state.W}|${state.D}|${state.H}|${state.T}`;
       if (item.thumb) {
         state.lastPhotoDataUrl = item.thumb;
       }
@@ -8567,6 +8574,12 @@
           viewAsCad: !!state.viewAsCad,
           joints: state.joints ? Object.assign({}, state.joints) : null,
           imported3DName: state.imported3DName || '',
+          influenceModelId: state.influenceModelId || null,
+          partOffsets: state.partOffsets ? JSON.parse(JSON.stringify(state.partOffsets)) : {},
+          partRotations: state.partRotations ? JSON.parse(JSON.stringify(state.partRotations)) : {},
+          partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
+          addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
+          pointsMirror: !!state.pointsMirror,
           selectedSpecs: getSelectedSpecs(),
           partStockOverrides: state.partStockOverrides || {},
         };
@@ -8596,6 +8609,12 @@
           viewAsCad: !!state.viewAsCad,
           joints: state.joints ? Object.assign({}, state.joints) : null,
           imported3DName: state.imported3DName || '',
+          influenceModelId: state.influenceModelId || null,
+          partOffsets: state.partOffsets ? JSON.parse(JSON.stringify(state.partOffsets)) : {},
+          partRotations: state.partRotations ? JSON.parse(JSON.stringify(state.partRotations)) : {},
+          partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
+          addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
+          pointsMirror: !!state.pointsMirror,
           selectedSpecs: getSelectedSpecs(),
           partStockOverrides: state.partStockOverrides || {},
           thumb: (state.lastPhotoDataUrl && state.lastPhotoDataUrl.length < 180000) ? state.lastPhotoDataUrl : '',
