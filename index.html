@@ -522,9 +522,6 @@
               <button id="pointsModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 transition" title="Drag surface points & curves directly on any piece">
                 <i data-lucide="spline" class="h-3 w-3"></i> Points
               </button>
-              <button id="sculptMeshToggleBtn" type="button" class="hidden whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle sculpted HF ZeroGPU 3D mesh">
-                <i data-lucide="sparkles" class="h-3 w-3"></i> Sculpt
-              </button>
               <button id="fullscreenToggleBtn" type="button" class="flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
                 <i data-lucide="maximize-2" class="h-3 w-3"></i>
               </button>
@@ -8651,12 +8648,6 @@
       });
     }
 
-    document.getElementById('sculptMeshToggleBtn')?.addEventListener('click', () => {
-      const ok = window.wfHfPipeline?.toggleSculptMesh?.();
-      if (ok === undefined || (ok === false && !window.wfHfPipeline?.getOwnerKey?.())) {
-        showToast('No sculpted HF mesh cached — run Library → ✏️ → ✨ HF + AI Build');
-      }
-    });
     document.getElementById('explodeToggleBtn').addEventListener('click', (e) => {
       state.exploded = !state.exploded;
       e.currentTarget.classList.toggle('bg-crimson', state.exploded);
@@ -14673,7 +14664,7 @@ Rules:
         // Authentic Finn Juhl "The 53 Sofa" (1953, House of Finn Juhl):
         // Exposed sculpted walnut frame w/ tapered round legs, swept lower rails, floating curved armrests
         // tipped upward over slender brass spacer pins, and a smooth organic curved upholstered shell.
-        const fabricMat = new THREE.MeshStandardMaterial({ color: 0x211915, roughness: 0.94, metalness: 0.0 });
+        const fabricMat = new THREE.MeshStandardMaterial({ color: 0x160f0c, roughness: 0.92, metalness: 0.02 });
         const brassMat = new THREE.MeshStandardMaterial({ color: 0xc8a75d, roughness: 0.30, metalness: 0.80 });
         const legTopR = Math.max(0.017, Math.min(0.023, D * 0.026));
         const legBotR = legTopR * 0.56;
@@ -14683,34 +14674,48 @@ Rules:
         const armY = H * 0.675;
         const railY = H * 0.255;
 
-        // 4 tapered round walnut legs (angled subtly like the House of Finn Juhl frame)
+        // Signature Finn Juhl "53 Sofa" frame: short front legs stopping under the seat,
+        // angled rear legs flowing into sculpted curved elbows & cantilevered floating armrests,
+        // sculpted swept side rails with curved fillets, and vertical brass spacer pins resting on the wings.
+        const pinZ = fz * 0.42;
         [-1, 1].forEach(sx => {
           const ox = sx * (lx + exp * 0.65);
-          // Front leg
-          const flGeo = new THREE.CylinderGeometry(legTopR, legBotR, armY - 0.010, 18);
-          addMesh(flGeo, matAccent, ox, (armY - 0.010) / 2, fz + exp * 0.45, -0.02, 0, sx * 0.035, false);
-          // Rear leg angled smoothly backward into the rear top elbow
-          const rlH = H * 0.695;
-          const rlGeo = new THREE.CylinderGeometry(legTopR * 1.05, legBotR, rlH, 18);
-          addMesh(rlGeo, matAccent, ox, rlH / 2, bz - 0.028 - exp * 0.45, 0.14, 0, sx * 0.04, false);
-          // Swept lower side rail connecting front & rear leg
-          const srLen = fz - (bz - 0.02) + 0.01;
-          const srGeo = new THREE.CylinderGeometry(legTopR * 0.82, legTopR * 0.82, srLen, 14);
-          srGeo.rotateX(Math.PI / 2);
-          addMesh(srGeo, matAccent, ox, railY, (fz + bz - 0.02) / 2, 0, 0, 0, false);
-          // Floating curved sculpted walnut armrest (swoops gently upward at the front tip past the brass pin)
+          // Short front leg terminating cleanly under the front seat edge
+          const flH = H * 0.43;
+          const flGeo = new THREE.CylinderGeometry(legTopR * 1.02, legBotR, flH, 18);
+          addMesh(flGeo, matAccent, ox, flH / 2, fz + exp * 0.45, -0.015, 0, sx * 0.025, false);
+          // Angled rear leg flowing smoothly up into the rear armrest elbow
+          const rlH = armY - 0.008;
+          const rlGeo = new THREE.CylinderGeometry(legTopR * 1.06, legBotR, rlH, 18);
+          addMesh(rlGeo, matAccent, ox, rlH / 2, bz - 0.018 - exp * 0.45, 0.145, 0, sx * 0.03, false);
+          // Sculpted swept side rail (angles slightly upward toward rear leg with organic concave saddle fillet)
+          const srShp = new THREE.Shape();
+          srShp.moveTo(bz - 0.030, railY - 0.004);
+          srShp.quadraticCurveTo(bz + 0.040, railY + 0.062, bz + 0.145, railY + 0.022);
+          srShp.bezierCurveTo(bz + 0.22, railY + 0.002, fz - 0.06, railY - 0.018, fz + 0.012, railY - 0.024);
+          srShp.lineTo(fz + 0.012, railY - 0.062);
+          srShp.bezierCurveTo(fz - 0.08, railY - 0.056, bz + 0.18, railY - 0.028, bz - 0.030, railY - 0.052);
+          srShp.closePath();
+          const srGeo = new THREE.ExtrudeGeometry(srShp, { depth: 0.032, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 3, curveSegments: 18 });
+          srGeo.translate(0, 0, -0.016);
+          srGeo.rotateY(-Math.PI / 2);
+          addMesh(srGeo, matAccent, ox, 0, 0, 0, 0, 0, false);
+          // Rounded rear-leg elbow blending seamlessly into the floating cantilevered armrest
           const armShp = new THREE.Shape();
-          armShp.moveTo(bz - 0.035, armY - 0.008);
-          armShp.bezierCurveTo(bz + 0.08, armY - 0.004, fz - 0.10, armY + 0.002, fz + 0.085, armY + 0.026);
-          armShp.quadraticCurveTo(fz + 0.095, armY + 0.014, fz + 0.068, armY + 0.004);
-          armShp.bezierCurveTo(fz - 0.08, armY - 0.018, bz + 0.08, armY - 0.026, bz - 0.035, armY - 0.026);
+          armShp.moveTo(bz - 0.062, armY - 0.006);
+          armShp.quadraticCurveTo(bz - 0.048, armY + 0.018, bz + 0.020, armY + 0.014);
+          armShp.bezierCurveTo(bz + 0.14, armY + 0.006, pinZ - 0.06, armY - 0.008, pinZ + 0.095, armY + 0.008);
+          armShp.quadraticCurveTo(pinZ + 0.140, armY + 0.018, pinZ + 0.132, armY + 0.004);
+          armShp.bezierCurveTo(pinZ + 0.05, armY - 0.018, bz + 0.10, armY - 0.026, bz - 0.008, armY - 0.024);
+          armShp.quadraticCurveTo(bz - 0.034, armY - 0.028, bz - 0.042, armY - 0.054);
+          armShp.lineTo(bz - 0.064, armY - 0.048);
           armShp.closePath();
-          const armGeo = new THREE.ExtrudeGeometry(armShp, { depth: 0.046, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3, curveSegments: 18 });
-          armGeo.translate(0, 0, -0.023);
+          const armGeo = new THREE.ExtrudeGeometry(armShp, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3, curveSegments: 20 });
+          armGeo.translate(0, 0, -0.021);
           armGeo.rotateY(-Math.PI / 2);
-          addMesh(armGeo, matAccent, ox + sx * 0.004, 0, 0 + exp * 0.25, 0, 0, 0, false);
-          // Slender brass spacer pin supporting the front tip of the floating armrest
-          addMesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.048, 12), brassMat, ox + sx * 0.004, armY - 0.018, fz + 0.010 + exp * 0.25, 0, 0, 0, false);
+          addMesh(armGeo, matAccent, ox + sx * 0.002, 0, exp * 0.25, 0, 0, 0, false);
+          // Slender vertical brass spacer pin positioned strictly under the dipped armrest belly onto the curved wing
+          addMesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.046, 14), brassMat, ox + sx * 0.002, armY - 0.030, pinZ + exp * 0.25, 0, 0, 0, false);
         });
         // Gently arched front & rear cross stretchers
         const stW = lx * 2 - 0.01;
@@ -14724,36 +14729,36 @@ Rules:
         // Smooth organic upholstered seat + reclined curved backrest shell (real Bezier ExtrudeGeometry profile!)
         const shW = W - 0.122;
         const shShp = new THREE.Shape();
-        const ySeatBot = railY + 0.048;
-        const ySeatTop = H * 0.43;
-        const yBackTop = H * 0.96;
+        const ySeatBot = railY + 0.076;
+        const ySeatTop = H * 0.45;
+        const yBackTop = H * 0.95;
         // Start at rounded front edge of seat cushion
-        shShp.moveTo(fz + 0.048, ySeatTop - 0.018);
+        shShp.moveTo(fz + 0.032, ySeatTop - 0.014);
         // Gently crowned seat top curving seamlessly up into the reclined backrest
-        shShp.bezierCurveTo(fz - 0.06, ySeatTop + 0.020, 0.04, ySeatTop - 0.012, bz + 0.12, ySeatTop + 0.018);
-        shShp.bezierCurveTo(bz + 0.05, ySeatTop + 0.12, bz - 0.02, H * 0.72, bz - 0.072, yBackTop - 0.024);
-        // Rounded top crest of backrest
-        shShp.quadraticCurveTo(bz - 0.115, yBackTop + 0.018, bz - 0.165, yBackTop - 0.012);
-        // Smooth curved rear shell dropping down to the under-seat cradle
-        shShp.bezierCurveTo(bz - 0.20, H * 0.70, bz - 0.15, ySeatBot + 0.06, bz - 0.04, ySeatBot);
-        shShp.bezierCurveTo(0.0, ySeatBot - 0.012, fz - 0.08, ySeatBot + 0.01, fz + 0.042, ySeatBot + 0.065);
-        shShp.quadraticCurveTo(fz + 0.078, ySeatBot + 0.105, fz + 0.048, ySeatTop - 0.018);
+        shShp.bezierCurveTo(fz - 0.07, ySeatTop + 0.016, 0.02, ySeatTop - 0.008, bz + 0.13, ySeatTop + 0.018);
+        shShp.bezierCurveTo(bz + 0.06, ySeatTop + 0.14, bz + 0.01, H * 0.74, bz - 0.026, yBackTop - 0.022);
+        // Rounded top crest of backrest (kept aligned above rear legs)
+        shShp.quadraticCurveTo(bz - 0.065, yBackTop + 0.014, bz - 0.105, yBackTop - 0.016);
+        // Smooth curved rear shell dropping cleanly to the floating under-seat cradle
+        shShp.bezierCurveTo(bz - 0.125, H * 0.72, bz - 0.095, ySeatBot + 0.075, bz - 0.015, ySeatBot + 0.012);
+        shShp.bezierCurveTo(0.0, ySeatBot - 0.004, fz - 0.08, ySeatBot + 0.008, fz + 0.028, ySeatBot + 0.052);
+        shShp.quadraticCurveTo(fz + 0.058, ySeatBot + 0.088, fz + 0.032, ySeatTop - 0.014);
         shShp.closePath();
         const shGeo = new THREE.ExtrudeGeometry(shShp, { depth: shW, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.018, bevelSegments: 5, curveSegments: 22 });
         shGeo.translate(0, 0, -shW / 2);
         shGeo.rotateY(-Math.PI / 2);
         addMesh(shGeo, fabricMat, 0, exp * 0.35, 0, 0, 0, 0, false);
 
-        // Gently contoured low side wings cradling the seat
+        // Sculpted curved low side wings tucked cleanly beneath the cantilevered armrest & meeting the brass pin
         const wingShp = new THREE.Shape();
-        wingShp.moveTo(bz + 0.08, ySeatBot + 0.06);
-        wingShp.lineTo(fz - 0.02, ySeatBot + 0.08);
-        wingShp.quadraticCurveTo(fz + 0.05, armY - 0.08, fz - 0.02, armY - 0.048);
-        wingShp.bezierCurveTo(0.0, armY - 0.032, bz + 0.14, armY - 0.042, bz + 0.02, H * 0.73);
+        wingShp.moveTo(bz + 0.03, ySeatBot + 0.04);
+        wingShp.quadraticCurveTo(0.0, ySeatBot + 0.02, fz - 0.01, ySeatBot + 0.08);
+        wingShp.bezierCurveTo(fz + 0.015, ySeatTop + 0.03, pinZ + 0.055, armY - 0.075, pinZ - 0.005, armY - 0.054);
+        wingShp.bezierCurveTo(0.0, armY - 0.046, bz + 0.10, armY - 0.044, bz + 0.00, armY - 0.014);
         wingShp.closePath();
         [-1, 1].forEach(sx => {
-          const wg = new THREE.ExtrudeGeometry(wingShp, { depth: 0.044, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.010, bevelSegments: 4, curveSegments: 16 });
-          wg.translate(0, 0, -0.022);
+          const wg = new THREE.ExtrudeGeometry(wingShp, { depth: 0.040, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.010, bevelSegments: 4, curveSegments: 18 });
+          wg.translate(0, 0, -0.020);
           wg.rotateY(-Math.PI / 2);
           addMesh(wg, fabricMat, sx * (shW / 2 - 0.016 + exp * 0.35), exp * 0.25, 0, 0, 0, 0, false);
         });
@@ -15134,8 +15139,6 @@ Rules:
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;
       if (typeof syncUpdateProjectBtn === 'function') syncUpdateProjectBtn();
-      const _sbVis = document.getElementById('sculptMeshToggleBtn');
-      if (_sbVis) _sbVis.classList.toggle('hidden', state.influenceModelId !== '__custom_ai__' && !_preferSculptedBuiltin);
       renderAll();
       switchTab('studio');
       if (window.wfHfPipeline && typeof window.wfHfPipeline.flushPending === 'function') {
@@ -17432,11 +17435,6 @@ Rules:
       }
 
       function clearGhost() {
-        const _sb = document.getElementById('sculptMeshToggleBtn');
-        if (_sb) {
-          _sb.classList.add('hidden');
-          _sb.classList.remove('bg-crimson', 'border-crimson', 'text-white');
-        }
         try {
           if (_ghostGroup && _ghostGroup.parent) _ghostGroup.parent.remove(_ghostGroup);
         } catch (_) {}
@@ -17511,14 +17509,6 @@ Rules:
         _ghostOwnerKey = String(ownerKey || '');
         _applyHfMode();
         _ensureGhostBar();
-        const _sb = document.getElementById('sculptMeshToggleBtn');
-        if (_sb) {
-          _sb.classList.remove('hidden');
-          const _on = _viewMode === 'hf';
-          _sb.classList.toggle('bg-crimson', _on);
-          _sb.classList.toggle('border-crimson', _on);
-          _sb.classList.toggle('text-white', _on);
-        }
       }
 
       // Phase 2: Sample normalized mesh vertices into 16 horizontal Y-slices (exact mm measurements)
@@ -17704,22 +17694,7 @@ Rules:
       }
 
       function flushPending() { if (_pendingNormGroup && typeof scene !== 'undefined' && scene) { const g = _pendingNormGroup, k = _pendingOwnerKey; _pendingNormGroup = null; _pendingOwnerKey = ''; attachGhostOverlay(g, k); } }
-      function toggleSculptMesh() {
-        if (!_ghostGroup) return false;
-        _viewMode = (_viewMode === 'hf') ? 'off' : 'hf';
-        _ghostOpacity = (_viewMode === 'hf') ? 1 : 0;
-        _applyHfMode();
-        const _sb = document.getElementById('sculptMeshToggleBtn');
-        if (_sb) {
-          const _on = _viewMode === 'hf';
-          _sb.classList.toggle('bg-crimson', _on);
-          _sb.classList.toggle('border-crimson', _on);
-          _sb.classList.toggle('text-white', _on);
-        }
-        if (typeof showToast === 'function') showToast(_viewMode === 'hf' ? 'Sculpted HF 3D mesh' : 'Parametric wood boards');
-        return _viewMode === 'hf';
-      }
-      return { normalizeGlbToDims, attachGhostOverlay, toggleSculptMesh, flushPending, clearGhost, getOwnerKey: () => _ghostOwnerKey || _pendingOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
+      return { normalizeGlbToDims, attachGhostOverlay, flushPending, clearGhost, getOwnerKey: () => _ghostOwnerKey || _pendingOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
     })();
 
   </script>
