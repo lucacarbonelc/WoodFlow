@@ -6090,6 +6090,41 @@
         addBox(innerW, 0.09, 0.012, 0, H * 0.25, -D/2 + 0.006 - exp, 'accent');
       }
 
+      if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0 && typeof window.__wfBuildCustomPieceMesh === 'function') {
+        let _acx = 0, _acy = 0, _acz = 0;
+        if (exp > 0) {
+          state.addedPieces.forEach(ap => {
+            _acx += (ap.x || 0);
+            _acy += (ap.y || 0.4);
+            _acz += (ap.z || 0);
+          });
+          const _n = state.addedPieces.length;
+          _acx /= _n; _acy /= _n; _acz /= _n;
+        }
+        state.addedPieces.forEach(ap => {
+          const apMesh = window.__wfBuildCustomPieceMesh(ap, matPrimary, matAccent, edgeMat);
+          if (apMesh) {
+            let px = ap.x || 0, py = ap.y || 0.4, pz = ap.z || 0;
+            if (exp > 0) {
+              const dx = px - _acx, dy = py - _acy, dz = pz - _acz;
+              const _eScale = exp * 0.65;
+              px += Math.sign(dx) * Math.min(0.18, Math.abs(dx) * _eScale + (Math.abs(dx) > 0.04 ? 0.04 : 0));
+              py += Math.sign(dy) * Math.min(0.18, Math.abs(dy) * _eScale + (Math.abs(dy) > 0.04 ? 0.05 : 0));
+              pz += Math.sign(dz) * Math.min(0.18, Math.abs(dz) * _eScale + (Math.abs(dz) > 0.04 ? 0.04 : 0));
+            }
+            apMesh.position.set(px, py, pz);
+            apMesh.rotation.set(
+              ((ap.rx || 0) * Math.PI) / 180,
+              ((ap.ry || 0) * Math.PI) / 180,
+              ((ap.rz || 0) * Math.PI) / 180
+            );
+            apMesh.userData.__wfLabel = ap.label || 'Custom Piece';
+            apMesh.userData.__wfAddedId = ap.id;
+            modelGroup.add(apMesh);
+          }
+        });
+      }
+
       // Render physically accurate 3D joinery details flush on mating wood edges
       const _jMap = state.joints || { top: state.jointType, bottom: state.jointType, shelf: state.jointType };
       const _hasAnyJoint = Object.values(_jMap).some(v => v && v !== 'none') || (state.jointType && state.jointType !== 'none');
@@ -6098,7 +6133,7 @@
         && state.customParts.some(p => /bottom.*(slab|panel)/i.test(p.name || ''))
         && state.customParts.some(p => /(left|right).*(side|panel)/i.test(p.name || ''));
       const _isCaseInfluence = ['krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza'].includes(state.influenceModelId) || _hasCustomCaseParts;
-      if (state.exploded && _hasAnyJoint && state.presetId !== 'blank' && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+      if (state.exploded && _hasAnyJoint && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
         const jt = state.jointType;
@@ -6417,7 +6452,7 @@
               addPartBox(0.004, 0.06, 0.028, px - sx * 0.024, railY, pz, slotMat, false);
             }
           });
-        } else if (state.influenceModelId && !_isCaseInfluence || state.presetId === 'stool') {
+        } else if (state.influenceModelId && !_isCaseInfluence || state.presetId === 'stool' || state.presetId === 'blank') {
           // Universal 3D joinery overlay for ANY non-case built-in or AI-generated model (WOOD members only — skips fabric, cord, glass, metal hardware)
           const _bList = [];
           modelGroup.children.forEach(ch => {
@@ -6541,22 +6576,6 @@
         }
       }
 
-      if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0 && typeof window.__wfBuildCustomPieceMesh === 'function') {
-        state.addedPieces.forEach(ap => {
-          const apMesh = window.__wfBuildCustomPieceMesh(ap, matPrimary, matAccent, edgeMat);
-          if (apMesh) {
-            apMesh.position.set(ap.x || 0, ap.y || 0.4, ap.z || 0);
-            apMesh.rotation.set(
-              ((ap.rx || 0) * Math.PI) / 180,
-              ((ap.ry || 0) * Math.PI) / 180,
-              ((ap.rz || 0) * Math.PI) / 180
-            );
-            apMesh.userData.__wfLabel = ap.label || 'Custom Piece';
-            apMesh.userData.__wfAddedId = ap.id;
-            modelGroup.add(apMesh);
-          }
-        });
-      }
 
       if (typeof window.__wfApplySavedPartOffsets === 'function') window.__wfApplySavedPartOffsets();
       if (typeof window.__wfApplySavedPartSculpts === 'function') window.__wfApplySavedPartSculpts();
