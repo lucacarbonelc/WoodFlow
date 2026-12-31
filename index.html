@@ -6157,7 +6157,7 @@
           let isCred = state.presetId === 'credenza';
           let legH, bodyH, topY, sideTopY, botY, sideBotY, shelfY, sideX, sideExpX, caseW, caseD, shelfZ = -0.005, hasShelf = true;
           if (state.influenceModelId === 'krenov_cabinet_on_stand') {
-            const standH = H * 0.505;
+            const standH = H * 0.43;
             const caseH = H - standH;
             const lipH = 0.018, topT = Math.max(0.020, T + 0.002), botT = Math.max(0.018, T);
             const cBotY = standH + lipH;
@@ -11152,7 +11152,7 @@ Rules:
           const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
           // James Krenov Glazed Cabinet on Stand (open double-arched stand, flush under cabinet, glazed twin doors w/ 3 mullions each)
           const legTopS = Math.max(26, Math.min(36, Math.round(W * 0.056)));
-          const standH = Math.round(H * 0.505);
+          const standH = Math.round(H * 0.43);
           const caseH = H - standH;
           const lipH = 18;
           const topT = Math.max(20, Ti + 2);
@@ -13077,7 +13077,7 @@ Rules:
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
       const _wmHint = `${work.customType || ''} ${work.title || ''}`;
-      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair|45\s*chair|dining_chair)\b/i.test(_wmHint) ? '_svg_armchair' : (/\b(sofa|couch|loveseat|settee)\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : ''))))));
+      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair|45\s*chair|dining[_\s]*chair|side[_\s]*chair|chair)\b/i.test(_wmHint) ? '_svg_armchair' : (/\b(sofa|couch|loveseat|settee)\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : ''))))));
       const preset = work.preset || 'bench';
       let shapes = '';
 
@@ -13430,6 +13430,22 @@ Rules:
             geo = new THREE.ExtrudeGeometry(shp, { depth: sh, bevelEnabled: false, curveSegments: 22 });
             geo.rotateX(-Math.PI / 2);
             geo.translate(0, -sh / 2, 0);
+          } else if (p.shape === 'curved_back') {
+            const bw = Math.max(0.18, (Number(p.w) || 460) / 1000);
+            const bh = Math.max(0.04, (Number(p.h) || 105) / 1000);
+            const bt = Math.max(0.012, (Number(p.d) || 20) / 1000);
+            const curveM = (Number(p.curveDepthMm) || 48) / 1000;
+            const hs = bw / 2;
+            const shp = new THREE.Shape();
+            // Curved horizontal arc in XZ plane, extruded upward by bh
+            shp.moveTo(-hs, bt / 2);
+            shp.quadraticCurveTo(0, -curveM + bt / 2, hs, bt / 2);
+            shp.lineTo(hs, -bt / 2);
+            shp.quadraticCurveTo(0, -curveM - bt / 2, -hs, -bt / 2);
+            shp.closePath();
+            geo = new THREE.ExtrudeGeometry(shp, { depth: bh, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2, curveSegments: 24 });
+            geo.rotateX(-Math.PI / 2);
+            geo.translate(0, -bh / 2, 0);
           } else if (p.shape === 'cyl_taper') {
             const rTop = Math.max(0.002, (p.w / 1000) * 0.50);
             const rBot = Math.max(0.002, (p.w / 1000) * (Number(p.taperFrac) || 0.60) * 0.50);
@@ -13452,15 +13468,17 @@ Rules:
           } else {
             geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
           }
-          const _mMat = p.role === 'fabric'
-            ? new THREE.MeshStandardMaterial({ color: (p.color ? new THREE.Color(p.color) : 0x6b4f3a), roughness: 0.94, metalness: 0.0 })
+          const _mMat = p.role === 'cord'
+            ? new THREE.MeshStandardMaterial({ color: 0xd8cab0, roughness: 0.92, metalness: 0.0 })
+            : (p.role === 'fabric'
+              ? new THREE.MeshStandardMaterial({ color: (p.color ? new THREE.Color(p.color) : 0x6b4f3a), roughness: 0.94, metalness: 0.0 })
             : (p.role === 'brass'
               ? brassMat
               : (p.role === 'darkMetal' || p.role === 'pull'
                 ? _darkPullMat
                 : (p.role === 'glass'
                   ? _glassSharedMat
-                  : (p.role === 'accent' ? matAccent : matPrimary))));
+                  : (p.role === 'accent' ? matAccent : matPrimary)))));
           const m = new THREE.Mesh(geo, _mMat);
           m.position.set(
             (p.x / 1000) + (p.ex || 0) * exp,
@@ -13478,7 +13496,7 @@ Rules:
           } else if (p.role === 'brass' || p.role === 'pull' || p.role === 'darkMetal' || p.sculptable === false) {
             m.userData.sculptable = false;
           }
-          if (p.role !== 'fabric' && p.role !== 'glass' && p.role !== 'brass' && p.role !== 'pull' && p.role !== 'darkMetal' && p.shape !== 'cyl_taper' && p.shape !== 'rounded_box') {
+          if (p.role !== 'fabric' && p.role !== 'cord' && p.role !== 'glass' && p.role !== 'brass' && p.role !== 'pull' && p.role !== 'darkMetal' && p.shape !== 'cyl_taper' && p.shape !== 'rounded_box' && p.shape !== 'curved_back') {
             m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
           }
           modelGroup.add(m);
@@ -13683,7 +13701,7 @@ Rules:
         // 3 slender vertical wood mullions per door (6 total), 2 interior shelves, dark leaf pulls.
         const legTopS = Math.max(0.026, Math.min(0.036, W * 0.056));
         const legBotS = legTopS * 0.76;
-        const standH = H * 0.505;
+        const standH = H * 0.43;
         const caseH = H - standH;
         const lipH = 0.018;
         const topT = Math.max(0.020, T + 0.002);
@@ -15255,8 +15273,8 @@ Rules:
               hfSliceSummary,
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
-              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>}`,
-              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door (0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasBowFront/bowDir (concave inward vs convex outward front curve), hasArchedTop (true ONLY if roof domes upward), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching photo tone), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
+              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>"}`,
+              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door (0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasBowFront/bowDir (concave inward vs convex outward front curve), hasArchedTop (true ONLY if roof domes upward), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
             if (hfOrthoParts.length > 0) {
@@ -15402,7 +15420,7 @@ Rules:
                         `You are a strict master cabinetmaker visually verifying a 3D CAD render against real reference photos.`,
                         `First images = REAL REFERENCE PHOTOS. Final images = WOODFLOW'S CURRENT 3D RENDER (FRONT_RENDER, THREE_QUARTER_RENDER).`,
                         `Current JSON spec: ${JSON.stringify(rawSpec)}`,
-                        `Check carefully for mismatches: (1) legHeightFrac measured directly from photo pixels (floor-to-cabinet-bottom / total-height) compared side-by-side against FRONT_RENDER, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) wood tone.`,
+                        `Check carefully for mismatches: (1) legHeightFrac measured directly from photo pixels (floor-to-cabinet-bottom / total-height) compared side-by-side against FRONT_RENDER, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood mullion count PER door, (7) flat top vs arched dome roof, (8) concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) REAL wood tone (blonde oak = whiteOak, NOT walnut!), (12) open-frame wooden chair (isUpholstered=false, seatType=cord/wood, backStyle=curved_rail/slats, hasArmrests) vs puffy upholstered armchair.`,
                         `Return ONLY valid JSON: {"matchScore": 0-100, "issues": ["short issue 1"], "correctedSpec": { ...complete updated spec using the same keys... }}`,
                       ].join('\n')
                     },
@@ -16063,6 +16081,19 @@ Rules:
             geo = new THREE.ExtrudeGeometry(shp, { depth: sh, bevelEnabled: false, curveSegments: 20 });
             geo.rotateX(-Math.PI / 2);
             geo.translate(0, -sh / 2, 0);
+          } else if (p.shape === 'curved_back') {
+            const bw = Math.max(0.18, (Number(p.w) || 460) / 1000);
+            const bh = Math.max(0.04, (Number(p.h) || 105) / 1000);
+            const bt = Math.max(0.012, (Number(p.d) || 20) / 1000);
+            const curveM = (Number(p.curveDepthMm) || 48) / 1000;
+            const hs = bw / 2;
+            const shp = new THREE.Shape();
+            shp.moveTo(-hs, bt / 2); shp.quadraticCurveTo(0, -curveM + bt / 2, hs, bt / 2);
+            shp.lineTo(hs, -bt / 2); shp.quadraticCurveTo(0, -curveM - bt / 2, -hs, -bt / 2);
+            shp.closePath();
+            geo = new THREE.ExtrudeGeometry(shp, { depth: bh, bevelEnabled: false, curveSegments: 20 });
+            geo.rotateX(-Math.PI / 2);
+            geo.translate(0, -bh / 2, 0);
           } else if (p.shape === 'cyl_taper') {
             const rTop = Math.max(0.002, (p.w / 1000) * 0.50);
             const rBot = Math.max(0.002, (p.w / 1000) * (Number(p.taperFrac) || 0.60) * 0.50);
@@ -16070,7 +16101,7 @@ Rules:
           } else {
             geo = new THREE.BoxGeometry(Math.max(0.004, p.w / 1000), Math.max(0.004, p.h / 1000), Math.max(0.004, p.d / 1000));
           }
-          const mat = p.role === 'glass' ? gMat : (p.role === 'brass' ? bMat : ((p.role === 'pull' || p.role === 'darkMetal') ? dMat : (p.role === 'accent' ? aMat : pMat)));
+          const cMat = new THREE.MeshStandardMaterial({ color: 0xd8cab0, roughness: 0.92, metalness: 0.0 }); const mat = p.role === 'cord' ? cMat : (p.role === 'glass' ? gMat : (p.role === 'brass' ? bMat : ((p.role === 'pull' || p.role === 'darkMetal') ? dMat : (p.role === 'accent' ? aMat : pMat))));
           const m = new THREE.Mesh(geo, mat);
           m.position.set((Number(p.x) || 0) / 1000, (Number(p.y) || 0) / 1000, (Number(p.z) || 0) / 1000);
           m.rotation.set(Number(p.rx) || 0, Number(p.ry) || 0, Number(p.rz) || 0);
@@ -16251,7 +16282,7 @@ Rules:
         }
 
         const legTopS = Math.max(26, Math.min(36, Math.round(W * 0.056)));
-        const standH = Math.round(H * Math.max(0.32, Math.min(0.60, legFrac || 0.505)));
+        const standH = Math.round(H * Math.max(0.32, Math.min(0.60, legFrac || 0.43)));
         const caseH = Math.max(220, H - standH);
         const lipH = 18, topT = Math.max(20, T + 2), botT = Math.max(18, T), sideT = Math.max(18, T);
         const lx = W / 2 - legTopS / 2 - 8;
@@ -16349,7 +16380,7 @@ Rules:
         return parts;
       }
 
-      if (tpl === 'sofa' || tpl === 'armchair' || tpl === 'chair') {
+      if ((tpl === 'sofa' || tpl === 'armchair' || tpl === 'chair') && (tpl === 'sofa' || spec?.isUpholstered === true)) {
         // Mathematically locked mid-century lounge chair / sofa:
         // Armrest spans flush across both front & rear leg tops; brass pins sit strictly inside the span.
         const legD = Math.max(28, Math.min(40, Math.round(D * 0.05)));
@@ -16434,19 +16465,90 @@ Rules:
         return parts;
       }
 
-      if (tpl === 'dining_chair') {
-        const legS = Math.max(28, Math.min(40, Math.round(Math.min(W, D) * 0.08)));
-        const seatY = Math.round(H * 0.52);
-        const lx = W / 2 - 28, fz = D / 2 - 28, bz = -D / 2 + 28;
-        add('Seat Panel', W - 16, 26, D - 16, 0, seatY, 0, 'primary', 0, 0.08, 0.06);
-        [[-lx, fz], [lx, fz]].forEach(([x, z]) => add('Front Leg', legS, seatY - 12, legS, x, (seatY - 12) / 2, z, 'accent', Math.sign(x) * 0.12, -0.06, 0.12));
-        [[-lx, bz], [lx, bz]].forEach(([x, z]) => add('Rear Post', legS, H, legS, x, H / 2, z, 'accent', Math.sign(x) * 0.12, 0, -0.14));
-        const crestH = Math.max(50, Math.round(H * 0.10));
-        add('Crest Rail', lx * 2, crestH, 20, 0, H - crestH / 2 - 8, bz, 'primary', 0, 0.16, -0.16);
-        const slatH = Math.max(80, H - seatY - crestH - 28);
-        [-W * 0.22, 0, W * 0.22].forEach(x => add('Back Slat', 24, slatH, 12, x, seatY + slatH / 2 + 14, bz, 'primary', 0, 0.08, -0.14));
-        add('Front Stretcher', lx * 2 - legS, 24, 18, 0, seatY * 0.36, fz, 'accent', 0, -0.06, 0.10);
-        [-lx, lx].forEach(x => add('Side Stretcher', 18, 24, fz - bz - legS, x, seatY * 0.36, 0, 'accent', Math.sign(x) * 0.12, -0.06, 0));
+      if (tpl === 'dining_chair' || tpl === 'armchair' || tpl === 'chair') {
+        // Authentic open-frame wooden chair / armchair builder (e.g. CH37, Wishbone, Shaker, dining chairs)
+        const legS = Math.max(28, Math.min(38, Math.round(Math.min(W, D) * 0.068)));
+        const legShape = String(spec?.legShape || 'round_tapered');
+        const legPrim = legShape === 'square' ? 'box' : (legShape === 'square_tapered' ? 'tapered_leg' : 'cyl_taper');
+        const hasArms = spec?.hasArmrests !== undefined ? !!spec.hasArmrests : (tpl === 'armchair');
+        const seatType = String(spec?.seatType || 'cord'); // cord | wood | upholstered
+        const backStyle = String(spec?.backStyle || 'curved_rail'); // curved_rail | slats | solid
+        const slatCount = Math.max(0, Math.min(7, Math.round(Number(spec?.slatCount ?? (backStyle === 'slats' ? 3 : 0)))));
+        const hasDblSide = spec?.hasDoubleSideStretchers !== undefined ? !!spec.hasDoubleSideStretchers : true;
+
+        const seatFrac = (spec?.legHeightFrac && Number(spec.legHeightFrac) > 0.35 && Number(spec.legHeightFrac) < 0.72)
+          ? Number(spec.legHeightFrac)
+          : 0.60;
+        const seatY = Math.round(H * seatFrac);
+        const armY = hasArms ? Math.round(H * 0.87) : seatY;
+        const lx = Math.round(W / 2 - legS * 0.85);
+        const fz = Math.round(D / 2 - legS * 1.15);
+        const bz = Math.round(-D / 2 + legS * 1.15);
+        const spanZ = Math.max(220, fz - bz);
+        const midZ = Math.round((fz + bz) / 2);
+
+        // 4 tapered legs (front stops at armrest height when armed, or seat underside when armless)
+        const frontLegH = hasArms ? armY : (seatY - 10);
+        [[-lx, fz], [lx, fz]].forEach(([x, z]) => {
+          const sx = Math.sign(x);
+          add('Front Leg', legS, frontLegH, legS, x, frontLegH / 2, z, 'primary', sx * 0.14, -0.05, 0.14, 0, 0, legPrim, { taperFrac: 0.66, taperDir: sx });
+        });
+        [[-lx, bz], [lx, bz]].forEach(([x, z]) => {
+          const sx = Math.sign(x);
+          add('Rear Post', legS, H, legS, x, H / 2, z, 'primary', sx * 0.14, 0, -0.14, 0, -0.04, legPrim, { taperFrac: 0.66, taperDir: sx });
+        });
+
+        // Seat frame rails
+        const railH = Math.max(24, Math.min(34, Math.round(H * 0.040)));
+        const railT = Math.max(20, Math.round(legS * 0.72));
+        add('Front Seat Rail', lx * 2 - legS * 0.4, railH, railT, 0, seatY - railH / 2, fz, 'primary', 0, 0.02, 0.12);
+        add('Rear Seat Rail', lx * 2 - legS * 0.4, railH, railT, 0, seatY - railH / 2, bz, 'primary', 0, 0.02, -0.12);
+        [-lx, lx].forEach(x => {
+          add('Side Seat Rail', railT, railH, spanZ - legS * 0.3, x, seatY - railH / 2, midZ, 'primary', Math.sign(x) * 0.14, 0.02, 0);
+        });
+
+        // Flat seat surface (woven paper cord, solid wood, or slim cushion)
+        const seatRole = seatType === 'upholstered' ? 'fabric' : (seatType === 'wood' ? 'primary' : 'cord');
+        const seatH = seatType === 'upholstered' ? 42 : (seatType === 'wood' ? 24 : 22);
+        add(seatType === 'cord' ? 'Woven Cord Seat' : 'Seat Panel', lx * 2 - railT * 0.4, seatH, spanZ - railT * 0.4, 0, seatY + seatH * 0.15, midZ, seatRole, 0, 0.08, 0.04, 0, 0, 'rounded_box');
+
+        // Lower horizontal stretchers (front, rear, sides) + optional upper side stretchers
+        const strY = Math.round(seatY * 0.56);
+        const strS = Math.max(18, Math.round(legS * 0.58));
+        add('Front Stretcher', lx * 2 - legS * 0.5, strS, strS, 0, strY, fz, 'primary', 0, -0.04, 0.12, 0, 0, 'box');
+        add('Rear Stretcher', lx * 2 - legS * 0.5, strS, strS, 0, strY, bz, 'primary', 0, -0.04, -0.12, 0, 0, 'box');
+        [-lx, lx].forEach(x => {
+          add('Lower Side Stretcher', strS, strS + 4, spanZ - legS * 0.3, x, strY - 12, midZ, 'primary', Math.sign(x) * 0.14, -0.04, 0);
+          if (hasDblSide) {
+            add('Upper Side Stretcher', strS, strS + 2, spanZ - legS * 0.3, x, Math.round(seatY * 0.78), midZ, 'primary', Math.sign(x) * 0.14, -0.02, 0);
+          }
+        });
+
+        // Flat/sculpted horizontal wooden armrests spanning cleanly between front legs and rear posts
+        if (hasArms) {
+          const armW = Math.max(38, Math.round(legS * 1.28));
+          const armH = Math.max(18, Math.min(24, Math.round(H * 0.028)));
+          const armLen = spanZ + legS * 1.5;
+          [-lx, lx].forEach(x => {
+            add('Armrest', armW, armH, armLen, x, armY + armH / 2, midZ + 4, 'primary', Math.sign(x) * 0.18, 0.14, 0, 0, 0, 'rounded_box');
+          });
+        }
+
+        // Backrest: curved horizontal bentwood crest rail (CH37 style) OR vertical slats
+        const crestH = Math.max(88, Math.round(H * 0.145));
+        const crestY = Math.round(H - crestH / 2 - 18);
+        if (backStyle === 'slats' && slatCount > 0) {
+          add('Top Crest Rail', lx * 2, Math.round(crestH * 0.55), 20, 0, crestY + 12, bz, 'primary', 0, 0.16, -0.16, 0, -0.04, 'curved_back', { curveDepthMm: 36 });
+          const slatH = Math.max(90, crestY - seatY - 18);
+          for (let i = 0; i < slatCount; i++) {
+            const frac = slatCount === 1 ? 0 : (i / (slatCount - 1)) * 2 - 1;
+            const sx = frac * (lx - 42);
+            add(`Back Slat ${i + 1}`, 22, slatH, 12, sx, seatY + slatH / 2 + 12, bz, 'primary', 0, 0.08, -0.14);
+          }
+        } else {
+          // Single smooth curved horizontal wooden backrest rail
+          add('Curved Backrest Rail', lx * 2 + legS * 0.5, crestH, 20, 0, crestY, bz + 12, 'primary', 0, 0.16, -0.16, 0, -0.06, 'curved_back', { curveDepthMm: 46 });
+        }
         return parts;
       }
 
