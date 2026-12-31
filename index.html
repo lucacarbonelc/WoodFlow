@@ -522,6 +522,9 @@
               <button id="pointsModeToggleBtn" type="button" class="whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 transition" title="Drag surface points & curves directly on any piece">
                 <i data-lucide="spline" class="h-3 w-3"></i> Points
               </button>
+              <button id="sculptMeshToggleBtn" type="button" class="hidden whitespace-nowrap flex items-center gap-1 rounded border border-borderline px-1.5 py-0.5 text-[10px] text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle sculpted HF ZeroGPU 3D mesh">
+                <i data-lucide="sparkles" class="h-3 w-3"></i> Sculpt
+              </button>
               <button id="fullscreenToggleBtn" type="button" class="flex h-6 w-6 items-center justify-center rounded border border-borderline text-neutral-300 hover:border-white hover:text-white transition" title="Toggle Full Screen Designer (Esc to exit)" aria-label="Toggle Full Screen">
                 <i data-lucide="maximize-2" class="h-3 w-3"></i>
               </button>
@@ -8648,6 +8651,7 @@
       });
     }
 
+    document.getElementById('sculptMeshToggleBtn')?.addEventListener('click', () => { window.wfHfPipeline?.toggleSculptMesh?.(); });
     document.getElementById('explodeToggleBtn').addEventListener('click', (e) => {
       state.exploded = !state.exploded;
       e.currentTarget.classList.toggle('bg-crimson', state.exploded);
@@ -15073,7 +15077,7 @@ Rules:
       if (_exactModelId || (_curOwner && _curOwner !== _ck)) {
         if (window.wfHfPipeline && typeof window.wfHfPipeline.clearGhost === 'function') window.wfHfPipeline.clearGhost();
       }
-      if (!_exactModelId && _curOwner !== _ck && window.wfHfCache && typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
+      if (_curOwner !== _ck && window.wfHfCache && typeof THREE !== 'undefined' && typeof THREE.GLTFLoader === 'function') {
         window.wfHfCache.loadGlb(_ck).then(blob => {
           if (!blob || !window.wfHfPipeline) return;
           const url = URL.createObjectURL(blob);
@@ -17420,6 +17424,11 @@ Rules:
       }
 
       function clearGhost() {
+        const _sb = document.getElementById('sculptMeshToggleBtn');
+        if (_sb) {
+          _sb.classList.add('hidden');
+          _sb.classList.remove('bg-crimson', 'border-crimson', 'text-white');
+        }
         try {
           if (_ghostGroup && _ghostGroup.parent) _ghostGroup.parent.remove(_ghostGroup);
         } catch (_) {}
@@ -17494,6 +17503,14 @@ Rules:
         _ghostOwnerKey = String(ownerKey || '');
         _applyHfMode();
         _ensureGhostBar();
+        const _sb = document.getElementById('sculptMeshToggleBtn');
+        if (_sb) {
+          _sb.classList.remove('hidden');
+          const _on = _viewMode === 'hf';
+          _sb.classList.toggle('bg-crimson', _on);
+          _sb.classList.toggle('border-crimson', _on);
+          _sb.classList.toggle('text-white', _on);
+        }
       }
 
       // Phase 2: Sample normalized mesh vertices into 16 horizontal Y-slices (exact mm measurements)
@@ -17679,7 +17696,22 @@ Rules:
       }
 
       function flushPending() { if (_pendingNormGroup && typeof scene !== 'undefined' && scene) { const g = _pendingNormGroup, k = _pendingOwnerKey; _pendingNormGroup = null; _pendingOwnerKey = ''; attachGhostOverlay(g, k); } }
-      return { normalizeGlbToDims, attachGhostOverlay, flushPending, clearGhost, getOwnerKey: () => _ghostOwnerKey || _pendingOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
+      function toggleSculptMesh() {
+        if (!_ghostGroup) return false;
+        _viewMode = (_viewMode === 'hf') ? 'off' : 'hf';
+        _ghostOpacity = (_viewMode === 'hf') ? 1 : 0;
+        _applyHfMode();
+        const _sb = document.getElementById('sculptMeshToggleBtn');
+        if (_sb) {
+          const _on = _viewMode === 'hf';
+          _sb.classList.toggle('bg-crimson', _on);
+          _sb.classList.toggle('border-crimson', _on);
+          _sb.classList.toggle('text-white', _on);
+        }
+        if (typeof showToast === 'function') showToast(_viewMode === 'hf' ? 'Sculpted HF 3D mesh' : 'Parametric wood boards');
+        return _viewMode === 'hf';
+      }
+      return { normalizeGlbToDims, attachGhostOverlay, toggleSculptMesh, flushPending, clearGhost, getOwnerKey: () => _ghostOwnerKey || _pendingOwnerKey, sliceNormalizedMesh, extractCurvedProfiles, renderOrthoGridViews };
     })();
 
   </script>
