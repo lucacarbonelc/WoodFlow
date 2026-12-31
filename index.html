@@ -13373,6 +13373,9 @@ Rules:
         };
         const _glassSharedMat = _makeGlassMat();
         const _darkPullMat = new THREE.MeshStandardMaterial({ color: 0x221712, roughness: 0.42, metalness: 0.16 });
+        const _interiorBackSharedMat = (matPrimary && matPrimary.clone) ? matPrimary.clone() : new THREE.MeshStandardMaterial({ color: 0x4b2a1c, roughness: 0.78, metalness: 0.02 });
+        if (_interiorBackSharedMat.color && _interiorBackSharedMat.color.multiplyScalar) _interiorBackSharedMat.color.multiplyScalar(0.56);
+        _interiorBackSharedMat.roughness = 0.78;
 
         state.customParts.forEach(p => {
           let geo;
@@ -13478,12 +13481,25 @@ Rules:
             const sw = Math.max(0.08, (Number(p.w) || 500) / 1000);
             const sh = Math.max(0.010, (Number(p.h) || 20) / 1000);
             const sd = Math.max(0.06, (Number(p.d) || 260) / 1000);
-            const bowM = (Number(p.bowMm) || 10) / 1000;
+            const bowM = (Number(p.bowMm) || 0) / 1000; // + = concave inward at FRONT (+Z)
+            const sBowM = Math.max(0, (Number(p.sideBowMm) || 0) / 1000);
             const shp = new THREE.Shape();
-            shp.moveTo(-sw / 2, -sd / 2);
-            shp.lineTo(sw / 2, -sd / 2);
+            // After rotateX(-PI/2), shape y=+sd/2 -> world z=-sd/2 (FLAT BACK), shape y=-sd/2 -> world z=+sd/2 (FRONT)
+            shp.moveTo(-sw / 2, sd / 2);
             shp.lineTo(sw / 2, sd / 2);
-            shp.quadraticCurveTo(0, sd / 2 - bowM * 2, -sw / 2, sd / 2);
+            if (sBowM > 0.001) {
+              shp.quadraticCurveTo(sw / 2 + sBowM * 1.45, 0, sw / 2, -sd / 2);
+            } else {
+              shp.lineTo(sw / 2, -sd / 2);
+            }
+            if (Math.abs(bowM) > 0.001) {
+              shp.quadraticCurveTo(0, -sd / 2 + bowM * 2, -sw / 2, -sd / 2);
+            } else {
+              shp.lineTo(-sw / 2, -sd / 2);
+            }
+            if (sBowM > 0.001) {
+              shp.quadraticCurveTo(-sw / 2 - sBowM * 1.45, 0, -sw / 2, sd / 2);
+            }
             shp.closePath();
             geo = new THREE.ExtrudeGeometry(shp, { depth: sh, bevelEnabled: false, curveSegments: 22 });
             geo.rotateX(-Math.PI / 2);
@@ -13536,7 +13552,7 @@ Rules:
                 ? _darkPullMat
                 : (p.role === 'glass'
                   ? _glassSharedMat
-                  : (p.role === 'accent' ? matAccent : matPrimary)))));
+                  : (p.role === 'interior' ? _interiorBackSharedMat : (p.role === 'accent' ? matAccent : matPrimary))))));
           const m = new THREE.Mesh(geo, _mMat);
           m.position.set(
             (p.x / 1000) + (p.ex || 0) * exp,
@@ -13555,7 +13571,7 @@ Rules:
             m.userData.sculptable = false;
           }
           const _isSlenderMull = /mullion/i.test(String(p.name || '')) || (Number(p.w) || 999) <= 10;
-          if (!_isSlenderMull && p.role !== 'fabric' && p.role !== 'cord' && p.role !== 'glass' && p.role !== 'brass' && p.role !== 'pull' && p.role !== 'darkMetal' && p.shape !== 'cyl_taper' && p.shape !== 'rounded_box' && p.shape !== 'curved_back' && p.shape !== 'coopered_side' && p.shape !== 'merged_double_arch') {
+          if (!_isSlenderMull && p.role !== 'fabric' && p.role !== 'cord' && p.role !== 'glass' && p.role !== 'brass' && p.role !== 'pull' && p.role !== 'darkMetal' && p.shape !== 'cyl_taper' && p.shape !== 'rounded_box' && p.shape !== 'curved_back' && p.shape !== 'coopered_side' && p.shape !== 'merged_double_arch' && p.shape !== 'bow_slab') {
             m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat));
           }
           modelGroup.add(m);
@@ -13876,10 +13892,11 @@ Rules:
         // Helper for flat horizontal slab with subtle concave front edge
         function makeBowSlabGeo(w, h, d, bow) {
           const shp = new THREE.Shape();
-          shp.moveTo(-w / 2, -d / 2);
-          shp.lineTo(w / 2, -d / 2);
+          // rotateX(-PI/2): y=+d/2 -> z=-d/2 (FLAT BACK), y=-d/2 -> z=+d/2 (CURVED FRONT)
+          shp.moveTo(-w / 2, d / 2);
           shp.lineTo(w / 2, d / 2);
-          shp.quadraticCurveTo(0, d / 2 - bow * 2, -w / 2, d / 2);
+          shp.lineTo(w / 2, -d / 2);
+          shp.quadraticCurveTo(0, -d / 2 + bow * 2, -w / 2, -d / 2);
           shp.closePath();
           const g = new THREE.ExtrudeGeometry(shp, { depth: h, bevelEnabled: false, curveSegments: 20 });
           g.rotateX(-Math.PI / 2); // shape XY -> world XZ, extrude depth -> +Y
@@ -15368,7 +15385,7 @@ Rules:
               `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
               `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>","hasCurvedSides":<bool>,"sideBowFrac":<0.0-0.14>}`,
-              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door = count ONLY the thin vertical wood BARS inside the glass (do NOT count glass panes — e.g. 3 panes means mullionCount: 2, 4 panes means mullionCount: 3! Range 0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasCurvedSides/sideBowFrac (true if the left/right vertical cabinet sides bow/curve smoothly outward like coopered panels), hasBowFront/bowDir (concave inward vs convex outward front curve), hasArchedTop (true if the top cabinet slab curves/arches even gently across the front elevation — check the silhouette against the background!), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
+              `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door = count ONLY the thin vertical wood BARS inside the glass (do NOT count glass panes — e.g. 3 panes means mullionCount: 2, 4 panes means mullionCount: 3! Range 0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasCurvedSides/sideBowFrac (true if the left/right vertical cabinet sides bow/curve smoothly outward like coopered panels), hasBowFront/bowDir (true ONLY if the FRONT glass edge itself visibly curves inward or outward; if the FRONT glass face is flat and only the LEFT/RIGHT side panels curve outward, set hasBowFront: false and hasCurvedSides: true), hasArchedTop (true if the top cabinet slab curves/arches even gently across the front elevation — check the silhouette against the background!), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
             if (hfOrthoParts.length > 0) {
@@ -16300,10 +16317,17 @@ Rules:
             const sw = Math.max(0.08, (Number(p.w) || 500) / 1000);
             const sh = Math.max(0.010, (Number(p.h) || 20) / 1000);
             const sd = Math.max(0.06, (Number(p.d) || 260) / 1000);
-            const bowM = (Number(p.bowMm) || 10) / 1000;
+            const bowM = (Number(p.bowMm) || 0) / 1000;
+            const sBowM = Math.max(0, (Number(p.sideBowMm) || 0) / 1000);
             const shp = new THREE.Shape();
-            shp.moveTo(-sw / 2, -sd / 2); shp.lineTo(sw / 2, -sd / 2); shp.lineTo(sw / 2, sd / 2);
-            shp.quadraticCurveTo(0, sd / 2 - bowM * 2, -sw / 2, sd / 2);
+            // rotateX(-PI/2): y=+sd/2 -> z=-sd/2 (FLAT BACK), y=-sd/2 -> z=+sd/2 (FRONT)
+            shp.moveTo(-sw / 2, sd / 2);
+            shp.lineTo(sw / 2, sd / 2);
+            if (sBowM > 0.001) shp.quadraticCurveTo(sw / 2 + sBowM * 1.45, 0, sw / 2, -sd / 2);
+            else shp.lineTo(sw / 2, -sd / 2);
+            if (Math.abs(bowM) > 0.001) shp.quadraticCurveTo(0, -sd / 2 + bowM * 2, -sw / 2, -sd / 2);
+            else shp.lineTo(-sw / 2, -sd / 2);
+            if (sBowM > 0.001) shp.quadraticCurveTo(-sw / 2 - sBowM * 1.45, 0, -sw / 2, sd / 2);
             shp.closePath();
             geo = new THREE.ExtrudeGeometry(shp, { depth: sh, bevelEnabled: false, curveSegments: 20 });
             geo.rotateX(-Math.PI / 2);
@@ -16537,13 +16561,13 @@ Rules:
         const cBotY = standH + lipH;
         const cInnerH = Math.max(160, caseH - lipH - topT - botT);
         const cMidY = cBotY + botT + cInnerH / 2;
-        const slabShape = hasBowFront ? 'bow_slab' : 'box';
-
-        add('Bottom Plinth Lip', W + 2, lipH, D + 2, 0, standH + lipH / 2, 0, 'accent', 0, 0.02, 0, 0, 0, slabShape, { bowMm });
-        add('Bottom Cabinet Slab', W, botT, D, 0, cBotY + botT / 2, 0, 'primary', 0, 0.05, 0, 0, 0, slabShape, { bowMm });
-        add('Top Cabinet Slab', W + 4, topT + (hasArch ? 12 : 0), D + 4, 0, H - (topT + (hasArch ? 12 : 0)) / 2, 0, 'primary', 0, 0.24, 0, 0, 0, hasArch ? 'arch_rail' : slabShape, hasArch ? { archRiseTop: 14, archRiseBot: 0, archEndDrop: 0 } : { bowMm });
         const hasCurvedSides = !!spec?.hasCurvedSides;
         const sideBowMm = hasCurvedSides ? Math.round(Math.max(16, D * (Number(spec?.sideBowFrac) || 0.095))) : 0;
+        const slabShape = (hasBowFront || hasCurvedSides) ? 'bow_slab' : 'box';
+
+        add('Bottom Plinth Lip', W + 2, lipH, D + 2, 0, standH + lipH / 2, 0, 'accent', 0, 0.02, 0, 0, 0, slabShape, { bowMm, sideBowMm });
+        add('Bottom Cabinet Slab', W, botT, D, 0, cBotY + botT / 2, 0, 'primary', 0, 0.05, 0, 0, 0, slabShape, { bowMm, sideBowMm });
+        add('Top Cabinet Slab', W + 4, topT + (hasArch ? 12 : 0), D + 4, 0, H - (topT + (hasArch ? 12 : 0)) / 2, 0, 'primary', 0, 0.24, 0, 0, 0, (hasArch && !hasBowFront && !hasCurvedSides) ? 'arch_rail' : slabShape, (hasArch && !hasBowFront && !hasCurvedSides) ? { archRiseTop: 14, archRiseBot: 0, archEndDrop: 0 } : { bowMm, sideBowMm });
         if (hasCurvedSides) {
           add('Left Coopered Side', sideT, cInnerH, D - 8, -W / 2, cMidY, -2, 'primary', -0.18, 0.12, 0, 0, 0, 'coopered_side', { sideBowMm, sideDir: -1 });
           add('Right Coopered Side', sideT, cInnerH, D - 8, W / 2, cMidY, -2, 'primary', 0.18, 0.12, 0, 0, 0, 'coopered_side', { sideBowMm, sideDir: 1 });
@@ -16551,7 +16575,7 @@ Rules:
           add('Left Side Panel', sideT, cInnerH, D - 8, -W / 2 + sideT / 2, cMidY, -2, 'primary', -0.18, 0.12, 0);
           add('Right Side Panel', sideT, cInnerH, D - 8, W / 2 - sideT / 2, cMidY, -2, 'primary', 0.18, 0.12, 0);
         }
-        add('Interior Back Panel', W - sideT * 2 + 8, cInnerH + 6, 10, 0, cMidY, -D / 2 + 10, 'primary', 0, 0.12, -0.22);
+        add('Interior Back Panel', W - sideT * 2 + 8, cInnerH + 6, 10, 0, cMidY, -D / 2 + 10, 'interior', 0, 0.12, -0.22);
 
         for (let s = 1; s <= sCount; s++) {
           const sy = cBotY + botT + (cInnerH * s) / (sCount + 1);
