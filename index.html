@@ -3678,6 +3678,32 @@
         const ptsRay = new THREE.Raycaster();
         const ptsNdc = new THREE.Vector2();
 
+        function _wfIsMeshSculptable(mesh) {
+          if (!mesh || !mesh.geometry || mesh.visible === false) return false;
+          if (mesh.userData && mesh.userData.sculptable === false) return false;
+          const pn = String(mesh.userData?.partName || '');
+          if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(pn)) return false;
+          const gp = mesh.geometry.parameters;
+          if (gp && Number.isFinite(gp.width) && Number.isFinite(gp.height) && Number.isFinite(gp.depth)) return true;
+          const info = (typeof _wfEnsureMeshSculptBounds === 'function') ? _wfEnsureMeshSculptBounds(mesh) : null;
+          if (!info) return false;
+          return Math.max(info.dims.w, info.dims.h, info.dims.d) >= 0.06;
+        }
+
+        function _wfCurrentSculptSig() {
+          const cnt = (typeof modelGroup !== 'undefined' && modelGroup && Array.isArray(modelGroup.children))
+            ? modelGroup.children.length : 0;
+          return `${state.influenceModelId || state.presetId || 'custom'}|${cnt}`;
+        }
+
+        function _wfGuardStaleSculpts() {
+          const sig = _wfCurrentSculptSig();
+          if (state._wfSculptSig && state._wfSculptSig !== sig) {
+            state.partSculpts = {};
+          }
+          state._wfSculptSig = sig;
+        }
+
         function ensureSubdividedBox(mesh) {
           if (!mesh || !mesh.geometry) return false;
           if (mesh.userData.__wfBasePos) return true;
@@ -3697,12 +3723,9 @@
           // snapshot existing vertices directly so ALL pieces are sculptable with all 9 control points!
           const pos = mesh.geometry.attributes && mesh.geometry.attributes.position;
           if (!pos || !pos.array || pos.array.length < 9) return false;
-          const pn = String(mesh.userData?.partName || '');
-          if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(pn)) return false;
+          if (!_wfIsMeshSculptable(mesh)) return false;
           const info = _wfEnsureMeshSculptBounds(mesh);
           if (!info) return false;
-          const maxDim = Math.max(info.dims.w, info.dims.h, info.dims.d);
-          if (maxDim < 0.06) return false;
           mesh.userData.__wfBasePos = new Float32Array(pos.array);
           mesh.children.forEach(ch => { if (ch.isLineSegments) ch.visible = false; });
           return true;
@@ -3710,8 +3733,7 @@
 
         function applySculptToMesh(mesh, sc) {
           if (!mesh || !sc) return;
-          const _pn = String(mesh.userData?.partName || '');
-          if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(_pn)) return;
+          if (!_wfIsMeshSculptable(mesh)) return;
           if (!ensureSubdividedBox(mesh)) return;
           const base = mesh.userData.__wfBasePos;
           const dims = mesh.userData.__wfBoxDims;
@@ -3985,6 +4007,7 @@
         }
 
         function applySavedPartSculpts() {
+          _wfGuardStaleSculpts();
           const items = getMoveableChildren();
           if (state.partSculpts) {
             Object.keys(state.partSculpts).forEach(k => {
@@ -4106,12 +4129,7 @@
             }
           }
           // 2) Otherwise tap ANYWHERE on a piece to select & freely sculpt that exact spot
-          const items = getMoveableChildren().filter(m => {
-            if (!m || m.visible === false) return false;
-            const pn = String(m.userData?.partName || '');
-            if (/elbow|junction|tip|finial|pin|plug|screw|cap/i.test(pn)) return false;
-            return true;
-          });
+          const items = getMoveableChildren().filter(m => _wfIsMeshSculptable(m));
           const partHits = ptsRay.intersectObjects(items, false);
           if (partHits.length > 0) {
             const hit = partHits[0];
@@ -14009,7 +14027,7 @@ Rules:
           capR.position.copy(pBackTop);
           capR.position.x += sx * 0.24 * exp; capR.position.y += 0.12 * exp;
           capR.castShadow = true;
-          capR.userData = { partName: sx < 0 ? 'Left Rear Tip' : 'Right Rear Tip', ex: sx * 0.24, ey: 0.12, ez: 0 };
+          capR.userData = { partName: sx < 0 ? 'Left Rear Tip' : 'Right Rear Tip', sculptable: false, ex: sx * 0.24, ey: 0.12, ez: 0 };
           modelGroup.add(capR);
 
           // Sculpted bowed side rail joining front & rear legs organically
@@ -14023,14 +14041,14 @@ Rules:
           knF.position.copy(pFrontTop);
           knF.position.x += sx * 0.22 * exp; knF.position.y += 0.10 * exp; knF.position.z += 0.10 * exp;
           knF.castShadow = true;
-          knF.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', ex: sx * 0.22, ey: 0.10, ez: 0.10 };
+          knF.userData = { partName: sx < 0 ? 'Left Arm Elbow' : 'Right Arm Elbow', sculptable: false, ex: sx * 0.22, ey: 0.10, ez: 0.10 };
           modelGroup.add(knF);
 
           const knR = new THREE.Mesh(new THREE.SphereGeometry(0.0185, 16, 12), matPrimary);
           knR.position.copy(pRearArm);
           knR.position.x += sx * 0.20 * exp; knR.position.y += 0.08 * exp; knR.position.z -= 0.08 * exp;
           knR.castShadow = true;
-          knR.userData = { partName: sx < 0 ? 'Left Arm Junction' : 'Right Arm Junction', ex: sx * 0.20, ey: 0.08, ez: -0.08 };
+          knR.userData = { partName: sx < 0 ? 'Left Arm Junction' : 'Right Arm Junction', sculptable: false, ex: sx * 0.20, ey: 0.08, ez: -0.08 };
           modelGroup.add(knR);
         });
 
