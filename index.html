@@ -7965,7 +7965,7 @@
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = state.presetId;
       renderAll();
-      state.loadedProjectId = item.id || null; state.loadedInfRef = null;
+      state.loadedProjectId = item.id || null; state.loadedInfRef = null; state.customFreeformCode = item.customFreeformCode || '';
       state.loadedProjectName = item.name || '';
       if (typeof switchTab === 'function') switchTab('studio');
       if (item.selectedSpecs) {
@@ -8690,7 +8690,7 @@
             partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
             addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
             pointsMirror: !!state.pointsMirror,
-            ...(state.influenceModelId === '__custom_ai__' ? { customParts: state.customParts || [] } : {}),
+            ...(state.influenceModelId === '__custom_ai__' ? { customParts: state.customParts || [], customFreeformCode: state.customFreeformCode || '' } : {}),
             updatedAt: new Date().toISOString(),
           };
           saveInfluences(infs);
@@ -13366,6 +13366,7 @@ Rules:
     let infEditWorkIdx = null;
     let infWorkDraftPhotos = [];
     let infWorkDraftParts = null;
+    let infWorkDraftFreeform = '';
     let infPreviewTarget = null;
 
     function escInfHtml(s) {
@@ -15370,7 +15371,7 @@ Rules:
       const _fixKrenovDims = _exactModelId === 'krenov_cabinet_on_stand' && (Number(work.H) || 0) < 900;
       const _hasCP = Array.isArray(work.customParts) && work.customParts.length > 0;
       let _cpMismatch = false;
-      if (_hasCP && _fixKrenovDims) {
+      if (_hasCP && _exactModelId === 'krenov_cabinet_on_stand') {
         let mnX = Infinity, mxX = -Infinity, mnY = Infinity, mxY = -Infinity;
         work.customParts.forEach(p => {
           const hw = (Number(p.w) || 0) / 2, hh = (Number(p.h) || 0) / 2;
@@ -15382,13 +15383,21 @@ Rules:
         if (cpW > 0 && cpH > 0 && cpW > cpH * 1.15) _cpMismatch = true;
       }
       const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
-      if (_hasCP && !_cpMismatch && !_preferSculptedBuiltin) {
+      const _hasFF = typeof work.customFreeformCode === 'string' && work.customFreeformCode.trim().length > 20;
+      if (_hasFF && !_preferSculptedBuiltin) {
+        state.customFreeformCode = work.customFreeformCode;
+        state.customParts = _hasCP ? work.customParts.map(p => ({ ...p })) : [];
+        state.influenceModelId = '__custom_ai__';
+      } else if (_hasCP && !_cpMismatch && !_preferSculptedBuiltin) {
+        state.customFreeformCode = '';
         state.customParts = work.customParts.map(p => ({ ...p }));
         state.influenceModelId = '__custom_ai__';
       } else if (_exactModelId) {
+        state.customFreeformCode = '';
         state.customParts = [];
         state.influenceModelId = _exactModelId;
       } else {
+        state.customFreeformCode = '';
         state.customParts = [];
         state.influenceModelId = null;
       }
@@ -15407,7 +15416,7 @@ Rules:
       state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
       state.T = Number(work.T) || PRESETS[key].T;
       const BUILTIN_WOOD_PALETTES = {
-        krenov_cabinet_on_stand:    ['whiteOak',      'maple'],
+        krenov_cabinet_on_stand:    ['whiteOak',      'walnut'],
         finnjuhl_credenza:          ['teak',          'walnut'],
         perriand_meribel_stool:     ['whiteOak',      'whiteOak'],
         perriand_les_arcs_bench:    ['douglasFir',    'europeanAsh'],
@@ -16016,9 +16025,35 @@ Rules:
               : [];
             if (!clean.length) throw new Error('Template builder produced 0 parts');
 
-            // v20.20: Autonomous Self-Verification Loop (up to 2 passes)
+            // v20.57: Score-gated Autonomous Self-Verification Loop (up to 3 passes; keeps BEST candidate only!)
+            const _resolveVerifyWood = (rawName, rawHex) => {
+              const s = String(rawName || '').trim();
+              if (s && typeof WOODS === 'object' && WOODS[s]) return s;
+              const lo = s.toLowerCase();
+              const al = { oak: 'whiteOak', 'white oak': 'whiteOak', walnut: 'walnut', maple: 'maple', cherry: 'cherry', birch: 'birchPly', ebonized: 'ebonizedAsh', beech: 'europeanBeech', ash: 'europeanAsh', sapele: 'sapele', mahogany: 'sapele', teak: 'teak', iroko: 'iroko', wenge: 'wenge', padauk: 'padauk', fir: 'douglasFir', pine: 'douglasFir' };
+              if (al[lo]) return al[lo];
+              if (rawHex && typeof WOODS === 'object') {
+                const hs = String(rawHex).replace(/^#/, '');
+                if (/^[0-9a-f]{6}$/i.test(hs)) {
+                  const tr = [parseInt(hs.slice(0,2),16), parseInt(hs.slice(2,4),16), parseInt(hs.slice(4,6),16)];
+                  let best = null, bd = Infinity;
+                  Object.values(WOODS).forEach(w => {
+                    const ws = String(w.baseHex || '').replace(/^#/, '');
+                    if (!/^[0-9a-f]{6}$/i.test(ws)) return;
+                    const d = (tr[0]-parseInt(ws.slice(0,2),16))**2 + (tr[1]-parseInt(ws.slice(2,4),16))**2 + (tr[2]-parseInt(ws.slice(4,6),16))**2;
+                    if (d < bd) { bd = d; best = w.id; }
+                  });
+                  if (best) return best;
+                }
+              }
+              return 'whiteOak';
+            };
             let finalMatchScore = null;
+            let bestScore = -1;
             let bestParts = clean;
+            let bestSpec = { ...rawSpec };
+            let candParts = clean;
+            let candSpec = { ...rawSpec };
             const verifyModelName = activeModelName || 'gemini-3.6-flash';
             const _imgPartsForVerify = [];
             for (let vi = 0; vi < Math.min(3, imgs.length); vi++) {
@@ -16032,23 +16067,25 @@ Rules:
               } catch (_) {}
             }
             if (_imgPartsForVerify.length > 0 && typeof window._wfRenderCustomPartsSnapshots === 'function') {
-              for (let pass = 1; pass <= 2; pass++) {
+              for (let pass = 1; pass <= 3; pass++) {
                 try {
-                  setSt(`Step 6/6: Self-checking 3D render vs photo (pass ${pass}/2)…`);
-                  const snaps = window._wfRenderCustomPartsSnapshots(bestParts, W, D, H, rawSpec.primaryWood || 'cherry', rawSpec.accentWood || rawSpec.primaryWood || 'cherry');
+                  const _vPW = _resolveVerifyWood(candSpec.primaryWood, candSpec.primaryWoodHex);
+                  const _vAW = _resolveVerifyWood(candSpec.accentWood || _vPW, candSpec.accentWoodHex || candSpec.primaryWoodHex);
+                  setSt(`Step 6/6: Self-checking 3D render vs photo (pass ${pass}/3)…`);
+                  const snaps = window._wfRenderCustomPartsSnapshots(candParts, W, D, H, _vPW, _vAW);
                   if (!snaps || snaps.length === 0) break;
                   const _sil = (typeof window._wfComputeSilhouetteScore === 'function' && imgs[0] && snaps[0]?.dataUrl)
                     ? await window._wfComputeSilhouetteScore(imgs[0], snaps[0].dataUrl)
                     : null;
-                  if (_sil) setSt(`Step 6/6: ${verifyModelName} check (pass ${pass}/2 · IoU ${_sil.iou}%)…`);
+                  if (_sil) setSt(`Step 6/6: ${verifyModelName} check (pass ${pass}/3 · IoU ${_sil.iou}%)…`);
                   const vParts = [
                     {
                       text: [
                         `You are a strict master cabinetmaker visually verifying a 3D CAD render against real reference photos.`,
                         `First images = REAL REFERENCE PHOTOS. Final images = WOODFLOW'S CURRENT 3D RENDER (FRONT_RENDER, THREE_QUARTER_RENDER).`,
                         _sil ? `OBJECTIVE PIXEL SILHOUETTE MEASUREMENT: ${_sil.note}` : '',
-                        `Current JSON spec: ${JSON.stringify(rawSpec)}`,
-                        `Check carefully for mismatches: (1) legHeightFrac measured directly from photo pixels (floor-to-cabinet-bottom / total-height) compared side-by-side against FRONT_RENDER, (2) extra corner cage posts rising above cabinet, (3) drawers present or absent, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood BARS per door (remember: 3 glass panes = 2 mullions, NOT 3!), (7) curvilinear/arched top slab silhouette vs dead-flat rectangle, (8) curved outward-bowed coopered side panels (hasCurvedSides) AND concave/convex front bow, (9) EXACT doorCount (1 single door vs 2 double doors!) and pullSide ('left' vs 'right' for single door) & shelfCount, (10) tapered vs straight legs, (11) REAL wood tone (blonde oak = whiteOak, NOT walnut!), (12) open-frame wooden chair (isUpholstered=false, seatType=cord/wood, backStyle=curved_rail/slats, hasArmrests) vs puffy upholstered armchair.`,
+                        `Current JSON spec: ${JSON.stringify(candSpec)}`,
+                        `Check ALL 15 items strictly: (1) legHeightFrac measured from photo pixels (floor-to-cabinet-bottom / total-height), (2) extra corner cage posts rising above cabinet, (3) drawers present/absent and exact column/row count, (4) open double-arched front apron vs flat rail, (5) solid wood doors vs transparent GLASS doors, (6) exact vertical wood BARS per door (3 panes = 2 mullions, NOT 3!), (7) curvilinear/arched top slab vs flat rectangle, (8) curved outward-bowed coopered side panels AND concave/convex front bow, (9) EXACT doorCount (1, 2, 3, or 4 doors!) and pullSide ('left'|'right') & shelfCount, (10) tapered/splayed/slab vs straight legs, (11) REAL wood species from ALL 14 options (walnut, whiteOak, maple, cherry, birchPly, ebonizedAsh, europeanBeech, europeanAsh, sapele, teak, iroko, wenge, padauk, douglasFir) + exact primaryWoodHex & accentWoodHex, (12) uniform single-wood piece vs two-tone contrast (set accentWood = primaryWood when the whole piece is one wood!), (13) open-frame wood chair vs upholstered armchair, (14) left/center/right open bays & cubbies, (15) overall upright tall-vs-wide orientation.`,
                         `Return ONLY valid JSON: {"matchScore": 0-100, "issues": ["short issue 1"], "correctedSpec": { ...complete updated spec using the same keys... }}`,
                       ].join('\n')
                     },
@@ -16081,20 +16118,27 @@ Rules:
                   const vTxt = vData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                   const vJson = JSON.parse(vTxt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim());
                   const _llmScore = Number.isFinite(Number(vJson.matchScore)) ? Math.round(Number(vJson.matchScore)) : null;
-                  finalMatchScore = (_sil && _llmScore !== null) ? Math.round(0.45 * _sil.score + 0.55 * _llmScore) : (_llmScore ?? (_sil ? _sil.score : null));
-                  if (finalMatchScore !== null && finalMatchScore >= 92) break;
-                  if (vJson && vJson.correctedSpec && typeof vJson.correctedSpec === 'object') {
-                    const nextSpec = { ...rawSpec, ...vJson.correctedSpec };
+                  const _curScore = (_sil && _llmScore !== null) ? Math.round(0.45 * _sil.score + 0.55 * _llmScore) : (_llmScore ?? (_sil ? _sil.score : null));
+                  if (_curScore !== null && _curScore >= bestScore) {
+                    bestScore = _curScore;
+                    finalMatchScore = _curScore;
+                    bestParts = candParts;
+                    bestSpec = { ...candSpec };
+                  }
+                  if (_curScore !== null && _curScore >= 92) break;
+                  if (pass < 3 && vJson && vJson.correctedSpec && typeof vJson.correctedSpec === 'object') {
+                    const nextSpec = { ...candSpec, ...vJson.correctedSpec };
                     const rebuilt = window.wfBuildFromTemplate(nextSpec, W, D, H, 18);
                     if (Array.isArray(rebuilt) && rebuilt.length > 0) {
-                      rawSpec = nextSpec;
-                      bestParts = rebuilt;
+                      candSpec = nextSpec;
+                      candParts = rebuilt;
                     } else break;
                   } else break;
                 } catch (_) {
                   break;
                 }
               }
+              rawSpec = bestSpec;
             }
             if (bestParts !== clean) {
               clean.length = 0;
@@ -16150,6 +16194,141 @@ Rules:
               window._wfLastAiWood = { primaryWood: state.primaryWood, accentWood: state.accentWood };
             }
             infWorkDraftParts = clean;
+            infWorkDraftFreeform = '';
+
+            // v20.59: Step 7/7 — Blueprint-First + Per-Region Wood + Multi-View Edge/Silhouette + Iterative Repair (max 2 rounds)
+            if (_imgPartsForVerify.length > 0 && typeof window._wfValidateAndBuildFreeform === 'function' && typeof window._wfRenderFreeformSnapshots === 'function' && geminiKey) {
+              try {
+                const ffEp = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(verifyModelName)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+                const _callGem = async (parts, temp = 0.15, maxTok = 4096, timeoutMs = 60000) => {
+                  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                  const tmr = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+                  try {
+                    const res = await fetch(ffEp, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        contents: [{ parts }],
+                        generationConfig: { temperature: temp, maxOutputTokens: maxTok },
+                      }),
+                      signal: ctrl ? ctrl.signal : undefined,
+                    });
+                    if (!res || !res.ok) return '';
+                    const data = await res.json().catch(() => ({}));
+                    return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                  } finally {
+                    if (tmr) clearTimeout(tmr);
+                  }
+                };
+                const _scoreFreeform = async (snaps) => {
+                  if (!snaps || !snaps.length || !imgs[0]) return null;
+                  const sil = (typeof window._wfComputeSilhouetteScore === 'function')
+                    ? await window._wfComputeSilhouetteScore(imgs[0], snaps[0].dataUrl)
+                    : null;
+                  const edge = (typeof window._wfComputeEdgeScore === 'function')
+                    ? await window._wfComputeEdgeScore(imgs[0], snaps[0].dataUrl)
+                    : null;
+                  if (!sil && !edge) return null;
+                  const silS = sil ? sil.score : (edge ? edge.edgeScore : 0);
+                  const edgeS = edge ? edge.edgeScore : silS;
+                  const combined = Math.round(0.70 * silS + 0.30 * edgeS);
+                  const note = [sil?.note, edge?.note].filter(Boolean).join(' · ');
+                  return { combined, silScore: silS, edgeScore: edgeS, note };
+                };
+                const _cleanCode = (raw) => String(raw || '').replace(/^```(?:js|javascript)?\s*/i, '').replace(/```\s*$/i, '').trim();
+
+                // 1) Per-region wood sampling from reference photo (<canvas>, $0)
+                setSt('Step 7/7: Sampling wood regions & blueprint…');
+                const sampledWood = (typeof window._wfSampleWoodRegions === 'function' && imgs[0])
+                  ? await window._wfSampleWoodRegions(imgs[0])
+                  : null;
+                const ffWoodP = _resolveWood(rawSpec.primaryWood, rawSpec.primaryWoodHex) || sampledWood?.primaryWood || 'whiteOak';
+                const ffWoodA = _resolveWood(rawSpec.accentWood, rawSpec.accentWoodHex) || sampledWood?.accentWood || ffWoodP;
+                if (!_detP && sampledWood?.primaryWood) {
+                  state.primaryWood = ffWoodP;
+                  state.accentWood = ffWoodA;
+                  window._wfLastAiWood = { primaryWood: ffWoodP, accentWood: ffWoodA };
+                }
+
+                // 2) Blueprint-first JSON spec before generating code
+                let blueprintTxt = '';
+                try {
+                  const bpPrompt = [
+                    'Return a compact JSON structural blueprint for the furniture piece in the photos. NO markdown, NO prose.',
+                    `Target outer dimensions: W=${W}mm, D=${D}mm, H=${H}mm.`,
+                    `Canvas-sampled woods: upper/carcase=${ffWoodP} (${sampledWood?.primaryHex || 'n/a'}), lower/base=${ffWoodA} (${sampledWood?.accentHex || 'n/a'}).`,
+                    'JSON keys: {"baseHeightMm":number,"baseStyle":string,"legCount":number,"legProfile":string,"bayCount":number,"doorCount":number,"doorType":"none"|"sliding"|"hinged"|"drop","drawerCount":number,"openShelfCount":number,"primaryPartRole":string,"accentPartRole":string,"hasRoundedOverhang":boolean,"keyDetails":[string]}',
+                  ].join('\n');
+                  const bpRaw = await _callGem([{ text: bpPrompt }, ..._imgPartsForVerify], 0.1, 700, 35000);
+                  blueprintTxt = bpRaw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+                } catch (_) { blueprintTxt = ''; }
+
+                // 3) Initial Three.js builder generation from locked blueprint + photos
+                setSt('Step 7/7: Generating custom parametric 3D model…');
+                const ffPrompt = [
+                  'You are a master furniture CAD engineer writing clean Three.js geometry code for WoodFlow.',
+                  `Build the EXACT furniture piece shown in the reference photos at real-world dimensions W=${(W/1000).toFixed(3)} m, D=${(D/1000).toFixed(3)} m, H=${(H/1000).toFixed(3)} m, T=0.020 m.`,
+                  blueprintTxt ? `LOCKED STRUCTURAL BLUEPRINT (follow strictly): ${blueprintTxt}` : '',
+                  'Origin: floor is y = 0, centered on x = 0 and z = 0, front faces +z.',
+                  'Available arguments (DO NOT use window, document, fetch, eval, Function, or external libs):',
+                  'W, D, H, T, THREE, matPrimary, matAccent, glassMat, metalDark, brassMat, edgeMat, addMesh(geo, mat, x, y, z, rx=0, ry=0, rz=0, addEdges=false), addBox(w, h, d, x, y, z, role="primary")',
+                  'Roles for addBox: "primary", "accent", "glass", "brass", "dark". Use THREE.BoxGeometry, THREE.CylinderGeometry, THREE.ExtrudeGeometry, THREE.Shape, THREE.CatmullRomCurve3, THREE.TubeGeometry as needed.',
+                  'Reproduce EVERY visible detail accurately: exact leg angle/taper/curve, exact open bays vs drawers vs shelves, exact sliding/hinged door count with non-colliding bypass Z tracks (28mm pitch if 3+ doors), vertical vs horizontal proportions, rounded overhanging slabs, scooped pulls, glass mullions (3 panes = 2 bars), floating cradles, brass spacer pins.',
+                  'Return ONLY raw JavaScript code body (NO markdown fences, NO explanation).',
+                ].filter(Boolean).join('\n');
+
+                let bestCode = '';
+                let bestScore = -1;
+                let bestSnaps = [];
+                let bestNote = '';
+                const initRaw = await _callGem([{ text: ffPrompt }, ..._imgPartsForVerify], 0.15, 4096, 60000);
+                let curCode = _cleanCode(initRaw);
+                if (curCode) {
+                  const curSnaps = window._wfRenderFreeformSnapshots(curCode, W, D, H, ffWoodP, ffWoodA);
+                  const curSc = await _scoreFreeform(curSnaps);
+                  if (curSc) {
+                    bestCode = curCode; bestScore = curSc.combined; bestSnaps = curSnaps; bestNote = curSc.note;
+                  }
+                }
+
+                // 4) Iterative code-repair loop (capped at 2 patch rounds) using FRONT + SIDE + 3Q renders
+                for (let round = 1; round <= 2 && bestCode && bestScore < 84; round++) {
+                  setSt(`Step 7/7: Refining 3D geometry (pass ${round}/2 · ${bestScore}%)…`);
+                  const snapParts = [];
+                  for (const s of bestSnaps) {
+                    const m = s.dataUrl.match(/^data:(image\/\w+);base64,(.+)$/);
+                    if (m) snapParts.push({ text: `Current ${s.label} render:` }, { inlineData: { mimeType: m[1], data: m[2] } });
+                  }
+                  const fixPrompt = [
+                    'You are repairing Three.js furniture CAD code for WoodFlow.',
+                    `Compare the reference photos against the current FRONT, SIDE, and 3Q renders (score ${bestScore}%: ${bestNote}).`,
+                    blueprintTxt ? `LOCKED BLUEPRINT: ${blueprintTxt}` : '',
+                    'Fix the largest geometric mismatches: silhouette proportions, base height & leg splay/curve, depth/overhangs in the SIDE view, exact door/drawer/shelf/bay counts, and any colliding sliding door tracks.',
+                    `Keep dimensions W=${(W/1000).toFixed(3)} m, D=${(D/1000).toFixed(3)} m, H=${(H/1000).toFixed(3)} m, T=0.020 m.`,
+                    'Current code:',
+                    bestCode,
+                    'Return ONLY the complete updated raw JavaScript code body (NO markdown fences, NO explanation).',
+                  ].filter(Boolean).join('\n');
+                  const fixRaw = await _callGem([{ text: fixPrompt }, ..._imgPartsForVerify, ...snapParts], 0.12, 4096, 60000);
+                  const fixCode = _cleanCode(fixRaw);
+                  if (!fixCode || fixCode === bestCode) continue;
+                  const fixSnaps = window._wfRenderFreeformSnapshots(fixCode, W, D, H, ffWoodP, ffWoodA);
+                  const fixSc = await _scoreFreeform(fixSnaps);
+                  if (fixSc && fixSc.combined > bestScore) {
+                    bestCode = fixCode; bestScore = fixSc.combined; bestSnaps = fixSnaps; bestNote = fixSc.note;
+                  }
+                }
+
+                const baseScore = (finalMatchScore !== null) ? finalMatchScore : 0;
+                if (bestCode && bestScore >= baseScore - 2) {
+                  infWorkDraftFreeform = bestCode;
+                  finalMatchScore = Math.max(baseScore, Math.round(bestScore));
+                }
+              } catch (_) {
+                infWorkDraftFreeform = '';
+              }
+            }
+
             const validJoints = ['none', 'dowels', 'mortise', 'dovetail', 'box', 'dado', 'domino'];
             if (rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) && state.jointType) {
               // Store suggestion without overriding user's explicit halfLapDovetail rule
@@ -16159,8 +16338,9 @@ Rules:
             }
             _rerenderKeepDraft();
             const jLbl = rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) ? ` · ${rawSpec.recommendedJoint}` : '';
+            const modeLbl = infWorkDraftFreeform ? ' · Freeform 3D' : '';
             const scoreLbl = finalMatchScore !== null ? ` · ${finalMatchScore}% match` : '';
-            showToast(hfDone ? `HF mesh + ${clean.length} parts${scoreLbl}${jLbl} ready!` : `Built ${clean.length} parts${scoreLbl}${jLbl} — tap Save to keep`);
+            showToast(hfDone ? `HF mesh + ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} ready!` : `Built ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} — tap Save to keep`);
           } catch (err) {
             const _rawM = String(err?.message || '');
             const msg = (err && err.name === 'AbortError')
@@ -16236,6 +16416,7 @@ Rules:
               photo: photoFinal,
               photos: photosFinal,
               customParts: Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? infWorkDraftParts.map(p => ({ ...p })) : null,
+              customFreeformCode: infWorkDraftFreeform || (prev.customFreeformCode || ''),
               sourceUrl: sourceUrl || '',
               sourceLabel: sourceLabel || (sourceUrl ? prev.sourceLabel : ''),
               userEdited: true,
@@ -16254,6 +16435,7 @@ Rules:
               photo: photoFinal,
               photos: photosFinal,
               customParts: Array.isArray(infWorkDraftParts) && infWorkDraftParts.length ? infWorkDraftParts.map(p => ({ ...p })) : null,
+              customFreeformCode: infWorkDraftFreeform || '',
               sourceUrl: sourceUrl || '',
               sourceLabel: sourceLabel || '',
               isCustom: true,
@@ -16264,7 +16446,7 @@ Rules:
           infEditWorkIdx = null;
           infWorkDraftPhotos = [];
           infWorkDraftParts = null;
-          infWorkDraftParts = null;
+          infWorkDraftFreeform = '';
           renderInfluences();
           showToast(wasEdit ? `Updated "${title}"` : `Added "${title}" to ${target.name}`);
         });
@@ -16765,6 +16947,259 @@ Rules:
         const fn = new Function('W', 'D', 'H', 'T', 'THREE', 'matPrimary', 'matAccent', 'glassMat', 'metalDark', 'brassMat', 'edgeMat', 'addMesh', 'addBox', trimmed);
         fn(W, D, H, T, THREE, matPrimary, matAccent, glassMat, metalDark, brassMat, edgeMat, addMesh, addBox);
         return meshCount > 0 ? { group, meshCount } : null;
+      } catch (_) {
+        return null;
+      }
+    };
+
+    // ===== v20.59: Offscreen Multi-View Snapshot Renderer (FRONT, SIDE, 3Q) for Freeform Three.js Builder =====
+    window._wfRenderFreeformSnapshots = function(codeStr, Wmm, Dmm, Hmm, primaryWoodKey, accentWoodKey) {
+      if (!codeStr || typeof THREE === 'undefined' || !THREE.WebGLRenderer) return [];
+      let r = null;
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+        r.setSize(size, size, false);
+        r.setClearColor(0x1f2024, 1);
+        const sc = new THREE.Scene();
+        sc.add(new THREE.AmbientLight(0xffffff, 0.92));
+        const d1 = new THREE.DirectionalLight(0xffffff, 0.95);
+        d1.position.set(2.4, 3.8, 3.2);
+        sc.add(d1);
+        const d2 = new THREE.DirectionalLight(0xffffff, 0.42);
+        d2.position.set(-2.2, 1.8, -2.6);
+        sc.add(d2);
+        const pHex = (typeof WOODS === 'object' && WOODS[primaryWoodKey]?.baseHex) ? WOODS[primaryWoodKey].baseHex : '#B69469';
+        const aHex = (typeof WOODS === 'object' && WOODS[accentWoodKey]?.baseHex) ? WOODS[accentWoodKey].baseHex : pHex;
+        const matP = new THREE.MeshStandardMaterial({ color: pHex, roughness: 0.62, metalness: 0.04 });
+        const matA = new THREE.MeshStandardMaterial({ color: aHex, roughness: 0.62, metalness: 0.04 });
+        const matG = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.16 });
+        const matD = new THREE.MeshStandardMaterial({ color: 0x35353c, metalness: 0.72, roughness: 0.35 });
+        const matB = new THREE.MeshStandardMaterial({ color: 0xc5a04b, metalness: 0.85, roughness: 0.28 });
+        const eMat = new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.35 });
+        const W = Math.max(0.15, (Number(Wmm) || 1200) / 1000);
+        const D = Math.max(0.15, (Number(Dmm) || 450) / 1000);
+        const H = Math.max(0.15, (Number(Hmm) || 760) / 1000);
+        const built = window._wfValidateAndBuildFreeform(codeStr, W, D, H, 0.020, THREE, matP, matA, matG, matD, matB, eMat);
+        if (!built || !built.group || built.meshCount < 4) { r.dispose(); return []; }
+        sc.add(built.group);
+        const box = new THREE.Box3().setFromObject(built.group);
+        const ctr = new THREE.Vector3(); box.getCenter(ctr);
+        const sz = new THREE.Vector3(); box.getSize(sz);
+        const maxDim = Math.max(sz.x, sz.y, sz.z, 0.2);
+        const dist = maxDim * 2.15;
+        const cam = new THREE.PerspectiveCamera(34, 1, 0.05, 50);
+        const snaps = [];
+        [
+          ['FRONT', 0, ctr.y + maxDim * 0.04, dist],
+          ['SIDE', dist, ctr.y + maxDim * 0.04, 0],
+          ['3Q', dist * 0.68, ctr.y + maxDim * 0.34, dist * 0.76],
+        ].forEach(([label, cx, cy, cz]) => {
+          cam.position.set(cx, cy, cz);
+          cam.lookAt(ctr);
+          r.render(sc, cam);
+          snaps.push({ label, dataUrl: canvas.toDataURL('image/jpeg', 0.82) });
+        });
+        r.dispose();
+        return snaps;
+      } catch (_) {
+        try { if (r) r.dispose(); } catch (__) {}
+        return [];
+      }
+    };
+
+    // ===== v20.59: Lightweight In-Browser Sobel Edge-Map Similarity Score (0–100) =====
+    window._wfComputeEdgeScore = async function(refDataUrl, renderDataUrl) {
+      if (!refDataUrl || !renderDataUrl || typeof Image === 'undefined') return null;
+      const loadImg = (src) => new Promise((res) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+      const extractEdges = (img, isRenderBgDark) => {
+        const S = 96;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.fillStyle = isRenderBgDark ? '#1f2024' : '#ffffff';
+        ctx.fillRect(0, 0, S, S);
+        const sc = Math.min(S / img.width, S / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+        const data = ctx.getImageData(0, 0, S, S).data;
+        let br = 0, bg = 0, bb = 0, bn = 0;
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            if (x < 3 || x >= S - 3 || y < 3 || y >= S - 3) {
+              const i = (y * S + x) * 4;
+              br += data[i]; bg += data[i + 1]; bb += data[i + 2]; bn++;
+            }
+          }
+        }
+        br /= bn; bg /= bn; bb /= bn;
+        const thresh = isRenderBgDark ? 20 : 34;
+        let minX = S, minY = S, maxX = -1, maxY = -1, fgCount = 0;
+        const lum = new Float32Array(S * S);
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const i = (y * S + x) * 4;
+            lum[y * S + x] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+            if (Math.hypot(data[i] - br, data[i + 1] - bg, data[i + 2] - bb) > thresh) {
+              fgCount++;
+              if (x < minX) minX = x; if (x > maxX) maxX = x;
+              if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (fgCount < 25 || maxX <= minX + 4 || maxY <= minY + 4) return null;
+        const N = 64;
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        const fsc = Math.min(N / bw, N / bh);
+        const offX = (N - bw * fsc) / 2, offY = (N - bh * fsc) / 2;
+        const g = new Float32Array(N * N);
+        for (let ny = 0; ny < N; ny++) {
+          const sy = Math.max(0, Math.min(S - 1, Math.round(minY + (ny - offY) / fsc)));
+          for (let nx = 0; nx < N; nx++) {
+            const sx = Math.max(0, Math.min(S - 1, Math.round(minX + (nx - offX) / fsc)));
+            g[ny * N + nx] = lum[sy * S + sx];
+          }
+        }
+        const mags = new Float32Array(N * N);
+        const nz = [];
+        for (let y = 1; y < N - 1; y++) {
+          for (let x = 1; x < N - 1; x++) {
+            const gx = -g[(y-1)*N+(x-1)] + g[(y-1)*N+(x+1)] - 2*g[y*N+(x-1)] + 2*g[y*N+(x+1)] - g[(y+1)*N+(x-1)] + g[(y+1)*N+(x+1)];
+            const gy = -g[(y-1)*N+(x-1)] - 2*g[(y-1)*N+x] - g[(y-1)*N+(x+1)] + g[(y+1)*N+(x-1)] + 2*g[(y+1)*N+x] + g[(y+1)*N+(x+1)];
+            const m = Math.hypot(gx, gy);
+            mags[y * N + x] = m;
+            if (m > 18) nz.push(m);
+          }
+        }
+        if (nz.length < 20) return null;
+        nz.sort((a, b) => a - b);
+        const eThr = Math.max(28, nz[Math.floor(nz.length * 0.58)]);
+        const bin = new Uint8Array(N * N);
+        for (let i = 0; i < mags.length; i++) if (mags[i] >= eThr) bin[i] = 1;
+        const dil = new Uint8Array(N * N);
+        for (let y = 1; y < N - 1; y++) {
+          for (let x = 1; x < N - 1; x++) {
+            let any = 0;
+            for (let dy = -1; dy <= 1 && !any; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (bin[(y + dy) * N + (x + dx)]) { any = 1; break; }
+              }
+            }
+            dil[y * N + x] = any;
+          }
+        }
+        return { bin, dil };
+      };
+      try {
+        const [refImg, renImg] = await Promise.all([loadImg(refDataUrl), loadImg(renderDataUrl)]);
+        if (!refImg || !renImg) return null;
+        const eRef = extractEdges(refImg, false);
+        const eRen = extractEdges(renImg, true);
+        if (!eRef || !eRen) return null;
+        let hitRef = 0, totRef = 0, hitRen = 0, totRen = 0;
+        for (let i = 0; i < eRef.bin.length; i++) {
+          if (eRef.bin[i]) { totRef++; if (eRen.dil[i]) hitRef++; }
+          if (eRen.bin[i]) { totRen++; if (eRef.dil[i]) hitRen++; }
+        }
+        if (!totRef || !totRen) return null;
+        const prec = hitRen / totRen;
+        const rec = hitRef / totRef;
+        const edgeScore = Math.max(0, Math.min(100, Math.round((2 * prec * rec / Math.max(1e-6, prec + rec)) * 100)));
+        return { edgeScore, note: `Internal edge F1: ${edgeScore}%` };
+      } catch (_) {
+        return null;
+      }
+    };
+
+    // ===== v20.59: Per-Region Wood Color Sampler (upper carcase vs lower base) =====
+    window._wfSampleWoodRegions = async function(refDataUrl) {
+      if (!refDataUrl || typeof Image === 'undefined' || typeof WOODS !== 'object') return null;
+      const loadImg = (src) => new Promise((res) => {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = src;
+      });
+      const rgbToHex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+      const nearestWood = (r, g, b) => {
+        let bestK = null, bestD = Infinity;
+        for (const [k, w] of Object.entries(WOODS)) {
+          const h = (w && typeof w.baseHex === 'string') ? w.baseHex.replace('#', '') : '';
+          if (h.length !== 6) continue;
+          const wr = parseInt(h.slice(0, 2), 16), wg = parseInt(h.slice(2, 4), 16), wb = parseInt(h.slice(4, 6), 16);
+          const d = (r - wr) * (r - wr) * 0.30 + (g - wg) * (g - wg) * 0.59 + (b - wb) * (b - wb) * 0.11;
+          if (d < bestD) { bestD = d; bestK = k; }
+        }
+        return bestK;
+      };
+      try {
+        const img = await loadImg(refDataUrl);
+        if (!img) return null;
+        const S = 96;
+        const c = document.createElement('canvas');
+        c.width = S; c.height = S;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return null;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, S, S);
+        const sc = Math.min(S / img.width, S / img.height);
+        const dw = img.width * sc, dh = img.height * sc;
+        ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+        const data = ctx.getImageData(0, 0, S, S).data;
+        let br = 0, bg = 0, bb = 0, bn = 0;
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            if (x < 3 || x >= S - 3 || y < 3 || y >= S - 3) {
+              const i = (y * S + x) * 4;
+              br += data[i]; bg += data[i + 1]; bb += data[i + 2]; bn++;
+            }
+          }
+        }
+        br /= bn; bg /= bn; bb /= bn;
+        const fg = [];
+        let minY = S, maxY = -1;
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const i = (y * S + x) * 4;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            if (Math.hypot(r - br, g - bg, b - bb) > 34) {
+              const l = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (l > 28 && l < 238) {
+                fg.push([x, y, r, g, b, l]);
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+        }
+        if (fg.length < 30 || maxY <= minY + 4) return null;
+        const splitY = minY + (maxY - minY) * 0.62;
+        const avgTrimmed = (arr) => {
+          if (arr.length < 8) return null;
+          const sorted = arr.slice().sort((a, b) => a[5] - b[5]);
+          const lo = Math.floor(sorted.length * 0.25), hi = Math.ceil(sorted.length * 0.75);
+          let rr = 0, gg = 0, bb2 = 0, n = 0;
+          for (let i = lo; i < hi; i++) { rr += sorted[i][2]; gg += sorted[i][3]; bb2 += sorted[i][4]; n++; }
+          return n > 0 ? [rr / n, gg / n, bb2 / n] : null;
+        };
+        const upper = avgTrimmed(fg.filter(p => p[1] < splitY));
+        const lower = avgTrimmed(fg.filter(p => p[1] >= splitY));
+        if (!upper) return null;
+        const primaryHex = rgbToHex(upper[0], upper[1], upper[2]);
+        const primaryWood = nearestWood(upper[0], upper[1], upper[2]);
+        const accentRgb = lower || upper;
+        const accentHex = rgbToHex(accentRgb[0], accentRgb[1], accentRgb[2]);
+        const accentWood = nearestWood(accentRgb[0], accentRgb[1], accentRgb[2]) || primaryWood;
+        return { primaryWood, primaryHex, accentWood, accentHex };
       } catch (_) {
         return null;
       }
