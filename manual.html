@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WoodFlow Manual — v20.80</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #141416;
+    --panel-2: #1b1b1f;
+    --line: #2a2a30;
+    --text: #f5f5f5;
+    --muted: #a1a1aa;
+    --crimson: #e11d2e;
+    --crimson-soft: rgba(225, 29, 46, 0.16);
+    --green: #22c55e;
+    --blue: #3b82f6;
+    --amber: #f59e0b;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    font-size: 15px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+  aside {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+    background: #0e0e10;
+    padding: 20px 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--crimson);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+  }
+  .brand-name { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+  .brand-name span { color: var(--crimson); }
+  .ver-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--crimson);
+    color: #ffccd1;
+    background: var(--crimson-soft);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  nav a {
+    display: block;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 2px;
+    transition: background 0.15s, color 0.15s;
+  }
+  nav a:hover { background: var(--panel-2); color: #fff; }
+  .nav-group {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6b7280;
+    margin: 14px 10px 6px;
+    font-weight: 700;
+  }
+  main {
+    max-width: 980px;
+    padding: 36px 40px 80px;
+  }
+  header.hero {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px;
+    background: radial-gradient(circle at top right, rgba(225,29,46,0.14), transparent 55%), var(--panel);
+    margin-bottom: 32px;
+  }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: 30px;
+    letter-spacing: -0.02em;
+  }
+  header.hero p { margin: 0; color: var(--muted); max-width: 68ch; }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: #e4e4e7;
+  }
+  .chip.red { border-color: var(--crimson); background: var(--crimson-soft); color: #fff; }
+  .chip.green { border-color: var(--green); color: #bbf7d0; }
+  .chip.blue { border-color: var(--blue); color: #bfdbfe; }
+  section {
+    margin-bottom: 40px;
+    scroll-margin-top: 20px;
+  }
+  h2 {
+    font-size: 21px;
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    letter-spacing: -0.01em;
+  }
+  h2 .num { color: var(--crimson); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 15px; margin: 18px 0 8px; color: #fff; }
+  p { color: #d4d4d8; margin: 0 0 12px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin: 14px 0;
+  }
+  .diagram {
+    background: #0d0d10;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 14px 0;
+    overflow-x: auto;
+  }
+  .diagram svg { display: block; width: 100%; height: auto; max-width: 860px; margin: 0 auto; }
+  .caption {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 13.5px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { background: var(--panel-2); color: #fff; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    background: #202026;
+    color: #fca5a5;
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .ui-btn {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid #3f3f46;
+    background: #18181b;
+    color: #e4e4e7;
+    white-space: nowrap;
+  }
+  .ui-btn.active { background: var(--crimson); border-color: var(--crimson); color: #fff; }
+  .ui-btn.white { background: #fff; border-color: #fff; color: #0a0a0a; }
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .swatch {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--panel);
+    font-size: 12px;
+  }
+  .swatch-bar { height: 28px; }
+  .swatch-lbl { padding: 6px 8px; color: #e4e4e7; font-weight: 600; }
+  ul.clean { margin: 8px 0 12px; padding-left: 20px; color: #d4d4d8; }
+  ul.clean li { margin-bottom: 5px; }
+  .note {
+    border-left: 3px solid var(--crimson);
+    background: var(--crimson-soft);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    color: #ffe4e6;
+    font-size: 13.5px;
+    margin: 12px 0;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    main { padding: 22px 16px 60px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">W</div>
+      <div class="brand-name">Wood<span>Flow</span></div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <span class="ver-pill" style="margin-left:0;">woodflow-v20.80</span>
+    </div>
+    <nav>
+      <div class="nav-group">Overview</div>
+      <a href="#lifecycle">1. 6-Tab Lifecycle</a>
+      <a href="#library">2. Library &amp; Influences</a>
+      <a href="#viewport">3. Design Viewport &amp; Axes</a>
+      <div class="nav-group">Modeling Tools</div>
+      <a href="#move">4. Move, Multi, Snap &amp; Flush</a>
+      <a href="#align">5. Rotate &amp; Fraction Align</a>
+      <a href="#points">6. Points (Face Push/Pull)</a>
+      <div class="nav-group">Craft &amp; Output</div>
+      <a href="#joinery">7. Joinery &amp; Bar Stool Cutaway</a>
+      <a href="#woods">8. 14 Wood Species</a>
+      <a href="#outputs">9. Studio, Cuts, Plans &amp; Shop</a>
+      <a href="#models">10. 20 Built-In Models</a>
+      <div class="nav-group">Workflow</div>
+      <a href="#saving">11. Saving &amp; Reloading Rules</a>
+      <a href="#deploy">12. GitHub Pages &amp; iOS Update</a>
+      <a href="#changelog">13. Changelog</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <h1>WoodFlow Complete Manual <span class="ver-pill">v20.80</span></h1>
+      <p>Visual guide to every tab, modeling control, joinery rule, material, technical drawing, and save/sync behavior in WoodFlow — updated with every release.</p>
+      <div class="meta-row">
+        <span class="chip red">Metric Default (MM)</span>
+        <span class="chip">6-Tab Lifecycle</span>
+        <span class="chip">20 Built-In Schemas</span>
+        <span class="chip">14 Wood Species</span>
+        <span class="chip">8 Joint Types</span>
+        <span class="chip">HF ZeroGPU + Local 3D</span>
+      </div>
+    </header>
+
+    <section id="lifecycle">
+      <h2><span class="num">01</span>The 6-Tab Lifecycle</h2>
+      <p>Every woodworking project moves left to right across the bottom navigation bar:</p>
+      <div class="diagram">
+        <svg viewBox="0 0 840 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d2e"/>
+            </marker>
+          </defs>
+          <g font-family="system-ui, sans-serif" text-anchor="middle">
+            <rect x="8" y="20" width="116" height="76" rx="10" fill="#18181b" stroke="#3f3f46"/>
+            <text x="66" y="48" fill="#fff" font-size="13" font-weight="700">1. Library</text>
+            <text x="66" y="68" fill="#a1a1aa" font-size="10.5">Saved, Built-in</text>
+            <text x="66" y="82" fill="#a1a1aa" font-size="10.5">&amp; Influences</text>
+            <line x1="126" y1="58" x2="144" y2="58" stroke="#e11d2e" stroke-width="2" marker-end="url(#arr)"/>
+
+            <rect x="148" y="20" width="116" height="76" rx="10" fill="rgba(225,29,46,0.18)" stroke="#e11d2e" stroke-width="1.5"/>
+            <text x="206" y="48" fill="#fff" font-size="13" font-weight="700">2. Design</text>
+            <text x="206" y="68" fill="#fecdd3" font-size="10.5">Move · Points</text>
+            <text x="206" y="82" fill="#fecdd3" font-size="10.5">Joinery · Axes</text>
+            <line x1="266" y1="58" x2="284" y2="58" stroke="#e11d2e" stroke-width="2" marker-end="url(#arr)"/>
+
+            <rect x="288" y="20" width="116" height="76" rx="10" fill="#18181b" stroke="#3f3f46"/>
+            <text x="346" y="48" fill="#fff" font-size="13" font-weight="700">3. Studio</text>
+            <text x="346" y="68" fill="#a1a1aa" font-size="10.5">Read-Only View</text>
+            <text x="346" y="82" fill="#a1a1aa" font-size="10.5">+ Explode</text>
+            <line x1="406" y1="58" x2="424" y2="58" stroke="#e11d2e" stroke-width="2" marker-end="url(#arr)"/>
+
+            <rect x="428" y="20" width="116" height="76" rx="10" fill="#18181b" stroke="#3f3f46"/>
+            <text x="486" y="48" fill="#fff" font-size="13" font-weight="700">4. Cuts</text>
+            <text x="486" y="68" fill="#a1a1aa" font-size="10.5">Cut List, Kerf</text>
+            <text x="486" y="82" fill="#a1a1aa" font-size="10.5">&amp; Sheet Nest</text>
+            <line x1="546" y1="58" x2="564" y2="58" stroke="#e11d2e" stroke-width="2" marker-end="url(#arr)"/>
+
+            <rect x="568" y="20" width="116" height="76" rx="10" fill="#18181b" stroke="#3f3f46"/>
+            <text x="626" y="48" fill="#fff" font-size="13" font-weight="700">5. Plans</text>
+            <text x="626" y="68" fill="#a1a1aa" font-size="10.5">B&amp;W Shop Paper</text>
+            <text x="626" y="82" fill="#a1a1aa" font-size="10.5">Live SVG</text>
+            <line x1="686" y1="58" x2="704" y2="58" stroke="#e11d2e" stroke-width="2" marker-end="url(#arr)"/>
+
+            <rect x="708" y="20" width="124" height="76" rx="10" fill="#18181b" stroke="#3f3f46"/>
+            <text x="770" y="48" fill="#fff" font-size="13" font-weight="700">6. Shop</text>
+            <text x="770" y="68" fill="#a1a1aa" font-size="10.5">Finishes, Hardware</text>
+            <text x="770" y="82" fill="#a1a1aa" font-size="10.5">&amp; Cost Estimate</text>
+          </g>
+        </svg>
+        <div class="caption">Editing happens in <strong>Design</strong>; <strong>Studio</strong> stays strictly read-only with Explode/Unexplode.</div>
+      </div>
+    </section>
+
+    <section id="library">
+      <h2><span class="num">02</span>Library &amp; Design Influences</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Library Projects</h3>
+          <ul class="clean">
+            <li><strong>Filters:</strong> <code>All</code> · <code>My Saved</code> · <code>Built-in</code> plus sort dropdown.</li>
+            <li><strong>Scan → 3D:</strong> Import photo/scan references into the HF ZeroGPU pipeline.</li>
+            <li><strong>+ New Design:</strong> Starts a clean Blank Canvas (<code>1200 × 600 × 750 mm</code>) in <strong>Design</strong> with <strong>Move</strong> mode active.</li>
+            <li><strong>Open / ×:</strong> Loads a project (clearing leftover custom pieces) or removes/hides an item.</li>
+          </ul>
+          <p style="font-size:12.5px; color:#a1a1aa; margin:0;">Note: The <em>Restore Built-ins</em> button was removed in <code>v20.78</code> to keep the Library header clean.</p>
+        </div>
+        <div class="card">
+          <h3>Design Influences &amp; Archive</h3>
+          <ul class="clean">
+            <li>Curated designers and movements (Krenov, Finn Juhl, Perriand, Nakashima, Wegner, Shaker, Mingei, Arts &amp; Crafts).</li>
+            <li><strong>Studio 3D</strong> loads the exact parametric 3D model for that work.</li>
+            <li><strong>Update</strong> saves changes back onto the existing project/work: dimensions, woods, joints, offsets, rotations, deleted parts, sculpts, and custom added pieces.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewport">
+      <h2><span class="num">03</span>Design Viewport &amp; Color-Coded Axes</h2>
+      <p>The top strip gives you camera angles (<code>Iso</code>, <code>Front</code>, <code>Side</code>, <code>Top</code>, <code>Bot</code>) and three mode pills: <strong>Explode</strong>, <strong>Move</strong>, and <strong>Points</strong>. Outside the front-left floor corner in <strong>Design</strong>, color-coded pill labels show exact world axes (hidden in read-only <strong>Studio</strong>):</p>
+      <div class="meta-row">
+        <span class="chip red"><strong>X</strong> · Crimson (#E11D2E) — Width (Left ↔ Right)</span>
+        <span class="chip green"><strong>Y</strong> · Green (#22C55E) — Height (Down ↔ Up)</span>
+        <span class="chip blue"><strong>Z</strong> · Blue (#3B82F6) — Depth (Back ↔ Front)</span>
+      </div>
+      <div class="card">
+        <h3>Touch &amp; Selection Persistence</h3>
+        <ul class="clean">
+          <li><strong>Orbit / Pan / Pinch</strong> on empty space keeps your selected piece(s) selected.</li>
+          <li><strong>Clean tap (&lt; 7 px movement)</strong> on empty space clears the selection.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="move">
+      <h2><span class="num">04</span>Move, Multi, Snap &amp; Flush</h2>
+      <div class="diagram">
+        <svg viewBox="0 0 840 168" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+          <rect x="10" y="10" width="820" height="148" rx="12" fill="#121216" stroke="#2d2d35"/>
+          <!-- Row 1: Action bar -->
+          <rect x="24" y="24" width="66" height="28" rx="6" fill="#e11d2e"/>
+          <text x="57" y="42" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">+ Add</text>
+
+          <rect x="98" y="24" width="64" height="28" rx="6" fill="rgba(225,29,46,0.28)" stroke="#e11d2e"/>
+          <text x="130" y="42" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Snap</text>
+
+          <rect x="170" y="24" width="64" height="28" rx="6" fill="#1c1c21" stroke="#52525b"/>
+          <text x="202" y="42" text-anchor="middle" fill="#e4e4e7" font-size="11.5" font-weight="600">Multi</text>
+
+          <rect x="242" y="24" width="64" height="28" rx="6" fill="#1c1c21" stroke="#52525b"/>
+          <text x="274" y="42" text-anchor="middle" fill="#e4e4e7" font-size="11.5" font-weight="600">Flush</text>
+
+          <rect x="320" y="24" width="170" height="28" rx="6" fill="#18181c" stroke="#3f3f46"/>
+          <text x="405" y="42" text-anchor="middle" fill="#a1a1aa" font-size="11">Undo · Redo · Edit · Copy · Del · Reset</text>
+
+          <!-- Row 2: Axis & Rotate -->
+          <text x="26" y="79" fill="#e11d2e" font-size="10.5" font-weight="700">AXIS</text>
+          <rect x="64" y="62" width="46" height="24" rx="5" fill="#fff"/>
+          <text x="87" y="78" text-anchor="middle" fill="#0a0a0a" font-size="11" font-weight="700">Free</text>
+          <rect x="116" y="62" width="28" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/>
+          <text x="130" y="78" text-anchor="middle" fill="#e4e4e7" font-size="11">X</text>
+          <rect x="150" y="62" width="28" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/>
+          <text x="164" y="78" text-anchor="middle" fill="#e4e4e7" font-size="11">Y</text>
+          <rect x="184" y="62" width="28" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/>
+          <text x="198" y="78" text-anchor="middle" fill="#e4e4e7" font-size="11">Z</text>
+
+          <text x="242" y="79" fill="#e11d2e" font-size="10.5" font-weight="700">ROT</text>
+          <rect x="274" y="62" width="44" height="24" rx="5" fill="rgba(225,29,46,0.28)" stroke="#e11d2e"/>
+          <text x="296" y="78" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">90°</text>
+          <rect x="324" y="62" width="36" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/>
+          <text x="342" y="78" text-anchor="middle" fill="#e4e4e7" font-size="11">X+</text>
+          <rect x="366" y="62" width="36" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/>
+          <text x="384" y="78" text-anchor="middle" fill="#e4e4e7" font-size="11">Y+</text>
+          <rect x="408" y="62" width="36" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/>
+          <text x="426" y="78" text-anchor="middle" fill="#e4e4e7" font-size="11">Z+</text>
+
+          <!-- Row 3: Fraction align -->
+          <text x="26" y="114" fill="#e11d2e" font-size="10.5" font-weight="700">SNAP X</text>
+          <g font-size="10.5" text-anchor="middle">
+            <rect x="80" y="98" width="40" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="100" y="114" fill="#e4e4e7">1/4</text>
+            <rect x="126" y="98" width="40" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="146" y="114" fill="#e4e4e7">1/3</text>
+            <rect x="172" y="98" width="40" height="24" rx="5" fill="rgba(225,29,46,0.28)" stroke="#e11d2e"/><text x="192" y="114" fill="#fff" font-weight="700">1/2</text>
+            <rect x="218" y="98" width="40" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="238" y="114" fill="#e4e4e7">2/3</text>
+            <rect x="264" y="98" width="40" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="284" y="114" fill="#e4e4e7">3/4</text>
+            <rect x="312" y="98" width="56" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="340" y="114" fill="#e4e4e7">Edge−</text>
+            <rect x="374" y="98" width="56" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="402" y="114" fill="#e4e4e7">Edge+</text>
+            <rect x="436" y="98" width="50" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="461" y="114" fill="#e4e4e7">Floor</text>
+            <rect x="492" y="98" width="46" height="24" rx="5" fill="#1c1c21" stroke="#52525b"/><text x="515" y="114" fill="#e4e4e7">Top</text>
+          </g>
+
+          <!-- Annotations -->
+          <text x="556" y="42" fill="#9ca3af" font-size="11">← Live magnetic drag vs. 1-tap jump</text>
+          <text x="556" y="78" fill="#9ca3af" font-size="11">← Constrains drag, Flush &amp; Snap axis</text>
+          <text x="556" y="114" fill="#9ca3af" font-size="11">← Instant fraction / Floor / Top align</text>
+
+          <!-- Row 4: Telemetry -->
+          <rect x="24" y="130" width="792" height="19" rx="4" fill="#09090b" stroke="#27272a"/>
+          <text x="34" y="143" fill="#e4e4e7" font-size="10">Piece label / count</text>
+          <text x="420" y="143" text-anchor="middle" fill="#a1a1aa" font-size="10">ΔX 0 · ΔY 0 · ΔZ 0 mm</text>
+          <text x="806" y="143" text-anchor="end" fill="#a1a1aa" font-size="10">R 0°·0°·0°</text>
+        </svg>
+        <div class="caption">Anatomy of the Move toolbar inside <strong>Design</strong> mode.</div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3><span class="ui-btn active">Snap</span> Live Toggle</h3>
+          <p style="font-size:13px; margin:0;">Magnetic guides <strong>while you drag</strong>. Pulls toward neighbor faces, centers, and the <code>10 mm</code> grid.</p>
+        </div>
+        <div class="card">
+          <h3><span class="ui-btn">Flush</span> One-Tap Button</h3>
+          <p style="font-size:13px; margin:0;">Immediately jumps the active selected piece flush against the nearest visible neighbor face from any distance (zero gap).</p>
+        </div>
+        <div class="card">
+          <h3><span class="ui-btn">Multi</span> Keep Selection</h3>
+          <p style="font-size:13px; margin:0;">Turn ON to tap or finger-drag a marquee box. <strong>Untick Multi</strong> and all selected pieces stay highlighted so you can orbit and drag/snap/delete them together.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="align">
+      <h2><span class="num">05</span>Rotate &amp; Fraction Alignment</h2>
+      <ul class="clean">
+        <li><strong>Centering a horizontal piece on a vertical one:</strong> Select the horizontal piece, pick the active axis (<code>X</code>, <code>Y</code>, or <code>Z</code>), and tap <strong><code>1/2</code></strong>.</li>
+        <li><strong><code>Floor</code> &amp; <code>Top</code>:</strong> Always snap vertically on the <strong>Y</strong> axis (<code>min.y = 0</code> or <code>max.y = assembly top</code>) regardless of which axis button is selected.</li>
+        <li><strong>Rotation:</strong> Default step is <code>90°</code> (tap the <code>ROT</code> pill to cycle <code>15° / 45° / 90°</code>), then press <code>X+</code>, <code>Y+</code>, or <code>Z+</code>. Copied pieces can be rotated just like originals.</li>
+      </ul>
+    </section>
+
+    <section id="points">
+      <h2><span class="num">06</span>Points Mode — Flat Face Push/Pull</h2>
+      <p>Starting in <code>v20.74</code>, dragging dots in <strong>Points</strong> mode performs <strong>crisp flat linear resizing</strong> instead of curving boards into organic fins:</p>
+      <div class="diagram">
+        <svg viewBox="0 0 820 190" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+          <defs>
+            <marker id="arrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+            </marker>
+          </defs>
+          <!-- Before -->
+          <g transform="translate(80,25)">
+            <text x="80" y="0" text-anchor="middle" fill="#a1a1aa" font-size="12" font-weight="700">ORIGINAL BOARD</text>
+            <polygon points="10,60 110,40 160,60 60,80" fill="#8b6640" stroke="#e5e5e5" stroke-width="1"/>
+            <polygon points="10,60 60,80 60,130 10,110" fill="#6b4b2d" stroke="#e5e5e5" stroke-width="1"/>
+            <polygon points="60,80 160,60 160,110 60,130" fill="#523820" stroke="#e5e5e5" stroke-width="1"/>
+            <!-- dots -->
+            <circle cx="85" cy="60" r="6" fill="#e11d2e" stroke="#fff" stroke-width="1.5"/>
+            <circle cx="135" cy="50" r="5" fill="#e11d2e" stroke="#fff" stroke-width="1.2"/>
+            <circle cx="35" cy="70" r="5" fill="#e11d2e" stroke="#fff" stroke-width="1.2"/>
+          </g>
+          <line x1="275" y1="95" x2="335" y2="95" stroke="#22c55e" stroke-width="2.5" marker-end="url(#arrW)"/>
+          <text x="305" y="84" text-anchor="middle" fill="#86efac" font-size="10.5" font-weight="700">Drag center dot</text>
+          <!-- After Top Push/Pull -->
+          <g transform="translate(360,25)">
+            <text x="85" y="0" text-anchor="middle" fill="#86efac" font-size="12" font-weight="700">FLAT TOP RESIZE</text>
+            <polygon points="10,30 110,10 160,30 60,50" fill="#a2794c" stroke="#22c55e" stroke-width="1.5"/>
+            <polygon points="10,30 60,50 60,130 10,110" fill="#6b4b2d" stroke="#e5e5e5" stroke-width="1"/>
+            <polygon points="60,50 160,30 160,110 60,130" fill="#523820" stroke="#e5e5e5" stroke-width="1"/>
+            <circle cx="85" cy="30" r="6" fill="#e11d2e" stroke="#fff" stroke-width="1.5"/>
+          </g>
+          <!-- After Side Push/Pull -->
+          <g transform="translate(590,25)">
+            <text x="85" y="0" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="700">FLAT SIDE PULL</text>
+            <polygon points="10,60 135,35 185,55 60,80" fill="#8b6640" stroke="#3b82f6" stroke-width="1.5"/>
+            <polygon points="10,60 60,80 60,130 10,110" fill="#6b4b2d" stroke="#e5e5e5" stroke-width="1"/>
+            <polygon points="60,80 185,55 185,105 60,130" fill="#523820" stroke="#3b82f6" stroke-width="1.5"/>
+            <circle cx="160" cy="45" r="5" fill="#e11d2e" stroke="#fff" stroke-width="1.5"/>
+          </g>
+        </svg>
+        <div class="caption">Top center dot moves the whole top face flat; edge dots push/pull whole side/front/back faces straight out or in.</div>
+      </div>
+    </section>
+
+    <section id="joinery">
+      <h2><span class="num">07</span>Joinery System &amp; Bar Stool Cutaway</h2>
+      <div class="pill-row">
+        <span class="ui-btn">None</span>
+        <span class="ui-btn">Dowels (8 mm)</span>
+        <span class="ui-btn active">Mortise &amp; Tenon</span>
+        <span class="ui-btn">Dovetail</span>
+        <span class="ui-btn">Half-Lap DT</span>
+        <span class="ui-btn">Box Joint</span>
+        <span class="ui-btn">Dado (6 mm)</span>
+        <span class="ui-btn">Domino</span>
+      </div>
+      <div class="diagram">
+        <svg viewBox="0 0 820 220" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, sans-serif">
+          <!-- Seat -->
+          <text x="205" y="24" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Saddle Bar Stool — Exploded Through-Mortise (v20.76+)</text>
+          <polygon points="75,58 315,58 335,76 95,76" fill="#9a4e32" stroke="#fff" stroke-width="1"/>
+          <polygon points="75,58 95,76 95,102 75,84" fill="#6d331d" stroke="#fff" stroke-width="1"/>
+          <polygon points="95,76 335,76 335,102 95,102" fill="#7c3b23" stroke="#fff" stroke-width="1"/>
+          <!-- top mortises -->
+          <rect x="128" y="64" width="22" height="7" fill="#1a0f08" stroke="#f59e0b" stroke-width="0.8"/>
+          <rect x="262" y="64" width="22" height="7" fill="#1a0f08" stroke="#f59e0b" stroke-width="0.8"/>
+          <!-- bottom mortises (dashed through) -->
+          <line x1="139" y1="71" x2="139" y2="102" stroke="#f59e0b" stroke-dasharray="3 2" stroke-width="1.2"/>
+          <line x1="273" y1="71" x2="273" y2="102" stroke="#f59e0b" stroke-dasharray="3 2" stroke-width="1.2"/>
+          <rect x="128" y="99" width="22" height="5" fill="#1a0f08" stroke="#f59e0b" stroke-width="0.8"/>
+          <rect x="262" y="99" width="22" height="5" fill="#1a0f08" stroke="#f59e0b" stroke-width="0.8"/>
+          <text x="348" y="69" fill="#fde68a" font-size="10.5">Top flush pocket (1.2 mm)</text>
+          <text x="348" y="102" fill="#fde68a" font-size="10.5">Underside flush pocket (1.2 mm)</text>
+
+          <!-- Leg & Rail Joint -->
+          <text x="615" y="24" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">Leg ↔ Rail Mortise &amp; Tenon (v20.77+)</text>
+          <!-- Left Leg -->
+          <rect x="500" y="58" width="44" height="140" rx="2" fill="#7c3b23" stroke="#fff" stroke-width="1"/>
+          <rect x="541" y="120" width="4" height="28" fill="#1a0f08" stroke="#f59e0b" stroke-width="0.9"/>
+          <!-- Rail with tenon -->
+          <rect x="568" y="125" width="120" height="18" fill="#9a4e32" stroke="#fff" stroke-width="1"/>
+          <rect x="550" y="128" width="18" height="12" fill="#3b2314" stroke="#fde68a" stroke-width="0.8"/>
+          <!-- Right Leg -->
+          <rect x="712" y="58" width="44" height="140" rx="2" fill="#7c3b23" stroke="#fff" stroke-width="1"/>
+          <rect x="711" y="120" width="4" height="28" fill="#1a0f08" stroke="#f59e0b" stroke-width="0.9"/>
+          <rect x="688" y="128" width="18" height="12" fill="#3b2314" stroke="#fde68a" stroke-width="0.8"/>
+
+          <text x="628" y="166" text-anchor="middle" fill="#a1a1aa" font-size="10.5">Dark end-grain tenon on rail end</text>
+          <text x="628" y="182" text-anchor="middle" fill="#a1a1aa" font-size="10.5">Flush pocket aligned to splay angle</text>
+        </svg>
+        <div class="caption">No protruding raised bricks and no floating placeholder beech cubes.</div>
+      </div>
+    </section>
+
+    <section id="woods">
+      <h2><span class="num">08</span>14 Wood Species</h2>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch-bar" style="background:#5c3a21;"></div><div class="swatch-lbl">Walnut</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#c5a47a;"></div><div class="swatch-lbl">White Oak</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#e2cca4;"></div><div class="swatch-lbl">Maple</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#9d5034;"></div><div class="swatch-lbl">Cherry</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#d9c29c;"></div><div class="swatch-lbl">Birch Ply</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#232326;"></div><div class="swatch-lbl">Ebonized Ash</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#d6b48e;"></div><div class="swatch-lbl">European Beech</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#cab28d;"></div><div class="swatch-lbl">European Ash</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#8a4532;"></div><div class="swatch-lbl">Sapele</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#8e643b;"></div><div class="swatch-lbl">Teak</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#9a6b33;"></div><div class="swatch-lbl">Iroko</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#38261e;"></div><div class="swatch-lbl">Wenge</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#a63626;"></div><div class="swatch-lbl">Padauk</div></div>
+        <div class="swatch"><div class="swatch-bar" style="background:#c78e57;"></div><div class="swatch-lbl">Douglas Fir</div></div>
+      </div>
+    </section>
+
+    <section id="outputs">
+      <h2><span class="num">09</span>Studio, Cuts, Plans &amp; Shop</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Studio (Read-Only)</h3>
+          <p style="font-size:13.5px; margin:0;">Hides all edit bars (<code>#joineryBar</code>, Move, Points, and X/Y/Z labels). Keeps orbit, camera presets, and <strong>Explode/Unexplode</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Cuts &amp; Shop</h3>
+          <p style="font-size:13.5px; margin:0;"><strong>Cuts</strong> updates live from model dims, kerf, and custom added pieces. <strong>Shop</strong> tracks finishes, hardware, and total cost estimate.</p>
+        </div>
+      </div>
+      <div class="diagram">
+        <svg viewBox="0 0 820 150" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, monospace">
+          <rect x="60" y="10" width="700" height="130" fill="#fff" stroke="#111" stroke-width="3"/>
+          <rect x="68" y="18" width="684" height="114" fill="none" stroke="#111" stroke-width="1"/>
+          <text x="120" y="58" fill="#111" font-size="13" font-weight="700">FRONT / SIDE / TOP PROJECTIONS</text>
+          <text x="120" y="76" fill="#444" font-size="10.5">Live-synced from 3D model · Monochrome B&amp;W (no crimson, no WoodFlow branding)</text>
+          <rect x="460" y="88" width="292" height="44" fill="none" stroke="#111" stroke-width="1.2"/>
+          <line x1="650" y1="88" x2="650" y2="132" stroke="#111" stroke-width="1"/>
+          <text x="472" y="106" fill="#111" font-size="10" font-weight="700">DRAWN BY: LUCA CARBONE</text>
+          <text x="472" y="122" fill="#444" font-size="9.5">UNITS: MM · SCALE: AUTO</text>
+          <text x="660" y="106" fill="#111" font-size="9.5">SHEET NO. / REV. A</text>
+          <text x="698" y="123" fill="#111" font-size="12" font-weight="700">001</text>
+        </svg>
+        <div class="caption">Monochrome double-border Shop Paper format generated on the <strong>Plans</strong> tab.</div>
+      </div>
+    </section>
+
+    <section id="models">
+      <h2><span class="num">10</span>20 Built-In Parametric Schemas</h2>
+      <table>
+        <thead><tr><th>Collection</th><th>Model IDs</th></tr></thead>
+        <tbody>
+          <tr><td><strong>James Krenov</strong></td><td><code>krenov_oak_cabinet_in_stand</code>, <code>krenov_cabinet_on_stand</code>, <code>krenov_wall_shelf</code></td></tr>
+          <tr><td><strong>Finn Juhl</strong></td><td><code>finnjuhl_credenza</code>, <code>finnjuhl_45_chair</code>, <code>finnjuhl_53_sofa</code>, <code>finnjuhl_silverware_cabinet</code></td></tr>
+          <tr><td><strong>Charlotte Perriand</strong></td><td><code>perriand_bcc_sideboard</code>, <code>perriand_meribel_stool</code>, <code>perriand_les_arcs_bench</code></td></tr>
+          <tr><td><strong>George Nakashima</strong></td><td><code>nakashima_conoid_bench</code>, <code>nakashima_minguren_table</code></td></tr>
+          <tr><td><strong>Hans Wegner</strong></td><td><code>wegner_dining_table</code>, <code>wegner_workshop_stool</code></td></tr>
+          <tr><td><strong>Tradition &amp; Utility</strong></td><td><code>shaker_trestle_table</code>, <code>shaker_shop_bench</code>, <code>arts_mission_bench</code>, <code>mingei_tansu_credenza</code>, <code>mingei_tea_shelving</code>, <code>bed_frame</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="saving">
+      <h2><span class="num">11</span>Saving, Reloading &amp; Project State Rules</h2>
+      <ul class="clean">
+        <li>Every project key is tracked as <code>loadedProjectId|influenceModelId|presetId</code> (<code>||blank_&lt;ts&gt;</code> is used only while a Blank Canvas is unsaved).</li>
+        <li>Switching presets runs key sync <strong>before</strong> rendering custom pieces, so leftover boards from earlier sessions cannot bleed across models.</li>
+        <li>All 3 save/update paths persist: <code>partOffsets</code>, <code>partRotations</code>, <code>deletedPartIdxs</code>, <code>partSculpts</code>, <code>addedPieces</code>, and <code>pointsMirror</code>.</li>
+      </ul>
+    </section>
+
+    <section id="deploy">
+      <h2><span class="num">12</span>Updating on GitHub Pages &amp; iOS</h2>
+      <ol class="clean">
+        <li>Upload <code>index.html</code> and <code>sw.js</code> (plus <code>MANUAL.md</code> and <code>manual.html</code>) to <code>lucacarbonelc.github.io</code>.</li>
+        <li>Wait ~1 minute for GitHub Pages to publish.</li>
+        <li>Swipe-close and reopen WoodFlow on iOS so the Network-First service worker loads <code>woodflow-v20.80</code>.</li>
+      </ol>
+      <div class="note">Keep <code>verify_woodflow.py</code> local — do not add it inside <code>woodflow-auto-update.zip</code>.</div>
+    </section>
+
+    <section id="changelog">
+      <h2><span class="num">13</span>Recent Version Changelog</h2>
+      <table>
+        <thead><tr><th>Version</th><th>Summary</th></tr></thead>
+        <tbody>
+          <tr><td><code>v20.80</code></td><td>Unticking <strong>Multi</strong> keeps all multi-selected pieces selected so you can orbit, drag, snap, or delete the group together.</td></tr>
+          <tr><td><code>v20.78</code></td><td>Removed the <strong>Restore Built-ins</strong> button from Library.</td></tr>
+          <tr><td><code>v20.77</code></td><td>Replaced floating white placeholder cubes on Saddle Bar Stool with accurate leg ↔ rail tenons &amp; flush inner-face mortise pockets.</td></tr>
+          <tr><td><code>v20.76</code></td><td>Through-mortises on Saddle Bar Stool seat &amp; vertical universal mortises now appear on both top and underside faces.</td></tr>
+          <tr><td><code>v20.75</code></td><td>Fixed leftover custom planks bleeding onto built-in presets and fixed save/reload dropping pieces (<code>deletedPartIdxs</code> + key sync order).</td></tr>
+          <tr><td><code>v20.74</code></td><td>Replaced bell-curve warping in <strong>Points</strong> mode with flat linear Push/Pull face resizing.</td></tr>
+          <tr><td><code>v20.73</code></td><td>Added <strong>Multi</strong> toggle &amp; finger-drag marquee box selection with group drag, snap, and single-Undo delete.</td></tr>
+          <tr><td><code>v20.72</code></td><td>Added one-tap <strong>Top</strong> align button beside <strong>Floor</strong>.</td></tr>
+          <tr><td><code>v20.71</code></td><td>Added color-coded <code>X</code> / <code>Y</code> / <code>Z</code> axis pill labels in Design (hidden in Studio).</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</body>
+</html>

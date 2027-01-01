@@ -1149,9 +1149,6 @@
             <button type="button" id="newBlankDesignBtn" class="flex items-center gap-1 rounded-lg bg-crimson px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-crimson-hover transition whitespace-nowrap" title="Start a new empty design from scratch in Design mode">
               <i data-lucide="plus" class="h-3.5 w-3.5"></i> New Design
             </button>
-            <button type="button" id="restoreBuiltinsBtn" class="hidden flex items-center gap-1 rounded-lg border border-borderline bg-obsidian px-2.5 py-1.5 text-[11px] font-medium text-neutral-300 hover:border-white hover:text-white transition whitespace-nowrap" title="Restore removed built-in templates">
-              Restore Built-ins
-            </button>
           </div>
         </div>
         <div id="myLibraryGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
@@ -3306,7 +3303,7 @@
         }
 
         function getCurrentOffsetsKey() {
-          if (state.presetId === 'blank' && state.partOffsetsKey && state.partOffsetsKey.startsWith('||blank_')) {
+          if (!state.loadedProjectId && !state.influenceModelId && state.presetId === 'blank' && state.partOffsetsKey && state.partOffsetsKey.startsWith('||blank_')) {
             return state.partOffsetsKey;
           }
           return `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
@@ -3319,11 +3316,14 @@
             state.partOffsets = {};
             state.partRotations = {};
             state.deletedPartIdxs = {};
+            state.partSculpts = {};
             state.addedPieces = [];
             state.selectedPartIdx = null;
+            state.selectedPartIdxs = [];
             moveUndoStack = [];
             moveRedoStack = [];
             clearMoveHelper();
+            if (typeof clearMultiHelpers === 'function') clearMultiHelpers();
           }
         }
 
@@ -3805,6 +3805,7 @@
         }
 
         window.__wfApplySavedPartOffsets = applySavedPartOffsets;
+        window.__wfEnsureOffsetsKeySync = ensureOffsetsKeySync;
 
         // ===== v17.4 POINTS MODE: Direct touch/mouse dragging of surface points & curves =====
         const pointsGroup = new THREE.Group();
@@ -4535,12 +4536,12 @@
         const _moveMultiBtn = document.getElementById('moveMultiToggleBtn');
         if (_moveMultiBtn) _moveMultiBtn.addEventListener('click', () => {
           state.moveMultiSelect = !state.moveMultiSelect;
-          if (!state.moveMultiSelect && state.selectedPartIdx !== null) {
-            state.selectedPartIdxs = [state.selectedPartIdx];
-          }
           refreshMultiHelpers();
           updateMoveBarUi();
-          showToast(state.moveMultiSelect ? 'Multi-select ON — tap pieces to add/remove' : 'Multi-select OFF');
+          const _mc = Array.isArray(state.selectedPartIdxs) ? state.selectedPartIdxs.length : 0;
+          showToast(state.moveMultiSelect
+            ? 'Multi-select ON — drag or tap pieces to select'
+            : (_mc > 1 ? `${_mc} pieces kept selected — drag, snap, or orbit` : 'Multi-select OFF'));
         });
         const _moveSnapNow = document.getElementById('moveSnapNowBtn');
         if (_moveSnapNow) _moveSnapNow.addEventListener('click', () => snapSelectedPieceNow());
@@ -5592,6 +5593,7 @@
     }
 
     function rebuild3DModel() {
+      if (typeof window.__wfEnsureOffsetsKeySync === 'function') window.__wfEnsureOffsetsKeySync();
       if (!threeReady) return;
       clearGroup(modelGroup);
 
@@ -6337,13 +6339,32 @@
         const mortiseMat = new THREE.MeshStandardMaterial({ color: 0x1A0F08, roughness: 0.9 });
         const tx = W * 0.31;
         const tz = D * 0.28;
-        // 4 visible end-grain mortise openings on top of the saddle seat (move UP with the seat)
-        [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]].forEach(([px, pz]) => {
-          const mg = new THREE.BoxGeometry(legS * 0.94, 0.005, legS * 0.46);
-          const mm = new THREE.Mesh(mg, state.exploded ? mortiseMat : tenonMat);
-          mm.position.set(px, legH + seatT + (state.seatProfile === 'saddle' ? 0.004 : 0.001) + exp * 0.9, pz);
-          modelGroup.add(mm);
-        });
+        // 4 visible through-mortise openings on BOTH top and underside of the seat (ONLY when exploded —
+        // when assembled, the real through-tenon rising from each leg already shows cleanly with no duplicate cap).
+        if (state.exploded) {
+          const _seatTopY = legH + seatT + (state.seatProfile === 'saddle' ? 0.0042 : 0.0006) + exp * 0.9;
+          const _seatBotY = legH - (state.seatProfile === 'saddle' ? 0.0042 : 0.0006) + exp * 0.9;
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+            const lxBase = sx * (tx + splayX * 0.5);
+            const lzBase = sz * (tz + splayZ * 0.5);
+            const rz = isSplayed ? sx * 0.095 : 0;
+            const rx = isSplayed ? -sz * 0.085 : 0;
+            const topX = lxBase - Math.sin(rz) * (legH / 2 + seatT);
+            const topZ = lzBase + Math.sin(rx) * (legH / 2 + seatT);
+            const botX = lxBase - Math.sin(rz) * (legH / 2);
+            const botZ = lzBase + Math.sin(rx) * (legH / 2);
+
+            const mgTop = new THREE.BoxGeometry(legS * 0.94, 0.0012, legS * 0.46);
+            const mmTop = new THREE.Mesh(mgTop, mortiseMat);
+            mmTop.position.set(topX, _seatTopY, topZ);
+            modelGroup.add(mmTop);
+
+            const mgBot = new THREE.BoxGeometry(legS * 0.94, 0.0012, legS * 0.46);
+            const mmBot = new THREE.Mesh(mgBot, mortiseMat);
+            mmBot.position.set(botX, _seatBotY, botZ);
+            modelGroup.add(mmBot);
+          });
+        }
 
         // 4 splayed legs with real full-depth through-tenons rising from the leg tops
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
@@ -6362,7 +6383,7 @@
           legGroup.add(legMesh);
 
           // Rectangular through-tenon that extends cleanly through the seat when assembled
-          const tenonH = seatT + 0.008;
+          const tenonH = state.exploded ? (seatT * 0.68) : (seatT + 0.004);
           const tenonGeo = new THREE.BoxGeometry(legS * 0.90, tenonH, legS * 0.44);
           const tenonMesh = new THREE.Mesh(tenonGeo, tenonMat);
           tenonMesh.position.set(0, legH / 2 + tenonH / 2 - 0.002, 0);
@@ -6834,7 +6855,97 @@
               addPartBox(0.004, 0.06, 0.028, px - sx * 0.024, railY, pz, slotMat, false);
             }
           });
-        } else if (state.influenceModelId && !_isCaseInfluence || state.presetId === 'stool' || state.presetId === 'blank') {
+        } else if (state.presetId === 'stool') {
+          // Dedicated Bar Stool leg <-> stretcher joinery (replaces generic floating beech blocks)
+          if (state.stretcherLayout !== 'none') {
+            const seatT = Math.max(0.032, T);
+            const legS = Math.max(0.034, Math.min(W, D) * 0.11);
+            const legH = H - seatT;
+            const isSplayed = state.legStyle === 'splayed';
+            const splayX = isSplayed ? 0.055 : 0;
+            const splayZ = isSplayed ? 0.045 : 0;
+            const tx = W * 0.31;
+            const tz = D * 0.28;
+            const lowY = H * 0.24;
+            const highY = H * 0.32;
+            const railW = (tx + splayX * 0.65) * 2;
+            const railD = (tz + splayZ * 0.65) * 2;
+            const jtRail = _jMap.bottom || jt;
+            const jtCenter = _jMap.shelf || jt;
+            const stoolTenonMat = new THREE.MeshStandardMaterial({ color: 0x3B2314, roughness: 0.72 });
+
+            const _addLegPocket = (sx, sz, targetY, face) => {
+              const lxBase = sx * (tx + splayX * 0.5 + exp * 0.35);
+              const lzBase = sz * (tz + splayZ * 0.5 + exp * 0.35);
+              const dy = targetY - legH / 2;
+              const rz = isSplayed ? sx * 0.095 : 0;
+              const rx = isSplayed ? -sz * 0.085 : 0;
+              const px = lxBase - Math.sin(rz) * dy;
+              const pz = lzBase + Math.sin(rx) * dy;
+              if (face === 'x') {
+                // Inner X face of leg (facing front/back rail ends)
+                const fx = px - sx * (legS / 2 + 0.0004);
+                addPartBox(0.0012, 0.020, 0.011, fx, targetY, pz, slotMat, false);
+              } else {
+                // Inner Z face of leg (facing side rail ends)
+                const fz = pz - sz * (legS / 2 + 0.0004);
+                addPartBox(0.011, 0.020, 0.0012, px, targetY, fz, slotMat, false);
+              }
+            };
+
+            const _addRailEndJoint = (ex, ey, ez, dirSign, axis, jKey) => {
+              if (!jKey || jKey === 'none') return;
+              if (jKey === 'dowels') {
+                [-0.007, 0.007].forEach(o => addPinCylinder(ex + (axis === 'x' ? dirSign * 0.012 : 0), ey + o, ez + (axis === 'z' ? dirSign * 0.012 : 0), axis, 0.0038, 0.026, stoolTenonMat));
+              } else if (jKey === 'domino') {
+                addRealDomino(ex + (axis === 'x' ? dirSign * 0.011 : 0), ey, ez + (axis === 'z' ? dirSign * 0.011 : 0), axis, stoolTenonMat);
+              } else if (jKey === 'box') {
+                for (let fi = -1; fi <= 1; fi++) {
+                  addPartBox(axis === 'x' ? 0.016 : 0.010, 0.007, axis === 'z' ? 0.016 : 0.010, ex + (axis === 'x' ? dirSign * 0.008 : 0), ey + fi * 0.008, ez + (axis === 'z' ? dirSign * 0.008 : 0), fi === 0 ? slotMat : stoolTenonMat, fi !== 0);
+                }
+              } else if (jKey === 'dado') {
+                addPartBox(axis === 'x' ? 0.002 : 0.018, 0.024, axis === 'z' ? 0.002 : 0.018, ex, ey, ez, slotMat, false);
+              } else {
+                // Mortise & Tenon (default) — crisp tenon protruding straight from rail end
+                const tLen = 0.022;
+                addPartBox(axis === 'x' ? tLen : 0.010, 0.018, axis === 'z' ? tLen : 0.010, ex + (axis === 'x' ? dirSign * tLen / 2 : 0), ey, ez + (axis === 'z' ? dirSign * tLen / 2 : 0), stoolTenonMat, true);
+              }
+            };
+
+            // Front & back stretcher rails -> all 4 legs
+            [-1, 1].forEach(sz => {
+              const railZ = sz * (tz + splayZ * 0.65 + exp * 0.35);
+              const railY = lowY - exp * 0.2;
+              [-1, 1].forEach(sx => {
+                _addRailEndJoint(sx * (railW / 2), railY, railZ, sx, 'x', jtRail);
+                if (jtRail !== 'none') _addLegPocket(sx, sz, lowY, 'x');
+              });
+            });
+
+            if (state.stretcherLayout === 'perimeter') {
+              // Left & right side rails -> all 4 legs
+              [-1, 1].forEach(sx => {
+                const railX = sx * (tx + splayX * 0.6 + exp * 0.35);
+                const railY = highY - exp * 0.2;
+                [-1, 1].forEach(sz => {
+                  _addRailEndJoint(railX, railY, sz * (railD / 2), sz, 'z', jtRail);
+                  if (jtRail !== 'none') _addLegPocket(sx, sz, highY, 'z');
+                });
+              });
+            } else {
+              // Center stretcher rail -> front & back rails
+              [-1, 1].forEach(sz => {
+                const endZ = sz * (railD / 2);
+                const railY = lowY - exp * 0.2;
+                _addRailEndJoint(0, railY, endZ, sz, 'z', jtCenter);
+                if (jtCenter !== 'none') {
+                  const faceZ = sz * (tz + splayZ * 0.65 + exp * 0.35 - 0.0115);
+                  addPartBox(0.022, 0.026, 0.0012, 0, railY, faceZ, slotMat, false);
+                }
+              });
+            }
+          }
+        } else if (state.influenceModelId && !_isCaseInfluence || state.presetId === 'blank') {
           // Universal 3D joinery overlay for ANY non-case built-in or AI-generated model (WOOD members only — skips fabric, cord, glass, metal hardware)
           const _bList = [];
           modelGroup.children.forEach(ch => {
@@ -6896,7 +7007,8 @@
             } else {
               if (axis === 'y') {
                 addPartBox(0.018, 0.034, 0.026, jx, jy, jz, beechMat);
-                addPartBox(0.020, 0.005, 0.028, jx, jy + 0.017, jz, slotMat, false);
+                addPartBox(0.020, 0.0012, 0.028, jx, jy + 0.017, jz, slotMat, false);
+                addPartBox(0.020, 0.0012, 0.028, jx, jy - 0.017, jz, slotMat, false);
               } else {
                 addPartBox(axis === 'x' ? 0.034 : 0.016, 0.026, axis === 'z' ? 0.034 : 0.016, jx, jy, jz, beechMat);
                 addPartBox(axis === 'x' ? 0.005 : 0.018, 0.028, axis === 'z' ? 0.005 : 0.018, jx, jy, jz, slotMat, false);
@@ -8203,6 +8315,14 @@
       state.influenceModelId = null;
       state.loadedProjectId = null;
       state.loadedProjectName = '';
+      state.partOffsets = {};
+      state.partRotations = {};
+      state.deletedPartIdxs = {};
+      state.partSculpts = {};
+      state.addedPieces = [];
+      state.selectedPartIdx = null;
+      state.selectedPartIdxs = [];
+      state.partOffsetsKey = `||${p.id || ''}`;
       state.W = p.W; state.D = p.D; state.H = p.H; state.T = p.T;
       state.primaryWood = p.primaryWood; state.accentWood = p.accentWood;
       state.ratio = { D: p.D / p.W, H: p.H / p.W };
@@ -8325,10 +8445,18 @@
       state.extractedParts = Array.isArray(item.extractedParts) ? item.extractedParts : [];
       state.partStockOverrides = item.partStockOverrides || {};
       state.influenceModelId = item.influenceModelId || null;
+      state.loadedProjectId = item.id || null;
+      state.loadedInfRef = null;
+      state.customFreeformCode = item.customFreeformCode || '';
+      state.loadedProjectName = item.name || '';
       state.partOffsets = item.partOffsets ? JSON.parse(JSON.stringify(item.partOffsets)) : {};
       state.partRotations = item.partRotations ? JSON.parse(JSON.stringify(item.partRotations)) : {};
+      state.deletedPartIdxs = item.deletedPartIdxs ? JSON.parse(JSON.stringify(item.deletedPartIdxs)) : {};
       state.partSculpts = item.partSculpts ? JSON.parse(JSON.stringify(item.partSculpts)) : {};
       state.addedPieces = Array.isArray(item.addedPieces) ? JSON.parse(JSON.stringify(item.addedPieces)) : [];
+      state.selectedPartIdx = null;
+      state.selectedPartIdxs = [];
+      state.partOffsetsKey = `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
       if (typeof item.pointsMirror === 'boolean') state.pointsMirror = item.pointsMirror;
       state._wfSculptSig = `${state.presetId}|${state.influenceModelId || ''}|${state.W}|${state.D}|${state.H}|${state.T}`;
       if (item.thumb) {
@@ -8337,8 +8465,6 @@
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = state.presetId;
       renderAll();
-      state.loadedProjectId = item.id || null; state.loadedInfRef = null; state.customFreeformCode = item.customFreeformCode || '';
-      state.loadedProjectName = item.name || '';
       if (typeof switchTab === 'function') switchTab('studio');
       if (item.selectedSpecs) {
         state.selectedSpecs = {
@@ -8527,13 +8653,7 @@
       const saved = getSavedLibrary();
       const hidden = getHiddenBuiltins();
       const hiddenSet = new Set(hidden);
-      const hiddenValidCount = BUILTIN_PROJECT_KEYS.filter(k => PRESETS[k] && hiddenSet.has(k)).length;
       const totalCount = saved.length + BUILTIN_PROJECT_KEYS.filter(k => PRESETS[k] && !hiddenSet.has(k)).length;
-      const restoreBtn = document.getElementById('restoreBuiltinsBtn');
-      if (restoreBtn) {
-        restoreBtn.classList.toggle('hidden', hiddenValidCount === 0);
-        restoreBtn.textContent = `Restore Built-ins (${hiddenValidCount})`;
-      }
       ['libraryCountBadge', 'libraryBtnBadge'].forEach(bid => {
         const b = document.getElementById(bid);
         if (b) b.textContent = String(totalCount);
@@ -8575,8 +8695,10 @@
       state.partOffsets = {};
       state.partRotations = {};
       state.deletedPartIdxs = {};
+      state.partSculpts = {};
       state.addedPieces = [];
       state.selectedPartIdx = null;
+      state.selectedPartIdxs = [];
       state.partOffsetsKey = `||blank_${Date.now()}`;
       state.W = 1200; state.D = 600; state.H = 750; state.T = 19;
       state.primaryWood = state.primaryWood || 'whiteOak';
@@ -8604,8 +8726,6 @@
         if (ic) ic.textContent = willHide ? '▸' : '▾';
       });
     }
-    const _restoreBuiltinsBtn = document.getElementById('restoreBuiltinsBtn');
-    if (_restoreBuiltinsBtn) _restoreBuiltinsBtn.addEventListener('click', () => { saveHiddenBuiltins([]); renderLibrary(); showToast('All built-in designs restored'); });
 
     const _libSortSel = document.getElementById('libSortSelect');
     if (_libSortSel) {
@@ -9059,6 +9179,7 @@
             jointType: state.jointType || w.jointType || 'none',
             partOffsets: state.partOffsets ? JSON.parse(JSON.stringify(state.partOffsets)) : {},
             partRotations: state.partRotations ? JSON.parse(JSON.stringify(state.partRotations)) : {},
+            deletedPartIdxs: state.deletedPartIdxs ? JSON.parse(JSON.stringify(state.deletedPartIdxs)) : {},
             partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
             addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
             pointsMirror: !!state.pointsMirror,
@@ -9096,6 +9217,7 @@
           influenceModelId: state.influenceModelId || null,
           partOffsets: state.partOffsets ? JSON.parse(JSON.stringify(state.partOffsets)) : {},
           partRotations: state.partRotations ? JSON.parse(JSON.stringify(state.partRotations)) : {},
+          deletedPartIdxs: state.deletedPartIdxs ? JSON.parse(JSON.stringify(state.deletedPartIdxs)) : {},
           partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
           addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
           pointsMirror: !!state.pointsMirror,
@@ -9131,6 +9253,7 @@
           influenceModelId: state.influenceModelId || null,
           partOffsets: state.partOffsets ? JSON.parse(JSON.stringify(state.partOffsets)) : {},
           partRotations: state.partRotations ? JSON.parse(JSON.stringify(state.partRotations)) : {},
+          deletedPartIdxs: state.deletedPartIdxs ? JSON.parse(JSON.stringify(state.deletedPartIdxs)) : {},
           partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
           addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
           pointsMirror: !!state.pointsMirror,
@@ -9139,6 +9262,7 @@
           thumb: (state.lastPhotoDataUrl && state.lastPhotoDataUrl.length < 180000) ? state.lastPhotoDataUrl : '',
           savedAt: new Date().toISOString(),
         });
+        state.partOffsetsKey = `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
         saveLibraryList(list.slice(0, 20));
         renderLibrary();
         state.loadedProjectName = name; syncUpdateProjectBtn(); showToast(`Saved "${name}" to Library`);
@@ -15990,8 +16114,12 @@ Rules:
       state.loadedProjectName = `${authorName} — ${work.title}`;
       state.partOffsets = work.partOffsets ? JSON.parse(JSON.stringify(work.partOffsets)) : {};
       state.partRotations = work.partRotations ? JSON.parse(JSON.stringify(work.partRotations)) : {};
+      state.deletedPartIdxs = work.deletedPartIdxs ? JSON.parse(JSON.stringify(work.deletedPartIdxs)) : {};
       state.partSculpts = work.partSculpts ? JSON.parse(JSON.stringify(work.partSculpts)) : {};
       state.addedPieces = Array.isArray(work.addedPieces) ? JSON.parse(JSON.stringify(work.addedPieces)) : [];
+      state.selectedPartIdx = null;
+      state.selectedPartIdxs = [];
+      state.partOffsetsKey = `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
       state.pointsMirror = !!work.pointsMirror;
       if (work.joints && typeof work.joints === 'object') state.joints = Object.assign({}, work.joints);
       if (work.jointType) state.jointType = work.jointType;
