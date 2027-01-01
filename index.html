@@ -6124,7 +6124,7 @@
         && state.customParts.some(p => /top.*(slab|panel)/i.test(p.name || ''))
         && state.customParts.some(p => /bottom.*(slab|panel)/i.test(p.name || ''))
         && state.customParts.some(p => /(left|right).*(side|panel)/i.test(p.name || ''));
-      const _isCaseInfluence = ['krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza'].includes(state.influenceModelId) || _hasCustomCaseParts;
+      const _isCaseInfluence = ['krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza', 'perriand_bcc_sideboard'].includes(state.influenceModelId) || _hasCustomCaseParts;
       if (state.exploded && _hasAnyJoint && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
@@ -6266,6 +6266,20 @@
             hasShelf = false;
             sideX = W / 2 - T / 2;
             sideExpX = sideX + exp * 0.90;
+          } else if (state.influenceModelId === 'perriand_bcc_sideboard') {
+            const pLegH = H * 0.25, pCaseH = H - pLegH;
+            const pSlabT = Math.max(0.028, T), pSideT = Math.max(0.022, T);
+            const pOvX = 0.032, pOvZ = 0.028, pCW = W - 2 * pOvX, pCD = D - pOvZ;
+            caseW = pCW; caseD = pCD;
+            legH = pLegH; bodyH = pCaseH;
+            topY = H - pSlabT / 2 + exp * 1.25;
+            sideTopY = H - pSlabT + exp * 0.55;
+            botY = pLegH + pSlabT / 2 - exp * 0.05;
+            sideBotY = pLegH + pSlabT + exp * 0.55;
+            shelfY = pLegH + pSlabT + (pCaseH - 2 * pSlabT) * 0.50 + exp * 0.55;
+            hasShelf = false;
+            sideX = pCW / 2 - pSideT / 2;
+            sideExpX = sideX + exp * 0.95;
           } else {
             caseW = W; caseD = D;
             legH = isCred ? H * 0.24 : H * 0.18;
@@ -11871,13 +11885,14 @@ Rules:
           [0.33, 0.66].forEach(frac => {
             add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
           });
-          // 3 wide sliding doors with vertical wooden finger-pull stiles
-          const doorW = Math.round((cW - 2 * sideT) / 3 + 10);
-          [-1, 0, 1].forEach(bi => {
-            const doorX = bi * ((cW - 2 * sideT) / 3);
-            const doorZ = (bi === 0) ? (caseZ + cD / 2 - 28) : (caseZ + cD / 2 - 12);
+          // 2 wide sliding doors spanning ONLY the center bay (leaving left drawers/cubby & right open shelves visible per IMG_9771)
+          const doorSpan = Math.max(120, mW_exact + 12);
+          const doorW = Math.round(doorSpan * 0.52);
+          [-1, 1].forEach(bi => {
+            const doorX = mCX + bi * (doorSpan * 0.25 - 2);
+            const doorZ = (bi < 0) ? (caseZ + cD / 2 - 14) : (caseZ + cD / 2 - 32);
             add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
-            add('Door Pull Stile', 18, 12, innerH - 8, doorX + doorW / 2 - 12, bodyCY, doorZ + 12, 0, 0, 0, 'accent');
+            add('Door Pull Stile', 20, 16, innerH - 6, doorX + bi * (doorW / 2 - 10), bodyCY, doorZ + 12, 0, 0, 0, 'accent');
           });
           return out;
         },
@@ -13646,8 +13661,59 @@ Rules:
         if (_interiorBackSharedMat.color && _interiorBackSharedMat.color.multiplyScalar) _interiorBackSharedMat.color.multiplyScalar(0.56);
         _interiorBackSharedMat.roughness = 0.78;
 
+        // v20.47: Auto-repair already-saved items corrupted by old hfProfiles (x=0, y=0 extrude on legs/tops)
+        const _cpValidCase = state.customParts.filter(cp => cp && cp.shape !== 'extrude' && /side|panel|bottom|back|door|shelf|divider/i.test(cp.name || ''));
+        let _repMinY = Infinity, _repMaxY = -Infinity, _repMinX = Infinity, _repMaxX = -Infinity;
+        _cpValidCase.forEach(cp => {
+          const cy = Number(cp.y) || 0, ch = Number(cp.h) || 0, cx = Number(cp.x) || 0, cw = Number(cp.w) || 0;
+          _repMinY = Math.min(_repMinY, cy - ch / 2);
+          _repMaxY = Math.max(_repMaxY, cy + ch / 2);
+          _repMinX = Math.min(_repMinX, cx - cw / 2);
+          _repMaxX = Math.max(_repMaxX, cx + cw / 2);
+        });
+        const _hasRepBounds = Number.isFinite(_repMinY) && Number.isFinite(_repMaxY) && (_repMaxY > _repMinY);
+        let _repLegIdx = 0;
+        const _repLegCount = state.customParts.filter(cp => cp && cp.shape === 'extrude' && Number(cp.x) === 0 && Number(cp.y) === 0 && /leg|post/i.test(cp.name || '')).length;
+
         state.customParts.forEach(p => {
           let geo;
+          const _isCorruptExtrude = p && p.shape === 'extrude' && Number(p.x) === 0 && Number(p.y) === 0;
+          if (_isCorruptExtrude && _hasRepBounds && /top|crown|arch/i.test(p.name || '')) {
+            const pW = Math.max(0.05, (Number(p.w) || (_repMaxX - _repMinX)) / 1000);
+            const pH = Math.max(0.016, (Number(p.h) || 24) / 1000);
+            const pD = Math.max(0.05, (Number(p.d) || (D * 1000)) / 1000);
+            const ry = (_repMaxY / 1000) + pH / 2;
+            const mat = p.role === 'accent' ? matAccent : matPrimary;
+            const m = new THREE.Mesh(new THREE.BoxGeometry(pW, pH, pD), mat);
+            m.position.set(0, ry + exp * 0.85, (Number(p.z) || 0) / 1000);
+            m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), edgeMat));
+            m.castShadow = true; m.receiveShadow = true;
+            m.userData = { partName: p.name || 'Top Panel', origX: 0, origY: ry, origZ: (Number(p.z) || 0) / 1000 };
+            modelGroup.add(m);
+            return;
+          }
+          if (_isCorruptExtrude && _hasRepBounds && /leg|post/i.test(p.name || '')) {
+            const lh = Math.max(0.08, _repMinY / 1000);
+            const spanW = Math.max(0.2, (_repMaxX - _repMinX) / 1000);
+            const lxBase = spanW * 0.36;
+            const legD = Math.max(0.06, Math.min(D * 0.78, (Number(p.d) || 320) / 1000));
+            const legT = Math.max(0.032, Math.min(0.058, (Number(p.w) || 44) / 1000));
+            const sideSign = (_repLegCount <= 2)
+              ? (_repLegIdx === 0 ? -1 : 1)
+              : ((_repLegIdx % 2 === 0) ? -1 : 1);
+            const zSign = (_repLegCount <= 2) ? 0 : (_repLegIdx < 2 ? -1 : 1);
+            const px = sideSign * lxBase;
+            const pz = zSign * Math.max(0, (D * 0.34) - 0.04);
+            const m = new THREE.Mesh(new THREE.BoxGeometry(legT, lh, _repLegCount <= 2 ? legD : legT), matAccent);
+            m.position.set(px + sideSign * exp * 0.35, lh / 2 - exp * 0.35, pz + zSign * exp * 0.25);
+            if (_repLegCount <= 2) m.rotation.z = sideSign * 0.12;
+            m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), edgeMat));
+            m.castShadow = true; m.receiveShadow = true;
+            m.userData = { partName: p.name || 'Leg', origX: px, origY: lh / 2, origZ: pz };
+            modelGroup.add(m);
+            _repLegIdx++;
+            return;
+          }
           if (p.shape === 'extrude' && Array.isArray(p.profile) && p.profile.length >= 3) {
             const shp = new THREE.Shape();
             const pts = p.profile;
@@ -14963,73 +15029,102 @@ Rules:
       }
 
       if (modelId === 'perriand_bcc_sideboard') {
-        // Charlotte Perriand BCC Sideboard (ca. 1947, Galerie Downtown IMG_9770/9771/9772):
-        // Overhanging top/bottom slabs, 2 inward-splayed solid slab legs + stretcher rail,
-        // left 3-drawer stack + top cubby, narrow 3-tier cubby, center & right 3-tier shelves, 3 sliding doors w/ vertical pulls
+        // Charlotte Perriand BCC Sideboard (ca. 1947, Galerie Downtown IMG_9771):
+        // Rounded overhanging top/bottom slabs, 2 inward-splayed solid slab legs + stretcher rail,
+        // OPEN left 3-drawer stack (with scooped pulls) + top cubby, narrow 3-tier pigeonhole bay,
+        // center bay with 2 sliding doors + raised vertical wooden grip stiles, OPEN right 2-shelf bay.
         const legH = H * 0.25, caseH = H - legH;
         const slabT = Math.max(0.028, T), sideT = Math.max(0.022, T);
-        const ovX = 0.028, ovZ = 0.024, cW = W - 2 * ovX, cD = D - ovZ;
-        const legT = 0.064, legX = W * 0.36, legD = cD * 0.84, splay = 0.16;
+        const ovX = 0.032, ovZ = 0.028, cW = W - 2 * ovX, cD = D - ovZ;
+        const legT = 0.056, legX = W * 0.36, legD = cD * 0.84, splay = 0.14;
         const innerH = Math.max(0.080, caseH - 2 * slabT);
         const bodyCY = legH + slabT + innerH / 2;
-        const caseZ = -ovZ * 0.22;
-        // 2 thick solid slab legs angled INWARD toward the floor (-dir * splay) + connecting stretcher rail
+        const caseZ = -ovZ * 0.24;
+        // Helper for softly rounded overhanging slab
+        const makeRoundedSlab = (sw, sh, sd, rad = 0.012) => {
+          const shp = new THREE.Shape();
+          const hw = sw / 2, hd = sd / 2, r = Math.min(rad, hw * 0.2, hd * 0.25);
+          shp.moveTo(-hw + r, -hd);
+          shp.lineTo(hw - r, -hd);
+          shp.quadraticCurveTo(hw, -hd, hw, -hd + r);
+          shp.lineTo(hw, hd - r);
+          shp.quadraticCurveTo(hw, hd, hw - r, hd);
+          shp.lineTo(-hw + r, hd);
+          shp.quadraticCurveTo(-hw, hd, -hw, hd - r);
+          shp.lineTo(-hw, -hd + r);
+          shp.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+          const geo = new THREE.ExtrudeGeometry(shp, {
+            depth: Math.max(0.012, sh - 0.008),
+            bevelEnabled: true,
+            bevelThickness: 0.004,
+            bevelSize: 0.004,
+            bevelSegments: 2,
+            curveSegments: 8,
+          });
+          geo.rotateX(Math.PI / 2);
+          geo.center();
+          return geo;
+        };
+        // 2 thick solid slab legs angled inward toward the floor + connecting stretcher rail
         [-1, 1].forEach(dir => {
-          const legGeo = new THREE.BoxGeometry(legT, legH * 1.02, legD);
+          const legGeo = new THREE.BoxGeometry(legT, legH * 1.03, legD);
           addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.65, caseZ, 0, 0, dir * splay);
         });
-        addBox(legX * 1.92, 0.048, 0.054, 0, legH - 0.028 - exp * 0.50, caseZ, 'accent');
-        // Overhanging Top & Bottom slabs
-        addBox(W, slabT, D, 0, H - slabT / 2 + exp * 1.25, 0, 'primary');
-        addBox(W, slabT, D, 0, legH + slabT / 2 - exp * 0.05, 0, 'primary');
-        // Side panels & Back panel
+        addBox(legX * 1.92, 0.046, 0.052, 0, legH - 0.026 - exp * 0.50, caseZ, 'accent');
+        // Rounded overhanging Top & Bottom slabs
+        addMesh(makeRoundedSlab(W, slabT, D, 0.014), matPrimary, 0, H - slabT / 2 + exp * 1.25, 0);
+        addMesh(makeRoundedSlab(W, slabT, D, 0.014), matPrimary, 0, legH + slabT / 2 - exp * 0.05, 0);
+        // Side panels & darkened recessed interior Back panel
         addBox(sideT, innerH, cD, -cW / 2 + sideT / 2 - exp * 0.95, bodyCY + exp * 0.55, caseZ, 'primary');
         addBox(sideT, innerH, cD, cW / 2 - sideT / 2 + exp * 0.95, bodyCY + exp * 0.55, caseZ, 'primary');
-        addBox(cW - 2 * sideT, innerH, 0.010, 0, bodyCY + exp * 0.55, caseZ - cD / 2 + 0.008 - exp * 1.05, 'accent');
-        // Interior dividers matching IMG_9771 / IMG_9772
+        const darkBackMat = new THREE.MeshStandardMaterial({ color: 0x2a1b12, roughness: 0.85, metalness: 0.0 });
+        addMesh(new THREE.BoxGeometry(cW - 2 * sideT, innerH, 0.010), darkBackMat, 0, bodyCY + exp * 0.55, caseZ - cD / 2 + 0.008 - exp * 1.05);
+        // Interior dividers matching IMG_9771
         const netW = cW - 5 * sideT;
-        const drawBayW = netW * 0.21;
-        const narrowW = Math.max(0.048, netW * 0.075);
-        const rightBayW = netW * 0.21;
-        const midBayW = Math.max(0.080, netW - drawBayW - narrowW - rightBayW);
+        const drawBayW = netW * 0.19;
+        const narrowW = Math.max(0.050, netW * 0.072);
+        const rightBayW = netW * 0.19;
         const xL0 = -cW / 2 + sideT;
         const d1X = xL0 + drawBayW + sideT / 2;
         const d2X = d1X + sideT + narrowW;
         const d3X = cW / 2 - sideT - rightBayW - sideT / 2;
-        [d1X, d2X, d3X].forEach(dx => addBox(sideT, innerH, cD - 0.042, dx, bodyCY + exp * 0.55, caseZ - 0.014 + exp * 0.15, 'primary'));
-        // Far-left bay: 3 stacked drawers occupying bottom 68% + cap shelf above leaving open top cubby
+        [d1X, d2X, d3X].forEach(dx => addBox(sideT, innerH, cD - 0.032, dx, bodyCY + exp * 0.55, caseZ - 0.010 + exp * 0.15, 'primary'));
+        // Far-left bay (OPEN): 3 stacked drawers occupying bottom 68% with dark scooped pulls + open top cubby
         const drawCX = xL0 + drawBayW / 2;
         const stackH = innerH * 0.68;
         const dH = (stackH - 0.012) / 3;
+        const scoopMat = new THREE.MeshStandardMaterial({ color: 0x1c110a, roughness: 0.9, metalness: 0.0 });
         [0, 1, 2].forEach(di => {
           const dy = legH + slabT + 0.004 + dH * (di + 0.5) + di * 0.004 + exp * 0.55 + (di - 1) * exp * 0.12;
-          const dFz = caseZ + cD / 2 - 0.046 + exp * 0.72;
+          const dFz = caseZ + cD / 2 - 0.022 + exp * 0.72;
           const dW = Math.max(0.040, drawBayW - 0.006);
-          addBox(dW, dH - 0.004, 0.018, drawCX, dy, dFz, 'accent');
-          addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.086));
+          addBox(dW, dH - 0.005, 0.018, drawCX, dy, dFz, 'accent');
+          addMesh(new THREE.BoxGeometry(dW * 0.44, Math.max(0.012, (dH - 0.005) * 0.28), 0.008), scoopMat, drawCX, dy + (dH - 0.005) * 0.16, dFz + 0.007);
+          addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.072));
         });
-        addBox(drawBayW, 0.018, cD - 0.050, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
-        // Exact shelf counts from Galerie Downtown reference:
-        // Narrow cubby: 3 shelves (4 equal slots); Wide center bay: 1 middle shelf; Right bay: 2 shelves
+        addBox(drawBayW, 0.018, cD - 0.036, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
+        // Exact shelf counts from IMG_9771: narrow cubby = 3 shelves, center = 1 shelf, right = 2 shelves
         const nCX = d1X + sideT / 2 + narrowW / 2;
         const mW_exact = Math.max(0.040, (d3X - d2X) - sideT);
         const mCX = (d2X + d3X) / 2;
         const rCX = d3X + sideT / 2 + rightBayW / 2;
         [0.25, 0.50, 0.75].forEach(frac => {
-          addBox(narrowW, 0.016, cD - 0.052, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
+          addBox(narrowW, 0.016, cD - 0.038, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
         });
-        addBox(mW_exact, 0.018, cD - 0.052, mCX, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
+        addBox(mW_exact, 0.018, cD - 0.038, mCX, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
         [0.33, 0.66].forEach(frac => {
-          addBox(rightBayW, 0.018, cD - 0.052, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.014 + exp * 0.25, 'accent');
+          addBox(rightBayW, 0.018, cD - 0.038, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
         });
-        // 3 wide sliding doors with vertical wooden finger-pull stiles
-        const doorW = (cW - 2 * sideT) / 3 + 0.010;
-        [-1, 0, 1].forEach(bi => {
-          const doorX = bi * ((cW - 2 * sideT) / 3);
-          const doorExp = bi === 0 ? exp * 1.15 : exp * 1.48;
-          const doorZ = caseZ + cD / 2 - (bi === 0 ? 0.028 : 0.012) + doorExp;
+        // 2 wide sliding doors covering ONLY the center bay so both left drawers/cubby & right open shelves stay visible
+        const doorSpan = Math.max(0.120, mW_exact + 0.012);
+        const doorW = doorSpan * 0.52;
+        [-1, 1].forEach(bi => {
+          const doorX = mCX + bi * (doorSpan * 0.25 - 0.002);
+          const doorExp = bi < 0 ? exp * 1.45 : exp * 1.15;
+          const doorZ = caseZ + cD / 2 - (bi < 0 ? 0.014 : 0.032) + doorExp;
           addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'primary');
-          addBox(0.018, innerH - 0.008, 0.012, doorX + doorW / 2 - 0.012, bodyCY + exp * 0.55, doorZ + 0.012, 'accent');
+          // Prominent raised vertical wooden grip stile on outer edge
+          addBox(0.020, innerH - 0.006, 0.016, doorX + bi * (doorW / 2 - 0.010), bodyCY + exp * 0.55, doorZ + 0.012, 'accent');
         });
         return true;
       }
@@ -15228,7 +15323,7 @@ Rules:
         const cpW = mxX - mnX, cpH = mxY - mnY;
         if (cpW > 0 && cpH > 0 && cpW > cpH * 1.15) _cpMismatch = true;
       }
-      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair';
+      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
       if (_hasCP && !_cpMismatch && !_preferSculptedBuiltin) {
         state.customParts = work.customParts.map(p => ({ ...p }));
         state.influenceModelId = '__custom_ai__';
@@ -15918,27 +16013,8 @@ Rules:
               clean.length = 0;
               bestParts.forEach(bp => clean.push(bp));
             }
-            if (hfProfiles) {
-              clean.forEach(cp => {
-                const nm = String(cp.name || '').toLowerCase();
-                if (hfProfiles.archedTop && /top|crown|arch/.test(nm) && cp.y > H * 0.7) {
-                  cp.shape = 'extrude';
-                  cp.profile = hfProfiles.archedTop.profile;
-                  cp.depth = hfProfiles.archedTop.depth;
-                  cp.x = 0; cp.y = 0;
-                } else if (hfProfiles.curvedLegLeft && /leg|post/.test(nm) && cp.x < 0 && cp.y < H * 0.55) {
-                  cp.shape = 'extrude';
-                  cp.profile = hfProfiles.curvedLegLeft.profile;
-                  cp.depth = hfProfiles.curvedLegLeft.depth;
-                  cp.x = 0; cp.y = 0;
-                } else if (hfProfiles.curvedLegRight && /leg|post/.test(nm) && cp.x > 0 && cp.y < H * 0.55) {
-                  cp.shape = 'extrude';
-                  cp.profile = hfProfiles.curvedLegRight.profile;
-                  cp.depth = hfProfiles.curvedLegRight.depth;
-                  cp.x = 0; cp.y = 0;
-                }
-              });
-            }
+            // v20.47: Do NOT let raw HF GLB silhouette slices overwrite structural legs/tops
+            // (setting cp.x = 0, cp.y = 0 collapsed legs into tiny center blobs & dropped top panels).
             const _validWoods = ['whiteOak', 'walnut', 'maple', 'cherry', 'birch', 'ebonized'];
             const _isFj53 = /\b53\s*sofa\b/i.test(`${title || ''} ${rawType || ''}`);
             const _detP = _isFj53 ? 'walnut' : (_validWoods.includes(rawSpec.primaryWood) ? rawSpec.primaryWood : null);
