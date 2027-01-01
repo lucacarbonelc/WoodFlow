@@ -11889,22 +11889,20 @@ Rules:
           [0.33, 0.66].forEach(frac => {
             add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
           });
-          // 3 sliding doors matching Galerie Downtown photo (3 distinct vertical grip stiles, all same wood 'teak')
-          const spanStart = d2X - sideT * 0.15;
-          const spanEnd = d3X - sideT * 0.35;
-          const visSpan = Math.max(240, spanEnd - spanStart);
-          const doorW = Math.round(visSpan * 0.44);
+          // 3 sliding doors cleanly spanning the center bay (3 * 0.36 = 1.08x -> zero dark gaps; left drawers/cubby & right shelves 100% open!)
+          const visSpan = Math.max(240, (d3X - d2X));
+          const doorW = Math.round(visSpan * 0.36);
           const _dCx = [
-            spanStart + doorW * 0.50,
-            spanStart + visSpan * 0.44,
-            spanEnd - doorW * 0.50,
+            d2X + doorW * 0.50,
+            (d2X + d3X) / 2,
+            d3X - doorW * 0.50,
           ];
           _dCx.forEach((doorX, idx) => {
             const isFront = (idx === 1);
-            const doorZ = isFront ? (caseZ + cD / 2 - 12) : (caseZ + cD / 2 - 30);
+            const doorZ = isFront ? (caseZ + cD / 2 - 12) : (caseZ + cD / 2 - 28);
             add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
-            const pullOff = (idx === 2 ? 1 : -1) * (doorW / 2 - 10);
-            add('Door Pull Stile', 20, 16, innerH - 6, doorX + pullOff, bodyCY, doorZ + 12, 0, 0, 0, 'primary');
+            const pullOff = (idx === 2 ? -1 : -1) * (doorW / 2 - 10);
+            add('Door Pull Stile', 18, 14, innerH - 6, doorX + pullOff, bodyCY, doorZ + 11, 0, 0, 0, 'primary');
           });
           return out;
         },
@@ -15111,7 +15109,7 @@ Rules:
           const dFz = caseZ + cD / 2 - 0.022 + exp * 0.72;
           const dW = Math.max(0.040, drawBayW - 0.006);
           addBox(dW, dH - 0.005, 0.018, drawCX, dy, dFz, 'accent');
-          addMesh(new THREE.BoxGeometry(dW * 0.44, Math.max(0.012, (dH - 0.005) * 0.28), 0.008), scoopMat, drawCX, dy + (dH - 0.005) * 0.16, dFz + 0.007);
+          addMesh(new THREE.BoxGeometry(dW * 0.54, Math.max(0.014, (dH - 0.005) * 0.26), 0.009), scoopMat, drawCX, dy + (dH - 0.005) * 0.31, dFz + 0.007);
           addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.072));
         });
         addBox(drawBayW, 0.018, cD - 0.036, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
@@ -15126,23 +15124,34 @@ Rules:
         [0.33, 0.66].forEach(frac => {
           addBox(rightBayW, 0.018, cD - 0.038, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
         });
-        // 3 sliding doors matching Galerie Downtown photo (all same warm golden Teak wood as frame)
-        const spanStart = d2X - sideT * 0.15;
-        const spanEnd = d3X - sideT * 0.35;
-        const visSpan = Math.max(0.240, spanEnd - spanStart);
-        const doorW = visSpan * 0.44;
+        // 3 sliding doors cleanly spanning the center bay (zero gaps; left drawers/cubby & right shelves 100% open!)
+        const visSpan = Math.max(0.240, (d3X - d2X));
+        const doorW = visSpan * 0.36;
         const _dCx = [
-          spanStart + doorW * 0.50,
-          spanStart + visSpan * 0.44,
-          spanEnd - doorW * 0.50,
+          d2X + doorW * 0.50,
+          (d2X + d3X) / 2,
+          d3X - doorW * 0.50,
         ];
+        // Rotate UV 90° so grain runs vertically on the sliding doors just like the Galerie Downtown photo
+        const _makeVertDoorGeo = (w, h, d) => {
+          const g = new THREE.BoxGeometry(w, h, d);
+          const uv = g.attributes && g.attributes.uv;
+          if (uv && uv.array) {
+            for (let ui = 0; ui < uv.count; ui++) {
+              const u = uv.getX(ui), v = uv.getY(ui);
+              uv.setXY(ui, v, u);
+            }
+            uv.needsUpdate = true;
+          }
+          return g;
+        };
         _dCx.forEach((doorX, idx) => {
           const isFront = (idx === 1);
           const doorExp = isFront ? exp * 1.48 : exp * 1.14;
-          const doorZ = caseZ + cD / 2 - (isFront ? 0.012 : 0.030) + doorExp;
-          addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'primary');
-          const pullOff = (idx === 2 ? 1 : -1) * (doorW / 2 - 0.010);
-          addBox(0.020, innerH - 0.006, 0.016, doorX + pullOff, bodyCY + exp * 0.55, doorZ + 0.012, 'primary');
+          const doorZ = caseZ + cD / 2 - (isFront ? 0.012 : 0.028) + doorExp;
+          addMesh(_makeVertDoorGeo(doorW, innerH - 0.004, 0.018), matPrimary, doorX, bodyCY + exp * 0.55, doorZ);
+          const pullOff = -(doorW / 2 - 0.010);
+          addBox(0.018, innerH - 0.006, 0.014, doorX + pullOff, bodyCY + exp * 0.55, doorZ + 0.011, 'primary');
         });
         return true;
       }
