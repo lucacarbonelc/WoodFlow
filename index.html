@@ -7965,7 +7965,7 @@
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = state.presetId;
       renderAll();
-      state.loadedProjectId = item.id || null;
+      state.loadedProjectId = item.id || null; state.loadedInfRef = null;
       state.loadedProjectName = item.name || '';
       if (typeof switchTab === 'function') switchTab('studio');
       if (item.selectedSpecs) {
@@ -8655,6 +8655,10 @@
         ub.classList.remove('hidden');
         if (ul) ul.textContent = `Update "${(state.loadedProjectName || 'Project').slice(0, 24)}"`;
         if (sl) sl.textContent = 'Save as New Design';
+      } else if (state.loadedInfRef && state.loadedInfRef.infId != null && state.loadedInfRef.workIdx >= 0) {
+        ub.classList.remove('hidden');
+        if (ul) ul.textContent = `Update "${(state.loadedInfRef.title || 'Design').slice(0, 24)}"`;
+        if (sl) sl.textContent = 'Save as New Design';
       } else {
         ub.classList.add('hidden');
         if (sl) sl.textContent = 'Save Design to Library';
@@ -8663,6 +8667,37 @@
     const _updLibBtn = document.getElementById('updateLibraryBtn');
     if (_updLibBtn) {
       _updLibBtn.addEventListener('click', () => {
+        if (!state.loadedProjectId && state.loadedInfRef && state.loadedInfRef.infId != null && state.loadedInfRef.workIdx >= 0) {
+          const infs = getInfluences();
+          const inf = infs.find(x => x.id === state.loadedInfRef.infId);
+          const wi = state.loadedInfRef.workIdx;
+          if (!inf || !Array.isArray(inf.works) || !inf.works[wi]) {
+            showToast('Library item not found — use Save as New');
+            state.loadedInfRef = null;
+            syncUpdateProjectBtn();
+            return;
+          }
+          const w = inf.works[wi];
+          inf.works[wi] = {
+            ...w,
+            W: state.W, D: state.D, H: state.H, T: state.T,
+            primaryWood: state.primaryWood,
+            accentWood: state.accentWood,
+            joints: state.joints ? Object.assign({}, state.joints) : null,
+            jointType: state.jointType || w.jointType || 'none',
+            partOffsets: state.partOffsets ? JSON.parse(JSON.stringify(state.partOffsets)) : {},
+            partRotations: state.partRotations ? JSON.parse(JSON.stringify(state.partRotations)) : {},
+            partSculpts: state.partSculpts ? JSON.parse(JSON.stringify(state.partSculpts)) : {},
+            addedPieces: Array.isArray(state.addedPieces) ? JSON.parse(JSON.stringify(state.addedPieces)) : [],
+            pointsMirror: !!state.pointsMirror,
+            ...(state.influenceModelId === '__custom_ai__' ? { customParts: state.customParts || [] } : {}),
+            updatedAt: new Date().toISOString(),
+          };
+          saveInfluences(infs);
+          if (typeof renderInfluences === 'function') renderInfluences();
+          showToast(`Updated "${w.title}" in Library`);
+          return;
+        }
         if (!state.loadedProjectId) return;
         const list = getSavedLibrary();
         const idx = list.findIndex(it => it.id === state.loadedProjectId);
@@ -15296,7 +15331,7 @@ Rules:
       if (typeof scheduleCloudSyncPush === 'function') scheduleCloudSyncPush();
     }
 
-    function visualizeInfluenceWork(work, authorName) {
+    function visualizeInfluenceWork(work, authorName, infId = null, workIdx = -1) {
       if (!work) return;
       const key = work.preset && PRESETS[work.preset] ? work.preset : 'bench';
       state.presetId = key;
@@ -15358,7 +15393,15 @@ Rules:
         state.influenceModelId = null;
       }
       state.loadedProjectId = null;
+      state.loadedInfRef = (infId != null && workIdx >= 0) ? { infId, workIdx, title: work.title, authorName } : null;
       state.loadedProjectName = `${authorName} — ${work.title}`;
+      state.partOffsets = work.partOffsets ? JSON.parse(JSON.stringify(work.partOffsets)) : {};
+      state.partRotations = work.partRotations ? JSON.parse(JSON.stringify(work.partRotations)) : {};
+      state.partSculpts = work.partSculpts ? JSON.parse(JSON.stringify(work.partSculpts)) : {};
+      state.addedPieces = Array.isArray(work.addedPieces) ? JSON.parse(JSON.stringify(work.addedPieces)) : [];
+      state.pointsMirror = !!work.pointsMirror;
+      if (work.joints && typeof work.joints === 'object') state.joints = Object.assign({}, work.joints);
+      if (work.jointType) state.jointType = work.jointType;
       state.W = _fixKrenovDims ? 560 : (Number(work.W) || PRESETS[key].W);
       state.D = _fixKrenovDims ? 320 : (Number(work.D) || PRESETS[key].D);
       state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
@@ -15385,9 +15428,8 @@ Rules:
         perriand_bcc_sideboard:     ['teak',          'teak'],
       };
       const _bp = _exactModelId ? BUILTIN_WOOD_PALETTES[_exactModelId] : null;
-      const _isExactForced = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
-      state.primaryWood = _isExactForced ? _bp[0] : (work.primaryWood || (_bp ? _bp[0] : 'whiteOak'));
-      state.accentWood  = _isExactForced ? _bp[1] : (work.accentWood  || (_bp ? _bp[1] : state.primaryWood));
+      state.primaryWood = work.primaryWood || (_bp ? _bp[0] : 'whiteOak');
+      state.accentWood  = work.accentWood  || (_bp ? _bp[1] : state.primaryWood);
       state.ratio = { D: state.D / state.W, H: state.H / state.W };
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;
@@ -15555,7 +15597,7 @@ Rules:
         btn.addEventListener('click', () => {
           const inf = getInfluences().find(x => x.id === btn.dataset.infId);
           if (!inf) return;
-          visualizeInfluenceWork(inf.works[parseInt(btn.dataset.workIdx, 10)], inf.name);
+          visualizeInfluenceWork(inf.works[parseInt(btn.dataset.workIdx, 10)], inf.name, inf.id, parseInt(btn.dataset.workIdx, 10));
         });
       });
       grid.querySelectorAll('.inf-work-edit-btn').forEach(btn => {
@@ -16306,7 +16348,7 @@ Rules:
         const inf = getInfluences().find(x => x.id === infPreviewTarget.infId);
         const w = inf && inf.works ? inf.works[infPreviewTarget.workIdx] : null;
         closeInfPreview();
-        if (inf && w) visualizeInfluenceWork(w, inf.name);
+        if (inf && w) visualizeInfluenceWork(w, inf.name, inf.id, infPreviewTarget.workIdx);
       });
     }
     const _infPrevPhoto = document.getElementById('infPrevPhotoInput');
