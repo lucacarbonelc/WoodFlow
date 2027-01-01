@@ -6124,7 +6124,7 @@
         && state.customParts.some(p => /top.*(slab|panel)/i.test(p.name || ''))
         && state.customParts.some(p => /bottom.*(slab|panel)/i.test(p.name || ''))
         && state.customParts.some(p => /(left|right).*(side|panel)/i.test(p.name || ''));
-      const _isCaseInfluence = ['krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza', 'perriand_bcc_sideboard'].includes(state.influenceModelId) || _hasCustomCaseParts;
+      const _isCaseInfluence = ['krenov_oak_cabinet_in_stand', 'krenov_cabinet_on_stand', 'finnjuhl_credenza', 'mingei_tansu_credenza', 'perriand_bcc_sideboard'].includes(state.influenceModelId) || _hasCustomCaseParts;
       if (state.exploded && _hasAnyJoint && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
         const beechMat = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
         const slotMat = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
@@ -11457,6 +11457,49 @@ Rules:
       // Single Source of Truth: Parametric part schemas for all 14 built-in Design Influence models.
       // Every entry returns millimeter part specs consumed by Plans, Schedules, and automated self-checks.
       const MODEL_SCHEMAS = {
+        krenov_oak_cabinet_in_stand(W, D, H, Ti) {
+          const out = [];
+          const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
+          const legS = Math.max(24, Math.min(34, Math.round(W * 0.052)));
+          const lx = W / 2 - legS / 2 - 10;
+          const lz = D / 2 - legS / 2 - 10;
+          const innerW = Math.max(160, lx * 2 - legS);
+          const caseD = Math.max(160, D - legS * 2 - 8);
+          const drawerBotY = Math.round(H * 0.49);
+          const drawerH = Math.round(H * 0.11);
+          const caseBotY = drawerBotY + drawerH;
+          const caseTopY = Math.round(H * 0.945);
+          const caseH = Math.max(220, caseTopY - caseBotY);
+          const sideT = Math.max(16, Math.min(22, Ti));
+          [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+            add('Stand Post / Leg', legS, legS, H, x, H / 2, z, 0, 0, 0, 'accent');
+          });
+          const spanZ = Math.max(100, lz * 2 - legS);
+          add('Upper Side Tie Rail', 22, spanZ, 26, -lx, H - 45, 0, 0, 0, 0, 'accent');
+          add('Upper Side Tie Rail', 22, spanZ, 26, lx, H - 45, 0, 0, 0, 0, 'accent');
+          add('Lower Front Stand Rail', innerW, 20, 22, 0, drawerBotY + 11, lz, 0, 0, 0, 'accent');
+          add('Lower Rear Stand Rail', innerW, 20, 22, 0, drawerBotY + 11, -lz, 0, 0, 0, 'accent');
+          add('Drawer Case Bottom', innerW, caseD, sideT, 0, drawerBotY + sideT / 2, 0, 0, 0, 0, 'primary');
+          add('Drawer Case Top', innerW, caseD, sideT, 0, caseBotY - sideT / 2, 0, 0, 0, 0, 'primary');
+          add('Drawer Case Side', sideT, caseD, drawerH, -innerW / 2 + sideT / 2, drawerBotY + drawerH / 2, 0, 0, 0, 0, 'primary');
+          add('Drawer Case Side', sideT, caseD, drawerH, innerW / 2 - sideT / 2, drawerBotY + drawerH / 2, 0, 0, 0, 0, 'primary');
+          const dw = Math.max(60, (innerW - sideT * 2 - 18) / 2);
+          const dh = Math.max(40, drawerH - sideT * 2 - 6);
+          add('Left Drawer Front', dw, 16, dh, -dw / 2 - 4, drawerBotY + drawerH / 2, caseD / 2 - 8, 0, 0, 0, 'primary');
+          add('Right Drawer Front', dw, 16, dh, dw / 2 + 4, drawerBotY + drawerH / 2, caseD / 2 - 8, 0, 0, 0, 'primary');
+          add('Cabinet Side Panel', sideT, caseD, caseH, -innerW / 2 + sideT / 2, caseBotY + caseH / 2, 0, 0, 0, 0, 'primary');
+          add('Cabinet Side Panel', sideT, caseD, caseH, innerW / 2 - sideT / 2, caseBotY + caseH / 2, 0, 0, 0, 0, 'primary');
+          add('Cabinet Bottom Panel', innerW - sideT * 2, caseD, sideT, 0, caseBotY + sideT / 2, 0, 0, 0, 0, 'primary');
+          add('Cabinet Arched Top', innerW, caseD, sideT + 14, 0, caseTopY - sideT / 2, 0, 0, 0, 0, 'primary');
+          add('Cabinet Back Panel', innerW - sideT * 2, 10, caseH - sideT * 2, 0, caseBotY + caseH / 2, -caseD / 2 + 5, 0, 0, 0, 'primary');
+          add('Interior Shelf', innerW - sideT * 2 - 4, caseD - 36, 14, 0, caseBotY + caseH * 0.36, -6, 0, 0, 0, 'primary');
+          add('Interior Shelf', innerW - sideT * 2 - 4, caseD - 36, 14, 0, caseBotY + caseH * 0.68, -6, 0, 0, 0, 'primary');
+          const doorW = Math.max(80, (innerW - sideT * 2 - 4) / 2);
+          const doorH = Math.max(160, caseH - sideT * 2 - 6);
+          add('Left Cabinet Door', doorW, 18, doorH, -doorW / 2 - 1, caseBotY + caseH / 2, caseD / 2 - 10, 0, 0, 0, 'primary');
+          add('Right Cabinet Door', doorW, 18, doorH, doorW / 2 + 1, caseBotY + caseH / 2, caseD / 2 - 10, 0, 0, 0, 'primary');
+          return out;
+        },
         krenov_cabinet_on_stand(W, D, H, Ti) {
           const out = [];
           const add = (name, L, Wp, Tp, cx, cy, cz, rx = 0, ry = 0, rz = 0, role = 'primary', shape = 'rect') => out.push({ name, L, W: Wp, T: Tp, cx, cy, cz, rx, ry, rz, role, shape });
@@ -13403,7 +13446,7 @@ Rules:
       const p1 = pw.baseHex, pHi = pw.highlightHex, pDk = pw.grainHex;
       const a1 = aw.baseHex, aDk = aw.grainHex;
       const _wmHint = `${work.customType || ''} ${work.title || ''}`;
-      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair|45\s*chair|dining[_\s]*chair|side[_\s]*chair|chair)\b/i.test(_wmHint) ? '_svg_armchair' : (/\b(sofa|couch|loveseat|settee)\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : ''))))));
+      const mid = work.modelId || (/\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_wmHint) ? 'perriand_bcc_sideboard' : (/\b53\s*sofa\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/\b(armchair|lounge\s*chair|easy\s*chair|club\s*chair|45\s*chair|dining[_\s]*chair|side[_\s]*chair|chair)\b/i.test(_wmHint) ? '_svg_armchair' : (/\b(sofa|couch|loveseat|settee)\b/i.test(_wmHint) ? 'finnjuhl_53_sofa' : (/silverware\s*cabinet/i.test(_wmHint) ? 'finnjuhl_silverware_cabinet'  : (/oak cabinet in a stand/i.test(_wmHint) ? 'krenov_oak_cabinet_in_stand' : (/cabinet (on|in) a?\s*stand/i.test(_wmHint) ? 'krenov_cabinet_on_stand' : '')))))));
       const preset = work.preset || 'bench';
       let shapes = '';
 
@@ -14144,6 +14187,123 @@ Rules:
           addBox(0.072, 0.038, D * 0.68, dir * tx + dir * exp * 1.15, legH - 0.019 + exp * 0.35, 0, 'accent');
         });
         addBox(W * 0.74, 0.088, 0.034, 0, legH * 0.28 - exp * 0.75, 0, 'accent');
+        return true;
+      }
+
+      if (modelId === 'krenov_oak_cabinet_in_stand') {
+        // Authentic James Krenov "Oak Cabinet in a Stand" (IMG_9794 / IMG_9795):
+        // 4 slender gently curved/tapered dark walnut posts running just above the arched oak crown,
+        // short upper side tie rails, mid-height 2-drawer honey oak box framed in walnut,
+        // tall upper honey oak cabinet with gently arched top rail, 2 bookmatched doors w/ dark oval knobs, 2 interior shelves.
+        const legS = Math.max(0.024, Math.min(0.034, W * 0.052));
+        const lx = W / 2 - legS / 2 - 0.010;
+        const lz = D / 2 - legS / 2 - 0.010;
+        const innerW = Math.max(0.16, lx * 2 - legS);
+        const caseD = Math.max(0.16, D - legS * 2 - 0.008);
+        const drawerBotY = H * 0.49;
+        const drawerH = H * 0.11;
+        const caseBotY = drawerBotY + drawerH;
+        const caseTopY = H * 0.945;
+        const caseH = Math.max(0.22, caseTopY - caseBotY);
+        const sideT = Math.max(0.016, Math.min(0.022, T));
+        const darkKnobMat = new THREE.MeshStandardMaterial({ color: 0x261710, roughness: 0.38, metalness: 0.12 });
+        const interiorBackMat = (matPrimary && matPrimary.clone) ? matPrimary.clone() : new THREE.MeshStandardMaterial({ color: 0x8b6a44, roughness: 0.78 });
+        if (interiorBackMat.color && interiorBackMat.color.multiplyScalar) interiorBackMat.color.multiplyScalar(0.68);
+        const tagNonSculpt = (m) => { if (m && m.userData) m.userData.sculptable = false; return m; };
+
+        // 1) 4 slender curved/tapered dark walnut posts (gentle Krenov outward curve at lower leg)
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
+          const sx = Math.sign(px), sz = Math.sign(pz);
+          const ox = px + sx * exp * 0.65;
+          const oz = pz + sz * exp * 0.55;
+          const shp = new THREE.Shape();
+          const hw = legS / 2;
+          const botHw = hw * 0.62;
+          const bow = sx * 0.012;
+          shp.moveTo(-hw, H);
+          shp.lineTo(hw, H);
+          shp.lineTo(hw, drawerBotY);
+          shp.quadraticCurveTo(hw + bow * 0.55, drawerBotY * 0.5, botHw + bow * 0.35, 0);
+          shp.lineTo(-botHw + bow * 0.35, 0);
+          shp.quadraticCurveTo(-hw + bow * 0.55, drawerBotY * 0.5, -hw, drawerBotY);
+          shp.closePath();
+          const legGeo = new THREE.ExtrudeGeometry(shp, { depth: legS * 0.90, bevelEnabled: false, curveSegments: 8 });
+          legGeo.translate(0, 0, -legS * 0.45);
+          tagNonSculpt(addMesh(legGeo, matAccent, ox, 0, oz));
+        });
+
+        // 2) Short upper side tie rails just above cabinet crown + walnut perimeter rails around drawer box
+        const spanZ = Math.max(0.10, lz * 2 - legS);
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.022, 0.026, spanZ), matAccent, -lx - exp * 0.65, H - 0.045 + exp * 0.25, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.022, 0.026, spanZ), matAccent, lx + exp * 0.65, H - 0.045 + exp * 0.25, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.022, 0.020), matAccent, 0, drawerBotY + 0.011, lz + exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.022, 0.020), matAccent, 0, drawerBotY + 0.011, -lz - exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.020, 0.022, spanZ), matAccent, -lx - exp * 0.65, drawerBotY + 0.011, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.020, 0.022, spanZ), matAccent, lx + exp * 0.65, drawerBotY + 0.011, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.018, 0.020), matAccent, 0, caseBotY - 0.009, lz + exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.018, 0.020), matAccent, 0, caseBotY - 0.009, -lz - exp * 0.55));
+
+        // 3) Lower 2-drawer honey oak box cleanly inset between the 4 legs
+        addMesh(new THREE.BoxGeometry(innerW, sideT, caseD), matPrimary, 0, drawerBotY + sideT / 2, 0);
+        addMesh(new THREE.BoxGeometry(innerW, sideT, caseD), matPrimary, 0, caseBotY - sideT / 2, 0);
+        addMesh(new THREE.BoxGeometry(sideT, drawerH, caseD), matPrimary, -innerW / 2 + sideT / 2, drawerBotY + drawerH / 2, 0);
+        addMesh(new THREE.BoxGeometry(sideT, drawerH, caseD), matPrimary, innerW / 2 - sideT / 2, drawerBotY + drawerH / 2, 0);
+        const dw = Math.max(0.06, (innerW - sideT * 2 - 0.018) / 2);
+        const dh = Math.max(0.04, drawerH - sideT * 2 - 0.006);
+        const drawerZ = caseD / 2 - 0.008 + exp * 0.48;
+        addMesh(new THREE.BoxGeometry(dw, dh, 0.016), matPrimary, -dw / 2 - 0.004, drawerBotY + drawerH / 2, drawerZ);
+        addMesh(new THREE.BoxGeometry(dw, dh, 0.016), matPrimary, dw / 2 + 0.004, drawerBotY + drawerH / 2, drawerZ);
+        // Dark walnut center divider + small dark oval drawer knobs
+        addMesh(new THREE.BoxGeometry(0.008, dh, 0.014), matAccent, 0, drawerBotY + drawerH / 2, caseD / 2 - 0.008 + exp * 0.25);
+        [-dw / 2 - 0.004, dw / 2 + 0.004].forEach(kx => {
+          const knob = addMesh(new THREE.SphereGeometry(0.0085, 12, 10), darkKnobMat, kx, drawerBotY + drawerH / 2, drawerZ + 0.014);
+          if (knob && knob.scale) knob.scale.set(1.25, 0.78, 0.85);
+          tagNonSculpt(knob);
+        });
+
+        // 4) Upper honey oak cabinet carcase (flush between legs, never protruding)
+        addMesh(new THREE.BoxGeometry(sideT, caseH, caseD), matPrimary, -innerW / 2 + sideT / 2 - exp * 0.35, caseBotY + caseH / 2, 0);
+        addMesh(new THREE.BoxGeometry(sideT, caseH, caseD), matPrimary, innerW / 2 - sideT / 2 + exp * 0.35, caseBotY + caseH / 2, 0);
+        addMesh(new THREE.BoxGeometry(innerW - sideT * 2, sideT, caseD), matPrimary, 0, caseBotY + sideT / 2, 0);
+        addMesh(new THREE.BoxGeometry(innerW - sideT * 2, caseH - sideT * 2, 0.010), interiorBackMat, 0, caseBotY + caseH / 2, -caseD / 2 + 0.005 - exp * 0.38);
+
+        // Gently arched honey oak top crown rail
+        const crownShp = new THREE.Shape();
+        const hwC = innerW / 2;
+        const archRise = 0.022;
+        crownShp.moveTo(-hwC, 0);
+        crownShp.lineTo(hwC, 0);
+        crownShp.lineTo(hwC, sideT);
+        crownShp.quadraticCurveTo(0, sideT + archRise, -hwC, sideT);
+        crownShp.closePath();
+        const crownGeo = new THREE.ExtrudeGeometry(crownShp, { depth: caseD, bevelEnabled: false, curveSegments: 14 });
+        crownGeo.translate(0, 0, -caseD / 2);
+        addMesh(crownGeo, matPrimary, 0, caseTopY - sideT + exp * 0.45, 0);
+
+        // 2 interior shelves
+        addMesh(new THREE.BoxGeometry(innerW - sideT * 2 - 0.004, 0.014, caseD - 0.036), matPrimary, 0, caseBotY + caseH * 0.36, -0.006);
+        addMesh(new THREE.BoxGeometry(innerW - sideT * 2 - 0.004, 0.014, caseD - 0.036), matPrimary, 0, caseBotY + caseH * 0.68, -0.006);
+
+        // 2 vertical-grain closed honey oak doors with subtle center shadow gap & small dark oval knobs
+        const doorW = Math.max(0.08, (innerW - sideT * 2 - 0.004) / 2);
+        const doorH = Math.max(0.16, caseH - sideT * 2 - 0.006);
+        const doorY = caseBotY + caseH / 2;
+        const doorZ = caseD / 2 - 0.010 + exp * 0.68;
+        const doorMat = (matPrimary && matPrimary.clone) ? matPrimary.clone() : matPrimary;
+        if (doorMat && doorMat.map && doorMat.map.clone) {
+          const dMap = doorMat.map.clone();
+          dMap.rotation = Math.PI / 2;
+          dMap.center.set(0.5, 0.5);
+          dMap.needsUpdate = true;
+          doorMat.map = dMap;
+        }
+        addMesh(new THREE.BoxGeometry(doorW, doorH, 0.018), doorMat, -doorW / 2 - 0.001 - exp * 0.25, doorY, doorZ);
+        addMesh(new THREE.BoxGeometry(doorW, doorH, 0.018), doorMat, doorW / 2 + 0.001 + exp * 0.25, doorY, doorZ);
+        [-0.032 - exp * 0.25, 0.032 + exp * 0.25].forEach(kx => {
+          const dk = addMesh(new THREE.SphereGeometry(0.009, 12, 10), darkKnobMat, kx, doorY + doorH * 0.14, doorZ + 0.014);
+          if (dk && dk.scale) dk.scale.set(0.85, 1.25, 0.85);
+          tagNonSculpt(dk);
+        });
         return true;
       }
 
@@ -15340,11 +15500,12 @@ Rules:
       state.viewAsCad = false;
       const _hintStr = `${work.customType || ''} ${work.title || ''}`;
       const _isBcc = /\bbcc\b.*sideboard|sideboard.*\bbcc\b/i.test(_hintStr);
-      const _isKrenovStand = /oak cabinet in a stand|cabinet (on|in) a?\s*stand/i.test(_hintStr);
+      const _isKrenovOakStand = /oak cabinet in a stand/i.test(_hintStr);
+      const _isKrenovStand = /cabinet (on|in) a?\s*stand/i.test(_hintStr);
       const _isSilverware = /silverware\s*cabinet/i.test(_hintStr);
       const _isFj53Exact = /\b53\s*sofa\b/i.test(_hintStr);
       const _isFj45Exact = /\b45\s*chair\b/i.test(_hintStr);
-      const _exactModelId = _isFj45Exact ? 'finnjuhl_45_chair' : (_isFj53Exact ? 'finnjuhl_53_sofa' : (work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null)))));
+      const _exactModelId = _isFj45Exact ? 'finnjuhl_45_chair' : (_isFj53Exact ? 'finnjuhl_53_sofa' : (_isKrenovOakStand ? 'krenov_oak_cabinet_in_stand' : (work.modelId || (_isBcc ? 'perriand_bcc_sideboard' : (_isSilverware ? 'finnjuhl_silverware_cabinet' : (_isKrenovStand ? 'krenov_cabinet_on_stand' : null))))));
       // Keep current piece's HF mesh visible; only clear/reload when switching to a different piece
       const _rw = Number(work.W || work.dims?.w || work.dims?.width || 0);
       const _rd = Number(work.D || work.dims?.d || work.dims?.depth || 0);
@@ -15384,7 +15545,7 @@ Rules:
         const _tgtW = _fixKrenovDims ? 560 : (Number(work.W) || 560);
         if (cpW > 0 && cpH > 0 && ((cpW > cpH * 1.15) || ((cpH / cpW) < (_tgtH / Math.max(1, _tgtW)) * 0.55))) _cpMismatch = true;
       }
-      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
+      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard' || _exactModelId === 'krenov_oak_cabinet_in_stand';
       const _hasFF = typeof work.customFreeformCode === 'string' && work.customFreeformCode.trim().length > 20;
       if (_hasFF && !_preferSculptedBuiltin) {
         state.customFreeformCode = work.customFreeformCode;
@@ -15418,6 +15579,7 @@ Rules:
       state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
       state.T = Number(work.T) || PRESETS[key].T;
       const BUILTIN_WOOD_PALETTES = {
+        krenov_oak_cabinet_in_stand:['whiteOak',      'walnut'],
         krenov_cabinet_on_stand:    ['whiteOak',      'walnut'],
         finnjuhl_credenza:          ['teak',          'walnut'],
         perriand_meribel_stool:     ['whiteOak',      'whiteOak'],
@@ -15439,8 +15601,9 @@ Rules:
         perriand_bcc_sideboard:     ['teak',          'teak'],
       };
       const _bp = _exactModelId ? BUILTIN_WOOD_PALETTES[_exactModelId] : null;
-      state.primaryWood = work.primaryWood || (_bp ? _bp[0] : 'whiteOak');
-      state.accentWood  = work.accentWood  || (_bp ? _bp[1] : state.primaryWood);
+      const _forceOakWalnut = _exactModelId === 'krenov_oak_cabinet_in_stand' && (work.primaryWood === 'walnut' || work.accentWood === 'maple');
+      state.primaryWood = (_forceOakWalnut && _bp) ? _bp[0] : (work.primaryWood || (_bp ? _bp[0] : 'whiteOak'));
+      state.accentWood  = (_forceOakWalnut && _bp) ? _bp[1] : (work.accentWood  || (_bp ? _bp[1] : state.primaryWood));
       state.ratio = { D: state.D / state.W, H: state.H / state.W };
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;
@@ -16328,13 +16491,13 @@ Rules:
                 }
 
                 const baseScore = (finalMatchScore !== null) ? finalMatchScore : 0;
-                if (bestCode && bestScore >= baseScore - 2) {
+                if (bestCode && bestScore >= 82 && bestScore >= baseScore + 5) {
                   infWorkDraftFreeform = bestCode;
-                  finalMatchScore = Math.max(baseScore, Math.round(bestScore));
+                  finalMatchScore = Math.round(bestScore);
                   ffStatusNote = `Freeform ${Math.round(bestScore)}%`;
                 } else {
                   ffStatusNote = bestCode
-                    ? `Fallback (FF ${Math.round(bestScore)}% < ${baseScore}%)`
+                    ? `Fallback (FF ${Math.round(bestScore)}% vs need ≥82% & +5)`
                     : `Fallback (${window._wfLastFreeformError || 'no valid 3D code'})`;
                 }
               } catch (ffErr) {
