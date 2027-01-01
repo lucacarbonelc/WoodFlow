@@ -15380,7 +15380,9 @@ Rules:
           mnY = Math.min(mnY, y - hh); mxY = Math.max(mxY, y + hh);
         });
         const cpW = mxX - mnX, cpH = mxY - mnY;
-        if (cpW > 0 && cpH > 0 && cpW > cpH * 1.15) _cpMismatch = true;
+        const _tgtH = _fixKrenovDims ? 1480 : (Number(work.H) || 1480);
+        const _tgtW = _fixKrenovDims ? 560 : (Number(work.W) || 560);
+        if (cpW > 0 && cpH > 0 && ((cpW > cpH * 1.15) || ((cpH / cpW) < (_tgtH / Math.max(1, _tgtW)) * 0.55))) _cpMismatch = true;
       }
       const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
       const _hasFF = typeof work.customFreeformCode === 'string' && work.customFreeformCode.trim().length > 20;
@@ -16195,8 +16197,9 @@ Rules:
             }
             infWorkDraftParts = clean;
             infWorkDraftFreeform = '';
+            let ffStatusNote = '';
 
-            // v20.59: Step 7/7 — Blueprint-First + Per-Region Wood + Multi-View Edge/Silhouette + Iterative Repair (max 2 rounds)
+            // v20.60: Step 7/7 — Blueprint-First + Per-Region Wood + Multi-View Edge/Silhouette + Iterative Repair (max 2 rounds) + Diagnostics
             if (_imgPartsForVerify.length > 0 && typeof window._wfValidateAndBuildFreeform === 'function' && typeof window._wfRenderFreeformSnapshots === 'function' && geminiKey) {
               try {
                 const ffEp = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(verifyModelName)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
@@ -16213,9 +16216,14 @@ Rules:
                       }),
                       signal: ctrl ? ctrl.signal : undefined,
                     });
-                    if (!res || !res.ok) return '';
+                    if (!res || !res.ok) {
+                      window._wfLastFreeformError = `HTTP ${res?.status || 'err'}`;
+                      return '';
+                    }
                     const data = await res.json().catch(() => ({}));
-                    return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    if (!txt) window._wfLastFreeformError = `empty (${data?.candidates?.[0]?.finishReason || 'no candidate'})`;
+                    return txt;
                   } finally {
                     if (tmr) clearTimeout(tmr);
                   }
@@ -16297,7 +16305,7 @@ Rules:
                   const snapParts = [];
                   for (const s of bestSnaps) {
                     const m = s.dataUrl.match(/^data:(image\/\w+);base64,(.+)$/);
-                    if (m) snapParts.push({ text: `Current ${s.label} render:` }, { inlineData: { mimeType: m[1], data: m[2] } });
+                    if (m) snapParts.push({ text: `Current ${s.label} render:` }, { inline_data: { mime_type: m[1], data: m[2] } });
                   }
                   const fixPrompt = [
                     'You are repairing Three.js furniture CAD code for WoodFlow.',
@@ -16323,10 +16331,19 @@ Rules:
                 if (bestCode && bestScore >= baseScore - 2) {
                   infWorkDraftFreeform = bestCode;
                   finalMatchScore = Math.max(baseScore, Math.round(bestScore));
+                  ffStatusNote = `Freeform ${Math.round(bestScore)}%`;
+                } else {
+                  ffStatusNote = bestCode
+                    ? `Fallback (FF ${Math.round(bestScore)}% < ${baseScore}%)`
+                    : `Fallback (${window._wfLastFreeformError || 'no valid 3D code'})`;
                 }
-              } catch (_) {
+              } catch (ffErr) {
                 infWorkDraftFreeform = '';
+                ffStatusNote = `Fallback (${String(ffErr?.message || ffErr).slice(0, 48)})`;
+                try { console.warn('[WoodFlow Step 7/7]', ffErr); } catch (_) {}
               }
+            } else if (!geminiKey) {
+              ffStatusNote = 'No Gemini key';
             }
 
             const validJoints = ['none', 'dowels', 'mortise', 'dovetail', 'box', 'dado', 'domino'];
@@ -16338,9 +16355,11 @@ Rules:
             }
             _rerenderKeepDraft();
             const jLbl = rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) ? ` · ${rawSpec.recommendedJoint}` : '';
-            const modeLbl = infWorkDraftFreeform ? ' · Freeform 3D' : '';
+            const modeLbl = ffStatusNote ? ` · ${ffStatusNote}` : (infWorkDraftFreeform ? ' · Freeform 3D' : '');
             const scoreLbl = finalMatchScore !== null ? ` · ${finalMatchScore}% match` : '';
-            showToast(hfDone ? `HF mesh + ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} ready!` : `Built ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} — tap Save to keep`);
+            const finalMsg = hfDone ? `HF mesh + ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} ready!` : `Built ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} — tap Save to keep`;
+            setSt(finalMsg, true);
+            showToast(finalMsg);
           } catch (err) {
             const _rawM = String(err?.message || '');
             const msg = (err && err.name === 'AbortError')
@@ -16918,11 +16937,15 @@ Rules:
 
     // ===== v20.28: Sandboxed Free-Form Parametric Three.js Runner (safe allowlist) =====
     window._wfValidateAndBuildFreeform = function(codeStr, W, D, H, T, THREE, matPrimary, matAccent, glassMat, metalDark, brassMat, edgeMat) {
-      if (!codeStr || typeof codeStr !== 'string') return null;
+      window._wfLastFreeformError = '';
+      if (!codeStr || typeof codeStr !== 'string') { window._wfLastFreeformError = 'empty code'; return null; }
       const trimmed = codeStr.trim();
-      if (trimmed.length < 20 || trimmed.length > 18000) return null;
+      if (trimmed.length < 20) { window._wfLastFreeformError = 'code too short'; return null; }
+      if (trimmed.length > 24000) { window._wfLastFreeformError = 'code too long'; return null; }
+      const noComments = trimmed.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
       const forbidden = /\b(fetch|XMLHttpRequest|WebSocket|window|document|localStorage|sessionStorage|indexedDB|cookie|eval|Function|import|require|process|globalThis|navigator|location|alert|confirm|prompt|setTimeout|setInterval|__proto__|constructor\s*\()\b/i;
-      if (forbidden.test(trimmed)) return null;
+      const badTok = noComments.match(forbidden);
+      if (badTok) { window._wfLastFreeformError = `blocked token: ${badTok[0]}`; return null; }
       const group = new THREE.Group();
       let meshCount = 0;
       const addMesh = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, addEdges = false) => {
@@ -16946,8 +16969,10 @@ Rules:
       try {
         const fn = new Function('W', 'D', 'H', 'T', 'THREE', 'matPrimary', 'matAccent', 'glassMat', 'metalDark', 'brassMat', 'edgeMat', 'addMesh', 'addBox', trimmed);
         fn(W, D, H, T, THREE, matPrimary, matAccent, glassMat, metalDark, brassMat, edgeMat, addMesh, addBox);
-        return meshCount > 0 ? { group, meshCount } : null;
-      } catch (_) {
+        if (meshCount === 0) { window._wfLastFreeformError = '0 meshes generated'; return null; }
+        return { group, meshCount };
+      } catch (err) {
+        window._wfLastFreeformError = `js error: ${String(err?.message || err).slice(0, 60)}`;
         return null;
       }
     };
@@ -16982,11 +17007,20 @@ Rules:
         const D = Math.max(0.15, (Number(Dmm) || 450) / 1000);
         const H = Math.max(0.15, (Number(Hmm) || 760) / 1000);
         const built = window._wfValidateAndBuildFreeform(codeStr, W, D, H, 0.020, THREE, matP, matA, matG, matD, matB, eMat);
-        if (!built || !built.group || built.meshCount < 4) { r.dispose(); return []; }
+        if (!built || !built.group || built.meshCount < 4) {
+          if (!window._wfLastFreeformError) window._wfLastFreeformError = `only ${built?.meshCount || 0} meshes`;
+          r.dispose(); return [];
+        }
         sc.add(built.group);
         const box = new THREE.Box3().setFromObject(built.group);
         const ctr = new THREE.Vector3(); box.getCenter(ctr);
         const sz = new THREE.Vector3(); box.getSize(sz);
+        if (sz.x > 0.02 && sz.y > 0.02) {
+          const targetHW = H / W, actualHW = sz.y / sz.x;
+          if (Math.abs(Math.log(actualHW / targetHW)) > 0.55) {
+            window._wfLastFreeformError = `aspect mismatch (H/W ${actualHW.toFixed(2)} vs ${targetHW.toFixed(2)})`;
+          }
+        }
         const maxDim = Math.max(sz.x, sz.y, sz.z, 0.2);
         const dist = maxDim * 2.15;
         const cam = new THREE.PerspectiveCamera(34, 1, 0.05, 50);
