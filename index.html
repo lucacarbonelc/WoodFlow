@@ -6323,6 +6323,10 @@
             const xEnd = side * (caseW / 2 - T / 2);
             const xShelfEnd = side * (caseW / 2 - T);
 
+            const _slabTH = (state.influenceModelId === 'perriand_bcc_sideboard') ? Math.max(0.028, T) : T;
+            const _topUnderY = topY - _slabTH / 2;
+            const _botOverY = botY + _slabTH / 2;
+
             // --- ZONE 1: TOP CORNERS (Side top edge <-> Top panel underside) ---
             if (jtTop === 'dovetail' || jtTop === 'halfLapDovetail') {
               const isHalf = jtTop === 'halfLapDovetail';
@@ -6332,32 +6336,32 @@
               for (let i = 0; i < count; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * step;
                 addDovetailTail(xSide, sideTopY, z, step * 0.42, step * 0.64, jH, jT, matPrimary, 'verticalSide');
-                addDovetailTail(xEnd, topY - T / 2 - 0.001, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
+                addDovetailTail(xEnd, _topUnderY - 0.0015, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
               }
             } else if (jtTop === 'box') {
               const fingers = 7, fw = depthSpan / fingers;
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideTopY + T * 0.45, z, matPrimary);
-                else addPartBox(T * 0.98, 0.0012, fw * 0.92, xEnd, topY - T / 2 - 0.0004, z, slotMat, false);
+                else addPartBox(T * 0.98, 0.003, fw * 0.92, xEnd, _topUnderY - 0.0012, z, slotMat, false);
               }
             } else if (jtTop === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
                 addPinCylinder(xSide, sideTopY + 0.015, z, 'y', 0.0045, 0.032, beechMat);
-                addPinCylinder(xEnd, topY - T / 2 - 0.001, z, 'y', 0.005, 0.003, slotMat);
+                addPinCylinder(xEnd, _topUnderY - 0.0015, z, 'y', 0.0055, 0.004, slotMat);
               });
             } else if (jtTop === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideTopY + 0.012, z, 'y', beechMat);
-                addPartBox(0.009, 0.0012, 0.026, xEnd, topY - T / 2 - 0.0004, z, slotMat, false);
+                addPartBox(0.010, 0.003, 0.028, xEnd, _topUnderY - 0.0012, z, slotMat, false);
               });
             } else if (jtTop === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideTopY + T * 0.44, z, matPrimary);
-                addPartBox(T * 0.52, 0.0012, 0.048, xEnd, topY - T / 2 - 0.0004, z, slotMat, false);
+                addPartBox(T * 0.56, 0.003, 0.052, xEnd, _topUnderY - 0.0012, z, slotMat, false);
               });
             } else if (jtTop === 'dado') {
-              addPartBox(T * 0.98, 0.0012, D * 0.96, xEnd, topY - T / 2 - 0.0004, 0, slotMat, false);
+              addPartBox(T * 0.98, 0.003, D * 0.96, xEnd, _topUnderY - 0.0012, 0, slotMat, false);
               addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideTopY + 0.004, 0, matPrimary);
             }
 
@@ -6371,7 +6375,7 @@
                 const z = -depthSpan / 2 + (i + 0.5) * step;
                 const tMesh = addDovetailTail(xSide, sideBotY, z, step * 0.42, step * 0.64, jH, jT, matPrimary, 'verticalSide');
                 tMesh.rotation.z = Math.PI;
-                const sMesh = addDovetailTail(xEnd, botY + T / 2 + 0.001, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
+                const sMesh = addDovetailTail(xEnd, _botOverY + 0.0015, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
                 sMesh.rotation.z = Math.PI;
               }
             } else if (jtBot === 'box') {
@@ -6379,31 +6383,31 @@
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideBotY - T * 0.45, z, matPrimary);
-                else addPartBox(T * 0.98, 0.0012, fw * 0.92, xEnd, botY + T / 2 + 0.0004, z, slotMat, false);
+                else addPartBox(T * 0.98, 0.0035, fw * 0.92, xEnd, _botOverY + 0.0015, z, slotMat, false);
               }
             } else if (jtBot === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
                 addPinCylinder(xSide, sideBotY - 0.015, z, 'y', 0.0045, 0.032, beechMat);
-                addPinCylinder(xEnd, botY + T / 2 + 0.001, z, 'y', 0.005, 0.003, slotMat);
+                addPinCylinder(xEnd, _botOverY + 0.0015, z, 'y', 0.0055, 0.004, slotMat);
               });
             } else if (jtBot === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideBotY - 0.012, z, 'y', beechMat);
-                addPartBox(0.009, 0.0012, 0.026, xEnd, botY + T / 2 + 0.0004, z, slotMat, false);
+                addPartBox(0.010, 0.0035, 0.028, xEnd, _botOverY + 0.0015, z, slotMat, false);
               });
             } else if (jtBot === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideBotY - T * 0.44, z, matPrimary);
-                addPartBox(T * 0.52, 0.0012, 0.048, xEnd, botY + T / 2 + 0.0004, z, slotMat, false);
+                addPartBox(T * 0.56, 0.0035, 0.052, xEnd, _botOverY + 0.0015, z, slotMat, false);
               });
             } else if (jtBot === 'dado') {
-              addPartBox(T * 0.98, 0.0012, D * 0.96, xEnd, botY + T / 2 + 0.0004, 0, slotMat, false);
+              addPartBox(T * 0.98, 0.0035, D * 0.96, xEnd, _botOverY + 0.0015, 0, slotMat, false);
               addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideBotY - 0.004, 0, matPrimary);
             }
 
             // --- ZONE 3: SHELVES (Side inner face <-> Both shelf ends) ---
             if (hasShelf && jtShelf === 'dado') {
-              addPartBox(0.0012, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
+              addPartBox(0.0035, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
               addPartBox(0.008, T * 0.76, D * 0.86, xShelfEnd + side * 0.004, shelfY, -0.005, matPrimary);
             } else if (hasShelf && jtShelf === 'dowels') {
               [-D * 0.28, D * 0.28].forEach(z => {
@@ -6413,16 +6417,16 @@
             } else if (hasShelf && jtShelf === 'domino') {
               [-D * 0.24, D * 0.24].forEach(z => {
                 addRealDomino(xShelfEnd + side * 0.012, shelfY, z, 'x', beechMat);
-                addPartBox(0.0012, 0.009, 0.026, xInnerFace, shelfY, z, slotMat, false);
+                addPartBox(0.0035, 0.010, 0.028, xInnerFace, shelfY, z, slotMat, false);
               });
             } else if (hasShelf && jtShelf === 'mortise') {
               [-D * 0.22, D * 0.22].forEach(z => {
                 addPartBox(0.018, T * 0.56, 0.044, xShelfEnd + side * 0.009, shelfY, z, matPrimary);
-                addPartBox(0.0012, T * 0.62, 0.048, xInnerFace, shelfY, z, slotMat, false);
+                addPartBox(0.0035, T * 0.62, 0.052, xInnerFace, shelfY, z, slotMat, false);
               });
             } else if (hasShelf && (jtShelf === 'dovetail' || jtShelf === 'halfLapDovetail')) {
               const isHalf = jtShelf === 'halfLapDovetail';
-              addPartBox(0.0012, T * 0.98, D * 0.88, xInnerFace, shelfY, shelfZ, slotMat, false);
+              addPartBox(0.0035, T * 0.98, D * 0.88, xInnerFace, shelfY, shelfZ, slotMat, false);
               addDovetailTail(xShelfEnd + side * 0.006, shelfY - T * 0.45, shelfZ, T * (isHalf ? 0.44 : 0.55), T * (isHalf ? 0.68 : 0.85), isHalf ? 0.009 : 0.012, D * 0.82, matPrimary, 'horizontalEnd');
             } else if (hasShelf && jtShelf === 'box') {
               const fingers = 5, fw = (D * 0.82) / fingers;
@@ -11885,21 +11889,21 @@ Rules:
           [0.33, 0.66].forEach(frac => {
             add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
           });
-          // 4 sliding front panels on 2 bypass tracks (4 * doorW > full inner width so the sideboard can close 100%)
-          // At rest, staggered slightly toward the center so left 3-drawer/cubby & right open shelves remain visible
-          const fullInnerW = cW - 2 * sideT;
-          const doorW = Math.round(fullInnerW / 4 + 14);
+          // 3 sliding doors matching Galerie Downtown photo (3 distinct vertical grip stiles, all same wood 'teak')
+          const spanStart = d2X - sideT * 0.15;
+          const spanEnd = d3X - sideT * 0.35;
+          const visSpan = Math.max(240, spanEnd - spanStart);
+          const doorW = Math.round(visSpan * 0.44);
           const _dCx = [
-            d2X - sideT / 2 + doorW * 0.36,
-            d2X - sideT / 2 + doorW * 0.68,
-            d3X - sideT / 2 - doorW * 0.68,
-            d3X - sideT / 2 - doorW * 0.36,
+            spanStart + doorW * 0.50,
+            spanStart + visSpan * 0.44,
+            spanEnd - doorW * 0.50,
           ];
           _dCx.forEach((doorX, idx) => {
-            const isFront = (idx % 2 === 0);
-            const doorZ = isFront ? (caseZ + cD / 2 - 12) : (caseZ + cD / 2 - 32);
-            add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'accent');
-            const pullOff = (idx < 2 ? -1 : 1) * (doorW / 2 - 10);
+            const isFront = (idx === 1);
+            const doorZ = isFront ? (caseZ + cD / 2 - 12) : (caseZ + cD / 2 - 30);
+            add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
+            const pullOff = (idx === 2 ? 1 : -1) * (doorW / 2 - 10);
             add('Door Pull Stile', 20, 16, innerH - 6, doorX + pullOff, bodyCY, doorZ + 12, 0, 0, 0, 'primary');
           });
           return out;
@@ -15122,22 +15126,22 @@ Rules:
         [0.33, 0.66].forEach(frac => {
           addBox(rightBayW, 0.018, cD - 0.038, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
         });
-        // 4 sliding front panels on 2 bypass tracks (4 * doorW > full inner width -> closes 100% of sideboard)
-        // Warm reddish ribbon-grain Sapele (accent) doors with golden Teak (primary) vertical grip stiles
-        const fullInnerW = cW - 2 * sideT;
-        const doorW = fullInnerW / 4 + 0.014;
+        // 3 sliding doors matching Galerie Downtown photo (all same warm golden Teak wood as frame)
+        const spanStart = d2X - sideT * 0.15;
+        const spanEnd = d3X - sideT * 0.35;
+        const visSpan = Math.max(0.240, spanEnd - spanStart);
+        const doorW = visSpan * 0.44;
         const _dCx = [
-          d2X - sideT / 2 + doorW * 0.36,
-          d2X - sideT / 2 + doorW * 0.68,
-          d3X - sideT / 2 - doorW * 0.68,
-          d3X - sideT / 2 - doorW * 0.36,
+          spanStart + doorW * 0.50,
+          spanStart + visSpan * 0.44,
+          spanEnd - doorW * 0.50,
         ];
         _dCx.forEach((doorX, idx) => {
-          const isFront = (idx % 2 === 0);
-          const doorExp = isFront ? exp * 1.48 : exp * 1.12;
-          const doorZ = caseZ + cD / 2 - (isFront ? 0.012 : 0.032) + doorExp;
-          addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'accent');
-          const pullOff = (idx < 2 ? -1 : 1) * (doorW / 2 - 0.010);
+          const isFront = (idx === 1);
+          const doorExp = isFront ? exp * 1.48 : exp * 1.14;
+          const doorZ = caseZ + cD / 2 - (isFront ? 0.012 : 0.030) + doorExp;
+          addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'primary');
+          const pullOff = (idx === 2 ? 1 : -1) * (doorW / 2 - 0.010);
           addBox(0.020, innerH - 0.006, 0.016, doorX + pullOff, bodyCY + exp * 0.55, doorZ + 0.012, 'primary');
         });
         return true;
@@ -15373,7 +15377,7 @@ Rules:
         finnjuhl_45_chair:          ['walnut',        'walnut'],
         finnjuhl_53_sofa:           ['walnut',        'walnut'],
         finnjuhl_silverware_cabinet:['teak',          'sapele'],
-        perriand_bcc_sideboard:     ['teak',          'sapele'],
+        perriand_bcc_sideboard:     ['teak',          'teak'],
       };
       const _bp = _exactModelId ? BUILTIN_WOOD_PALETTES[_exactModelId] : null;
       const _isExactForced = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
