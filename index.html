@@ -629,6 +629,18 @@
                 <button type="button" data-move-rot="z" class="move-rot-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Rotate around Z axis">Z+</button>
               </div>
             </div>
+            <!-- Row 2b: Fractional & Flush Snap Positions (shown when a piece is selected) -->
+            <div id="moveAlignRow" class="hidden flex flex-nowrap items-center justify-center lg:justify-start gap-1 overflow-x-auto no-scrollbar text-[9.5px]">
+              <span id="moveAlignAxisLbl" class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-crimson mr-0.5">Snap X</span>
+              <button type="button" data-move-align="0.25" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Center at 1/4 of assembly span">1/4</button>
+              <button type="button" data-move-align="0.3333" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Center at 1/3 of assembly span">1/3</button>
+              <button type="button" data-move-align="0.5" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-crimson/60 bg-crimson/15 px-1.5 py-0.5 font-mono font-semibold text-white hover:bg-crimson/30 transition" title="Center at middle (1/2) of assembly span">1/2</button>
+              <button type="button" data-move-align="0.6667" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Center at 2/3 of assembly span">2/3</button>
+              <button type="button" data-move-align="0.75" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 font-mono text-neutral-200 hover:border-crimson hover:text-white transition" title="Center at 3/4 of assembly span">3/4</button>
+              <button type="button" data-move-align="min" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Align flush with minimum edge (left / bottom / back)">Edge−</button>
+              <button type="button" data-move-align="max" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Align flush with maximum edge (right / top / front)">Edge+</button>
+              <button type="button" data-move-align="floor" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Set piece bottom flush on floor (Y = 0)">Floor</button>
+            </div>
             <!-- Row 3: Inline Quick-Edit for Custom Pieces (all visible, zero sideways scroll) -->
             <div id="moveQuickEditRow" class="hidden flex flex-wrap items-center justify-center sm:justify-start gap-1.5 rounded border border-crimson/30 bg-obsidian/70 px-2 py-1 text-[10px]">
               <span class="shrink-0 font-semibold uppercase tracking-wider text-crimson">Size</span>
@@ -3322,6 +3334,13 @@
             const rotStepB = document.getElementById('moveRotStepBtn');
             if (rotRow) rotRow.classList.remove('hidden');
             if (rotStepB) rotStepB.textContent = `${state.moveRotStep || 90}°`;
+            const _alignRow = document.getElementById('moveAlignRow');
+            const _alignLbl = document.getElementById('moveAlignAxisLbl');
+            if (_alignRow) _alignRow.classList.remove('hidden');
+            if (_alignLbl) {
+              const _ax = (state.moveAxis === 'x' || state.moveAxis === 'y' || state.moveAxis === 'z') ? state.moveAxis : 'x';
+              _alignLbl.textContent = `Snap ${_ax.toUpperCase()}`;
+            }
             const curRot = (state.partRotations && state.partRotations[state.selectedPartIdx]) || [0, 0, 0];
             if (rotTxt) rotTxt.textContent = `R ${curRot[0]}°·${curRot[1]}°·${curRot[2]}°`;
             if (resetOne) resetOne.disabled = false;
@@ -3367,6 +3386,7 @@
             if (rotTxt0) rotTxt0.textContent = 'R 0°·0°·0°';
             const rotRow = document.getElementById('moveRotateRow');
             if (rotRow) rotRow.classList.add('hidden');
+            const _alignRowH = document.getElementById('moveAlignRow'); if (_alignRowH) _alignRowH.classList.add('hidden');
             const qeRow = document.getElementById('moveQuickEditRow');
             if (qeRow) qeRow.classList.add('hidden');
             if (resetOne) resetOne.disabled = true;
@@ -4775,6 +4795,7 @@
             rx: 0, ry: 0, rz: 0,
             role: 'primary',
             wood: state.primaryWood || 'walnut',
+            sculptable: true,
           };
           if (!state.addedPieces) state.addedPieces = [];
           pushMoveHistory();
@@ -5031,6 +5052,63 @@
           b.addEventListener('click', () => {
             state.moveAxis = b.dataset.moveAxis || 'free';
             updateMoveBarUi();
+          });
+        });
+        // v20.68: Snap selected piece to standard fractional / flush / floor positions along active axis
+        document.querySelectorAll('.move-align-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.selectedPartIdx === null || typeof THREE === 'undefined') return;
+            const items = getMoveableChildren();
+            const selObj = items[state.selectedPartIdx];
+            if (!selObj || selObj.visible === false) return;
+            const mode = btn.dataset.moveAlign || '0.5';
+            const axis = (state.moveAxis === 'x' || state.moveAxis === 'y' || state.moveAxis === 'z') ? state.moveAxis : 'x';
+            const axisIdx = axis === 'x' ? 0 : (axis === 'y' ? 1 : 2);
+            const selBox = new THREE.Box3().setFromObject(selObj);
+            if (selBox.isEmpty()) return;
+
+            let delta = 0;
+            let targetAxis = axis;
+            let label = btn.textContent.trim();
+            if (mode === 'floor') {
+              targetAxis = 'y';
+              delta = -selBox.min.y;
+            } else {
+              const refBox = new THREE.Box3();
+              items.forEach((it, idx) => {
+                if (idx === state.selectedPartIdx || !it || it.visible === false) return;
+                const b = new THREE.Box3().setFromObject(it);
+                if (!b.isEmpty()) refBox.union(b);
+              });
+              if (refBox.isEmpty()) {
+                const hw = (Number(state.W) || 1000) / 2000;
+                const hd = (Number(state.D) || 400) / 2000;
+                const hh = (Number(state.H) || 760) / 1000;
+                refBox.set(new THREE.Vector3(-hw, 0, -hd), new THREE.Vector3(hw, hh, hd));
+              }
+              if (mode === 'min') {
+                delta = refBox.min[axis] - selBox.min[axis];
+              } else if (mode === 'max') {
+                delta = refBox.max[axis] - selBox.max[axis];
+              } else {
+                const frac = Math.max(0, Math.min(1, parseFloat(mode)));
+                const targetCenter = refBox.min[axis] + (refBox.max[axis] - refBox.min[axis]) * frac;
+                const selCenter = (selBox.min[axis] + selBox.max[axis]) / 2;
+                delta = targetCenter - selCenter;
+              }
+            }
+            const tIdx = targetAxis === 'x' ? 0 : (targetAxis === 'y' ? 1 : 2);
+            pushMoveHistory();
+            if (!state.partOffsets) state.partOffsets = {};
+            const cur = state.partOffsets[state.selectedPartIdx] ? state.partOffsets[state.selectedPartIdx].slice() : [0, 0, 0];
+            cur[tIdx] = (Number(cur[tIdx]) || 0) + delta;
+            state.partOffsets[state.selectedPartIdx] = cur;
+            rebuild3DModel();
+            const updatedItems = getMoveableChildren();
+            if (updatedItems[state.selectedPartIdx]) attachMoveHelper(updatedItems[state.selectedPartIdx]);
+            updateMoveBarUi();
+            const mmShift = Math.round(delta * 1000);
+            showToast(`Snapped ${targetAxis.toUpperCase()} → ${label} (${mmShift >= 0 ? '+' : ''}${mmShift} mm)`);
           });
         });
         const _moveResetOne = document.getElementById('moveResetOneBtn');
@@ -14290,7 +14368,7 @@ Rules:
             posAttr.needsUpdate = true;
             legGeo.computeVertexNormals();
           }
-          tagNonSculpt(addMesh(legGeo, matAccent, ox, 0, oz));
+          const _lm = addMesh(legGeo, matAccent, ox, 0, oz); if (_lm && _lm.userData) _lm.userData.sculptable = true;
         });
 
         // 2) Short upper side tie rails just above arched crown + crisp walnut stand frame rails
@@ -14311,6 +14389,8 @@ Rules:
         addMesh(new THREE.BoxGeometry(standInnerW, sideT, drawerD), warmOakMat, 0, caseBotY - sideT / 2, 0);
         addMesh(new THREE.BoxGeometry(sideT, drawerTotalH, drawerD), warmOakMat, -standInnerW / 2 + sideT / 2, drawerBotY + drawerTotalH / 2, 0);
         addMesh(new THREE.BoxGeometry(sideT, drawerTotalH, drawerD), warmOakMat, standInnerW / 2 - sideT / 2, drawerBotY + drawerTotalH / 2, 0);
+        // Solid rear back panel enclosing the lower 2-drawer box (no see-through back!)
+        addMesh(new THREE.BoxGeometry(standInnerW - sideT * 2 + 0.004, drawerTotalH - sideT + 0.004, 0.010), interiorBackMat, 0, drawerBotY + drawerTotalH / 2, -drawerD / 2 + 0.005);
         // Solid lower honey-oak apron band under the 2 drawers
         const drawerZ = drawerD / 2 - 0.008 + exp * 0.45;
         addMesh(new THREE.BoxGeometry(standInnerW - sideT * 2, apronH, 0.018), warmOakMat, 0, drawerBotY + apronH / 2 + 0.010, drawerZ - 0.001);
