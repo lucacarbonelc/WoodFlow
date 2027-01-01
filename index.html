@@ -11861,14 +11861,14 @@ Rules:
           const d1X = xL0 + drawBayW + sideT / 2;
           const d2X = d1X + sideT + narrowW;
           const d3X = cW / 2 - sideT - rightBayW - sideT / 2;
-          [d1X, d2X, d3X].forEach(dx => add('Vertical Divider', sideT, cD - 56, innerH, dx, bodyCY, caseZ - 26, 0, 0, 0, 'primary'));
+          [d1X, d2X, d3X].forEach(dx => add('Vertical Divider', sideT, cD - 86, innerH, dx, bodyCY, caseZ - 42, 0, 0, 0, 'primary'));
           // Left bay: 3 stacked drawers (bottom ~68%) + shelf above leaving open top cubby
           const drawCX = xL0 + drawBayW / 2;
           const stackH = Math.round(innerH * 0.68);
           const dH = (stackH - 12) / 3, dBoxD = Math.max(150, cD - 86), dBoxW = Math.round(drawBayW - 24), dBoxH = Math.max(32, Math.round(dH - 20));
           [0, 1, 2].forEach(di => {
             const dy = legH + slabT + 4 + dH * (di + 0.5) + di * 4;
-            const dFz = caseZ + cD / 2 - 58;
+            const dFz = caseZ + cD / 2 - 94;
             add('Drawer Front', Math.max(20, drawBayW - 6), 18, Math.max(30, Math.round(dH - 4)), drawCX, dy, dFz, 0, 0, 0, 'accent');
             add('Drawer Side', 12, dBoxD, dBoxH, drawCX - dBoxW / 2 + 6, dy - 4, dFz - 9 - dBoxD / 2, 0, 0, 0, 'primary');
             add('Drawer Side', 12, dBoxD, dBoxH, drawCX + dBoxW / 2 - 6, dy - 4, dFz - 9 - dBoxD / 2, 0, 0, 0, 'primary');
@@ -11889,20 +11889,16 @@ Rules:
           [0.33, 0.66].forEach(frac => {
             add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
           });
-          // 3 full-width bypass sliding doors (each = fullInnerW/3 + 16 mm overlap -> 100% closes entire cabinet including left 3 drawers!)
+          // 3 full-width bypass sliding doors on 3 SEPARATE non-colliding tracks (28 mm pitch, 6 mm clear air gap past every stile!)
           const fullInnerW = cW - 2 * sideT;
           const doorW = Math.round(fullInnerW / 3 + 16);
-          const _dCx = [
-            -fullInnerW / 3,
-            0,
-            fullInnerW / 3,
-          ];
+          const _dCx = [-fullInnerW / 3, 0, fullInnerW / 3];
+          const _dZOff = [10, 38, 66];
           _dCx.forEach((doorX, idx) => {
-            const isFront = (idx === 1);
-            const doorZ = isFront ? (caseZ + cD / 2 - 12) : (caseZ + cD / 2 - 32);
-            add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
+            const doorZ = caseZ + cD / 2 - _dZOff[idx];
+            add('Sliding Door', doorW, 16, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
             const pullOff = (idx === 2 ? 1 : -1) * (doorW / 2 - 12);
-            add('Door Pull Stile', 18, 14, innerH - 6, doorX + pullOff, bodyCY, doorZ + 11, 0, 0, 0, 'primary');
+            add('Door Pull Stile', 18, 10, innerH - 6, doorX + pullOff, bodyCY, doorZ + 9, 0, 0, 0, 'primary');
           });
           return out;
         },
@@ -15098,7 +15094,7 @@ Rules:
         const d1X = xL0 + drawBayW + sideT / 2;
         const d2X = d1X + sideT + narrowW;
         const d3X = cW / 2 - sideT - rightBayW - sideT / 2;
-        [d1X, d2X, d3X].forEach(dx => addBox(sideT, innerH, cD - 0.056, dx, bodyCY + exp * 0.55, caseZ - 0.026 + exp * 0.15, 'primary'));
+        [d1X, d2X, d3X].forEach(dx => addBox(sideT, innerH, cD - 0.086, dx, bodyCY + exp * 0.55, caseZ - 0.042 + exp * 0.15, 'primary'));
         // Far-left bay (OPEN): 3 stacked drawers occupying bottom 68% with dark scooped pulls + open top cubby
         const drawCX = xL0 + drawBayW / 2;
         const stackH = innerH * 0.68;
@@ -15106,23 +15102,23 @@ Rules:
         const scoopMat = new THREE.MeshStandardMaterial({ color: 0x1c110a, roughness: 0.9, metalness: 0.0 });
         [0, 1, 2].forEach(di => {
           const dy = legH + slabT + 0.004 + dH * (di + 0.5) + di * 0.004 + exp * 0.55 + (di - 1) * exp * 0.12;
-          const dFz = caseZ + cD / 2 - 0.058 + exp * 0.72;
+          const dFz = caseZ + cD / 2 - 0.094 + exp * 0.72;
           const dW = Math.max(0.040, drawBayW - 0.006);
           addBox(dW, dH - 0.005, 0.018, drawCX, dy, dFz, 'accent');
           addMesh(new THREE.BoxGeometry(dW * 0.54, Math.max(0.014, (dH - 0.005) * 0.26), 0.009), scoopMat, drawCX, dy + (dH - 0.005) * 0.31, dFz + 0.007);
-          addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.104));
+          addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.136));
         });
-        addBox(drawBayW, 0.018, cD - 0.056, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.026 + exp * 0.25, 'primary');
+        addBox(drawBayW, 0.018, cD - 0.086, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.042 + exp * 0.25, 'primary');
         // Exact shelf counts from IMG_9771: narrow cubby = 3 shelves, center = 1 shelf, right = 2 shelves
         const nCX = d1X + sideT / 2 + narrowW / 2;
         const mW_exact = Math.max(0.040, (d3X - d2X) - sideT);
         const rCX = d3X + sideT / 2 + rightBayW / 2;
         [0.25, 0.50, 0.75].forEach(frac => {
-          addBox(narrowW, 0.016, cD - 0.058, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.026 + exp * 0.25, 'primary');
+          addBox(narrowW, 0.016, cD - 0.088, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.042 + exp * 0.25, 'primary');
         });
-        addBox(mW_exact, 0.018, cD - 0.058, (d2X + d3X) / 2, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.026 + exp * 0.25, 'primary');
+        addBox(mW_exact, 0.018, cD - 0.088, (d2X + d3X) / 2, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.042 + exp * 0.25, 'primary');
         [0.33, 0.66].forEach(frac => {
-          addBox(rightBayW, 0.018, cD - 0.058, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.026 + exp * 0.25, 'primary');
+          addBox(rightBayW, 0.018, cD - 0.088, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.042 + exp * 0.25, 'primary');
         });
         // 3 full-width bypass sliding doors (each = fullInnerW/3 + 16 mm -> 100% closes entire cabinet including left 3 drawers!)
         const fullInnerW = cW - 2 * sideT;
@@ -15145,13 +15141,13 @@ Rules:
           }
           return g;
         };
+        const _dZOff3 = [0.010, 0.038, 0.066];
+        const _dExp3  = [exp * 1.55, exp * 1.25, exp * 0.95];
         _dCx.forEach((doorX, idx) => {
-          const isFront = (idx === 1);
-          const doorExp = isFront ? exp * 1.48 : exp * 1.14;
-          const doorZ = caseZ + cD / 2 - (isFront ? 0.012 : 0.032) + doorExp;
-          addMesh(_makeVertDoorGeo(doorW, innerH - 0.004, 0.018), matPrimary, doorX, bodyCY + exp * 0.55, doorZ);
+          const doorZ = caseZ + cD / 2 - _dZOff3[idx] + _dExp3[idx];
+          addMesh(_makeVertDoorGeo(doorW, innerH - 0.004, 0.016), matPrimary, doorX, bodyCY + exp * 0.55, doorZ);
           const pullOff = (idx === 2 ? 1 : -1) * (doorW / 2 - 0.012);
-          addBox(0.018, innerH - 0.006, 0.014, doorX + pullOff, bodyCY + exp * 0.55, doorZ + 0.011, 'primary');
+          addBox(0.018, innerH - 0.006, 0.010, doorX + pullOff, bodyCY + exp * 0.55, doorZ + 0.009, 'primary');
         });
         return true;
       }
