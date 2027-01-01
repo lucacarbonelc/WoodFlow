@@ -15529,7 +15529,7 @@ Rules:
           }, undefined, () => URL.revokeObjectURL(url));
         });
       }
-      const _fixKrenovDims = _exactModelId === 'krenov_cabinet_on_stand' && (Number(work.H) || 0) < 900;
+      const _fixKrenovDims = (_exactModelId === 'krenov_cabinet_on_stand' || _exactModelId === 'krenov_oak_cabinet_in_stand') && (Number(work.H) || 0) < 900;
       const _hasCP = Array.isArray(work.customParts) && work.customParts.length > 0;
       let _cpMismatch = false;
       if (_hasCP && _exactModelId === 'krenov_cabinet_on_stand') {
@@ -16519,49 +16519,11 @@ Rules:
                 state.lastAiRecommendedJoint = rawSpec.recommendedJoint;
               }
             }
-            // v20.62: Optional 10-second Blueprint Confirmation → deterministic CAD build (zero hallucinated geometry)
-            let bpBuiltCount = 0;
-            if (typeof window._wfConfirmBlueprintModal === 'function' && typeof window._wfBuildFromBlueprint === 'function') {
-              const _lbp = window._wfLastParsedBlueprint || {};
-              const _baseMm = Number(_lbp.baseHeightMm) || 0;
-              const _initBp = {
-                W, D, H, T: 18,
-                primaryWood: state.primaryWood || _detP || 'whiteOak',
-                accentWood: state.accentWood || _detA || _detP || 'walnut',
-                baseHeightPct: _baseMm > 0 ? Math.max(0, Math.min(70, Math.round((_baseMm / Math.max(1, H)) * 100))) : 20,
-                doorCount: Number(_lbp.doorCount) || 0,
-                doorType: _lbp.doorType || (Number(_lbp.doorCount) > 0 ? 'hinged' : 'none'),
-                drawerCount: Number(_lbp.drawerCount) || 0,
-                shelfCount: Number(_lbp.openShelfCount) || 0,
-                bayCount: Number(_lbp.bayCount) || 1,
-                postsAboveCrown: /above|extend|post|stand/i.test(String(_lbp.legProfile || '') + ' ' + String(_lbp.baseStyle || '')),
-                hasArchedTop: /arch|curve|crown/i.test(JSON.stringify(_lbp.keyDetails || [])),
-              };
-              const confirmedBp = await window._wfConfirmBlueprintModal(_initBp);
-              if (confirmedBp) {
-                const detParts = window._wfBuildFromBlueprint(confirmedBp);
-                if (detParts && detParts.length >= 4) {
-                  infWorkDraftParts = detParts;
-                  infWorkDraftFreeform = '';
-                  bpBuiltCount = detParts.length;
-                  state.primaryWood = confirmedBp.primaryWood;
-                  state.accentWood = confirmedBp.accentWood;
-                  window._wfLastAiWood = { primaryWood: confirmedBp.primaryWood, accentWood: confirmedBp.accentWood };
-                  const _wEl = document.getElementById('infWorkAddW'); if (_wEl) _wEl.value = Math.round(confirmedBp.W);
-                  const _dEl = document.getElementById('infWorkAddD'); if (_dEl) _dEl.value = Math.round(confirmedBp.D);
-                  const _hEl = document.getElementById('infWorkAddH'); if (_hEl) _hEl.value = Math.round(confirmedBp.H);
-                  ffStatusNote = 'Confirmed CAD';
-                }
-              }
-            }
             _rerenderKeepDraft();
             const jLbl = rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) ? ` · ${rawSpec.recommendedJoint}` : '';
             const modeLbl = ffStatusNote ? ` · ${ffStatusNote}` : (infWorkDraftFreeform ? ' · Freeform 3D' : '');
-            const scoreLbl = (!bpBuiltCount && finalMatchScore !== null) ? ` · ${finalMatchScore}% match` : '';
-            const outCnt = bpBuiltCount || clean.length;
-            const finalMsg = bpBuiltCount
-              ? `Exact CAD ready (${outCnt} parts)${modeLbl}${jLbl} — tap Save to keep`
-              : (hfDone ? `HF mesh + ${outCnt} parts${modeLbl}${scoreLbl}${jLbl} ready!` : `Built ${outCnt} parts${modeLbl}${scoreLbl}${jLbl} — tap Save to keep`);
+            const scoreLbl = finalMatchScore !== null ? ` · ${finalMatchScore}% match` : '';
+            const finalMsg = hfDone ? `HF mesh + ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} ready!` : `Built ${clean.length} parts${modeLbl}${scoreLbl}${jLbl} — tap Save to keep`;
             setSt(finalMsg, true);
             showToast(finalMsg);
           } catch (err) {
@@ -17276,82 +17238,6 @@ Rules:
         }
       }
       return parts;
-    };
-
-    // ===== v20.62: 10-Second Interactive Blueprint Confirmation Modal =====
-    window._wfConfirmBlueprintModal = function(initialBp) {
-      return new Promise((resolve) => {
-        if (typeof document === 'undefined' || !initialBp) { resolve(null); return; }
-        const existing = document.getElementById('wfBlueprintConfirmModal');
-        if (existing) existing.remove();
-        const woodKeys = (typeof WOODS === 'object' && WOODS) ? Object.keys(WOODS) : ['whiteOak', 'walnut', 'teak', 'maple', 'cherry'];
-        const woodOpts = (sel) => woodKeys.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${(WOODS[k]?.name || k)}</option>`).join('');
-        const ov = document.createElement('div');
-        ov.id = 'wfBlueprintConfirmModal';
-        ov.className = 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm';
-        ov.innerHTML = `
-          <div class="w-full max-w-sm rounded-2xl border border-white/15 bg-[#121214] p-4 text-white shadow-2xl space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-sm font-bold tracking-tight">Confirm Blueprint</div>
-                <div class="text-[10px] text-neutral-400">Fix anything AI missed — WoodFlow builds exact, non-colliding CAD boards from these numbers.</div>
-              </div>
-              <button type="button" id="wfBpClose" class="text-neutral-400 hover:text-white text-lg leading-none px-1">&times;</button>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-[11px]">
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">W (mm)</span><input id="wfBpW" type="number" value="${Math.round(initialBp.W || 1200)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">D (mm)</span><input id="wfBpD" type="number" value="${Math.round(initialBp.D || 400)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">H (mm)</span><input id="wfBpH" type="number" value="${Math.round(initialBp.H || 760)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-[11px]">
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Case Wood</span><select id="wfBpWoodP" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-white">${woodOpts(initialBp.primaryWood || 'whiteOak')}</select></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Base / Leg Wood</span><select id="wfBpWoodA" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 text-white">${woodOpts(initialBp.accentWood || initialBp.primaryWood || 'walnut')}</select></label>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-[11px]">
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Base %</span><input id="wfBpBasePct" type="number" min="0" max="70" value="${Math.round(initialBp.baseHeightPct ?? 20)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Doors</span><input id="wfBpDoors" type="number" min="0" max="4" value="${Math.round(initialBp.doorCount ?? 0)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Door Type</span><select id="wfBpDoorType" class="w-full rounded-lg border border-white/15 bg-black/60 px-1.5 py-1 text-white">
-                <option value="none" ${initialBp.doorType === 'none' ? 'selected' : ''}>None</option>
-                <option value="sliding" ${initialBp.doorType === 'sliding' ? 'selected' : ''}>Sliding</option>
-                <option value="hinged" ${initialBp.doorType === 'hinged' ? 'selected' : ''}>Hinged</option>
-                <option value="drop" ${initialBp.doorType === 'drop' ? 'selected' : ''}>Drop</option>
-              </select></label>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-[11px]">
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Drawers</span><input id="wfBpDrawers" type="number" min="0" max="6" value="${Math.round(initialBp.drawerCount ?? 0)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Shelves</span><input id="wfBpShelves" type="number" min="0" max="6" value="${Math.round(initialBp.shelfCount ?? 0)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-              <label class="space-y-0.5"><span class="text-[9px] uppercase text-neutral-400">Bays</span><input id="wfBpBays" type="number" min="1" max="4" value="${Math.round(initialBp.bayCount ?? 1)}" class="w-full rounded-lg border border-white/15 bg-black/60 px-2 py-1 font-mono text-white" /></label>
-            </div>
-            <div class="flex items-center gap-4 text-[11px] text-neutral-300">
-              <label class="flex items-center gap-1.5"><input id="wfBpPosts" type="checkbox" ${initialBp.postsAboveCrown ? 'checked' : ''} /> Posts above crown</label>
-              <label class="flex items-center gap-1.5"><input id="wfBpArch" type="checkbox" ${initialBp.hasArchedTop ? 'checked' : ''} /> Arched top</label>
-            </div>
-            <div class="flex items-center gap-2 pt-1">
-              <button type="button" id="wfBpBuild" class="flex-1 rounded-xl bg-crimson py-2 text-xs font-bold text-white hover:bg-crimson-hover transition">Build Exact 3D</button>
-              <button type="button" id="wfBpSkip" class="rounded-xl border border-white/15 px-3 py-2 text-xs text-neutral-300 hover:text-white transition">Keep AI</button>
-            </div>
-          </div>`;
-        document.body.appendChild(ov);
-        const done = (val) => { ov.remove(); resolve(val); };
-        ov.querySelector('#wfBpClose').addEventListener('click', () => done(null));
-        ov.querySelector('#wfBpSkip').addEventListener('click', () => done(null));
-        ov.querySelector('#wfBpBuild').addEventListener('click', () => done({
-          W: Number(ov.querySelector('#wfBpW').value) || initialBp.W || 1200,
-          D: Number(ov.querySelector('#wfBpD').value) || initialBp.D || 400,
-          H: Number(ov.querySelector('#wfBpH').value) || initialBp.H || 760,
-          T: initialBp.T || 18,
-          primaryWood: ov.querySelector('#wfBpWoodP').value || 'whiteOak',
-          accentWood: ov.querySelector('#wfBpWoodA').value || 'walnut',
-          baseHeightPct: Number(ov.querySelector('#wfBpBasePct').value) || 0,
-          doorCount: Number(ov.querySelector('#wfBpDoors').value) || 0,
-          doorType: ov.querySelector('#wfBpDoorType').value || 'none',
-          drawerCount: Number(ov.querySelector('#wfBpDrawers').value) || 0,
-          shelfCount: Number(ov.querySelector('#wfBpShelves').value) || 0,
-          bayCount: Number(ov.querySelector('#wfBpBays').value) || 1,
-          postsAboveCrown: !!ov.querySelector('#wfBpPosts').checked,
-          hasArchedTop: !!ov.querySelector('#wfBpArch').checked,
-        }));
-      });
     };
 
     // ===== v20.28: Sandboxed Free-Form Parametric Three.js Runner (safe allowlist) =====
