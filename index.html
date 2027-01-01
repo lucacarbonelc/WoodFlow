@@ -11885,14 +11885,22 @@ Rules:
           [0.33, 0.66].forEach(frac => {
             add('Right Bay Shelf', rightBayW, cD - 52, 18, rCX, legH + slabT + innerH * frac, caseZ - 14, 0, 0, 0, 'accent');
           });
-          // 2 wide sliding doors spanning ONLY the center bay (leaving left drawers/cubby & right open shelves visible per IMG_9771)
-          const doorSpan = Math.max(120, mW_exact + 12);
-          const doorW = Math.round(doorSpan * 0.52);
-          [-1, 1].forEach(bi => {
-            const doorX = mCX + bi * (doorSpan * 0.25 - 2);
-            const doorZ = (bi < 0) ? (caseZ + cD / 2 - 14) : (caseZ + cD / 2 - 32);
-            add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'primary');
-            add('Door Pull Stile', 20, 16, innerH - 6, doorX + bi * (doorW / 2 - 10), bodyCY, doorZ + 12, 0, 0, 0, 'accent');
+          // 4 sliding front panels on 2 bypass tracks (4 * doorW > full inner width so the sideboard can close 100%)
+          // At rest, staggered slightly toward the center so left 3-drawer/cubby & right open shelves remain visible
+          const fullInnerW = cW - 2 * sideT;
+          const doorW = Math.round(fullInnerW / 4 + 14);
+          const _dCx = [
+            d2X - sideT / 2 + doorW * 0.36,
+            d2X - sideT / 2 + doorW * 0.68,
+            d3X - sideT / 2 - doorW * 0.68,
+            d3X - sideT / 2 - doorW * 0.36,
+          ];
+          _dCx.forEach((doorX, idx) => {
+            const isFront = (idx % 2 === 0);
+            const doorZ = isFront ? (caseZ + cD / 2 - 12) : (caseZ + cD / 2 - 32);
+            add('Sliding Door', doorW, 18, innerH - 4, doorX, bodyCY, doorZ, 0, 0, 0, 'accent');
+            const pullOff = (idx < 2 ? -1 : 1) * (doorW / 2 - 10);
+            add('Door Pull Stile', 20, 16, innerH - 6, doorX + pullOff, bodyCY, doorZ + 12, 0, 0, 0, 'primary');
           });
           return out;
         },
@@ -15065,12 +15073,12 @@ Rules:
           geo.center();
           return geo;
         };
-        // 2 thick solid slab legs angled inward toward the floor + connecting stretcher rail
+        // 2 thick solid slab legs angled inward toward the floor + connecting stretcher rail (primary golden teak)
         [-1, 1].forEach(dir => {
           const legGeo = new THREE.BoxGeometry(legT, legH * 1.03, legD);
-          addMesh(legGeo, matAccent, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.65, caseZ, 0, 0, dir * splay);
+          addMesh(legGeo, matPrimary, dir * legX + dir * exp * 0.55, legH / 2 - exp * 0.65, caseZ, 0, 0, dir * splay);
         });
-        addBox(legX * 1.92, 0.046, 0.052, 0, legH - 0.026 - exp * 0.50, caseZ, 'accent');
+        addBox(legX * 1.92, 0.046, 0.052, 0, legH - 0.026 - exp * 0.50, caseZ, 'primary');
         // Rounded overhanging Top & Bottom slabs
         addMesh(makeRoundedSlab(W, slabT, D, 0.014), matPrimary, 0, H - slabT / 2 + exp * 1.25, 0);
         addMesh(makeRoundedSlab(W, slabT, D, 0.014), matPrimary, 0, legH + slabT / 2 - exp * 0.05, 0);
@@ -15102,29 +15110,35 @@ Rules:
           addMesh(new THREE.BoxGeometry(dW * 0.44, Math.max(0.012, (dH - 0.005) * 0.28), 0.008), scoopMat, drawCX, dy + (dH - 0.005) * 0.16, dFz + 0.007);
           addDrawerBox(drawCX, dy, dFz - 0.009, Math.max(0.030, dW - 0.018), Math.max(0.032, dH - 0.008), Math.max(0.15, cD - 0.072));
         });
-        addBox(drawBayW, 0.018, cD - 0.036, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
+        addBox(drawBayW, 0.018, cD - 0.036, drawCX, legH + slabT + stackH + 0.009 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
         // Exact shelf counts from IMG_9771: narrow cubby = 3 shelves, center = 1 shelf, right = 2 shelves
         const nCX = d1X + sideT / 2 + narrowW / 2;
         const mW_exact = Math.max(0.040, (d3X - d2X) - sideT);
-        const mCX = (d2X + d3X) / 2;
         const rCX = d3X + sideT / 2 + rightBayW / 2;
         [0.25, 0.50, 0.75].forEach(frac => {
-          addBox(narrowW, 0.016, cD - 0.038, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
+          addBox(narrowW, 0.016, cD - 0.038, nCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
         });
-        addBox(mW_exact, 0.018, cD - 0.038, mCX, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
+        addBox(mW_exact, 0.018, cD - 0.038, (d2X + d3X) / 2, legH + slabT + innerH * 0.50 + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
         [0.33, 0.66].forEach(frac => {
-          addBox(rightBayW, 0.018, cD - 0.038, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'accent');
+          addBox(rightBayW, 0.018, cD - 0.038, rCX, legH + slabT + innerH * frac + exp * 0.55, caseZ - 0.010 + exp * 0.25, 'primary');
         });
-        // 2 wide sliding doors covering ONLY the center bay so both left drawers/cubby & right open shelves stay visible
-        const doorSpan = Math.max(0.120, mW_exact + 0.012);
-        const doorW = doorSpan * 0.52;
-        [-1, 1].forEach(bi => {
-          const doorX = mCX + bi * (doorSpan * 0.25 - 0.002);
-          const doorExp = bi < 0 ? exp * 1.45 : exp * 1.15;
-          const doorZ = caseZ + cD / 2 - (bi < 0 ? 0.014 : 0.032) + doorExp;
-          addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'primary');
-          // Prominent raised vertical wooden grip stile on outer edge
-          addBox(0.020, innerH - 0.006, 0.016, doorX + bi * (doorW / 2 - 0.010), bodyCY + exp * 0.55, doorZ + 0.012, 'accent');
+        // 4 sliding front panels on 2 bypass tracks (4 * doorW > full inner width -> closes 100% of sideboard)
+        // Warm reddish ribbon-grain Sapele (accent) doors with golden Teak (primary) vertical grip stiles
+        const fullInnerW = cW - 2 * sideT;
+        const doorW = fullInnerW / 4 + 0.014;
+        const _dCx = [
+          d2X - sideT / 2 + doorW * 0.36,
+          d2X - sideT / 2 + doorW * 0.68,
+          d3X - sideT / 2 - doorW * 0.68,
+          d3X - sideT / 2 - doorW * 0.36,
+        ];
+        _dCx.forEach((doorX, idx) => {
+          const isFront = (idx % 2 === 0);
+          const doorExp = isFront ? exp * 1.48 : exp * 1.12;
+          const doorZ = caseZ + cD / 2 - (isFront ? 0.012 : 0.032) + doorExp;
+          addBox(doorW, innerH - 0.004, 0.018, doorX, bodyCY + exp * 0.55, doorZ, 'accent');
+          const pullOff = (idx < 2 ? -1 : 1) * (doorW / 2 - 0.010);
+          addBox(0.020, innerH - 0.006, 0.016, doorX + pullOff, bodyCY + exp * 0.55, doorZ + 0.012, 'primary');
         });
         return true;
       }
@@ -15340,9 +15354,31 @@ Rules:
       state.D = _fixKrenovDims ? 320 : (Number(work.D) || PRESETS[key].D);
       state.H = _fixKrenovDims ? 1480 : (Number(work.H) || PRESETS[key].H);
       state.T = Number(work.T) || PRESETS[key].T;
-      const _isFj53Vis = /\b(53\s*sofa|45\s*chair)\b/i.test(`${work.title || ''} ${work.customType || ''}`);
-      state.primaryWood = _isFj53Vis ? 'walnut' : (work.primaryWood || 'whiteOak');
-      state.accentWood = _isFj53Vis ? 'walnut' : (work.accentWood || 'maple');
+      const BUILTIN_WOOD_PALETTES = {
+        krenov_cabinet_on_stand:    ['whiteOak',      'maple'],
+        finnjuhl_credenza:          ['teak',          'walnut'],
+        perriand_meribel_stool:     ['whiteOak',      'whiteOak'],
+        perriand_les_arcs_bench:    ['douglasFir',    'europeanAsh'],
+        nakashima_conoid_bench:     ['walnut',        'walnut'],
+        nakashima_minguren_table:   ['walnut',        'walnut'],
+        krenov_wall_shelf:          ['cherry',        'maple'],
+        wegner_dining_table:        ['whiteOak',      'whiteOak'],
+        wegner_workshop_stool:      ['europeanBeech', 'europeanBeech'],
+        shaker_trestle_table:       ['cherry',        'cherry'],
+        shaker_shop_bench:          ['douglasFir',    'europeanBeech'],
+        arts_mission_bench:         ['whiteOak',      'whiteOak'],
+        mingei_tansu_credenza:      ['walnut',        'ebonizedAsh'],
+        bed_frame:                  ['whiteOak',      'walnut'],
+        mingei_tea_shelving:        ['walnut',        'ebonizedAsh'],
+        finnjuhl_45_chair:          ['walnut',        'walnut'],
+        finnjuhl_53_sofa:           ['walnut',        'walnut'],
+        finnjuhl_silverware_cabinet:['teak',          'sapele'],
+        perriand_bcc_sideboard:     ['teak',          'sapele'],
+      };
+      const _bp = _exactModelId ? BUILTIN_WOOD_PALETTES[_exactModelId] : null;
+      const _isExactForced = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard';
+      state.primaryWood = _isExactForced ? _bp[0] : (work.primaryWood || (_bp ? _bp[0] : 'whiteOak'));
+      state.accentWood  = _isExactForced ? _bp[1] : (work.accentWood  || (_bp ? _bp[1] : state.primaryWood));
       state.ratio = { D: state.D / state.W, H: state.H / state.W };
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;
@@ -15787,7 +15823,7 @@ Rules:
                 ? `Overall dimensions were left BLANK by the user. Measure the true width-to-height proportion directly from the uploaded photo and return realistic woodworking dimensions in mm inside "estimatedDimsMm": {"W": <mm>, "D": <mm>, "H": <mm>}.`
                 : `Overall dimensions in mm: W=${W}, D=${D}, H=${H}.`,
               `Allowed templates: "sofa", "armchair", "dining_chair", "bar_stool", "stool", "bench", "chaise_lounge", "dining_table", "coffee_table", "side_table", "console_table", "desk", "post_frame_drawers", "dresser", "nightstand", "cabinet_on_stand", "sideboard_doors", "wardrobe", "shelving", "wall_shelf", "media_console", "display_cabinet", "bed_frame", "daybed", "workbench", "room_divider".`,
-              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<wood>","accentWood":"<wood>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>","hasCurvedSides":<bool>,"sideBowFrac":<0.0-0.14>,"estimatedDimsMm":{"W":<mm>,"D":<mm>,"H":<mm>}}`,
+              `Return ONLY valid JSON matching these keys (NO example values are defaults — MEASURE every field from the uploaded photos): {"template":"<allowed template>","primaryWood":"<one of: walnut|whiteOak|maple|cherry|birchPly|ebonizedAsh|europeanBeech|europeanAsh|sapele|teak|iroko|wenge|padauk|douglasFir>","accentWood":"<same 14 options>","primaryWoodHex":"<#RRGGBB exact visible main wood color>","accentWoodHex":"<#RRGGBB exact visible secondary/door/leg wood color>","recommendedJoint":"<joint>","legStyle":"<straight|tapered|splayed>","hasGalleryRail":<bool>,"hasUpperCagePosts":<bool>,"hasDrawers":<bool>,"hasDoubleArchedApron":<bool>,"hasArchedTop":<bool>,"hasBowFront":<bool>,"bowDir":"<concave|convex>","bowDepthFrac":<0.0-0.09>,"hasGlassDoors":<bool>,"mullionCount":<0-6>,"pullStyle":"<leaf|knob|bar|none>","pullSide":"<left|right|center>","legHeightFrac":<0.08-0.65>,"drawerColumns":[<counts>],"doorCount":<0-4>,"shelfCount":<0-6>,"isUpholstered":<bool>,"seatType":"<cord|wood|upholstered>","hasArmrests":<bool>,"backStyle":"<curved_rail|slats|solid>","slatCount":<0-7>,"hasDoubleSideStretchers":<bool>,"legShape":"<round_tapered|square_tapered|straight>","hasCurvedSides":<bool>,"sideBowFrac":<0.0-0.14>,"estimatedDimsMm":{"W":<mm>,"D":<mm>,"H":<mm>}}`,
               `CRITICAL MEASUREMENT RULES: Estimate legHeightFrac DIRECTLY from the reference photo pixels as (height from floor to underside of main cabinet/seat) / (total height from floor to very top), rounded to 2 decimals. NEVER use a default guess. Inspect EVERY photo carefully: count exact doorCount (1 single door vs 2 double doors!), pullSide ('left' or 'right' for 1 door), exact mullionCount per door = count ONLY the thin vertical wood BARS inside the glass (do NOT count glass panes — e.g. 3 panes means mullionCount: 2, 4 panes means mullionCount: 3! Range 0-6), hasGlassDoors (transparent vs solid wood), hasUpperCagePosts (true ONLY if posts rise past cabinet top), hasDrawers (true ONLY if drawers visibly exist), hasDoubleArchedApron (twin open curved front arches touching at center), hasCurvedSides/sideBowFrac (true if the left/right vertical cabinet sides bow/curve smoothly outward like coopered panels), hasBowFront/bowDir (true ONLY if the FRONT glass edge itself visibly curves inward or outward; if the FRONT glass face is flat and only the LEFT/RIGHT side panels curve outward, set hasBowFront: false and hasCurvedSides: true), hasArchedTop (true if the top cabinet slab curves/arches even gently across the front elevation — check the silhouette against the background!), primaryWood/accentWood (whiteOak|walnut|maple|cherry|birch|ebonized matching REAL photo tone — pale blonde/light tan wood on white background is whiteOak or maple, NEVER walnut!), isUpholstered (true ONLY if thick fabric/leather cushions cover seat & backrest — open wooden chairs like CH37 MUST be false!), seatType (cord for woven paper cord, wood for solid plank, upholstered for padded fabric), hasArmrests, backStyle (curved_rail for single horizontal bentwood rail, slats for vertical spindles), slatCount, hasDoubleSideStretchers, legShape (round_tapered|square_tapered|straight), recommendedJoint (none|dowels|mortise|dovetail|box|dado|domino).`,
             ].filter(Boolean).join('\n');
             const contentParts = [{ text: promptText }];
@@ -16015,11 +16051,53 @@ Rules:
             }
             // v20.47: Do NOT let raw HF GLB silhouette slices overwrite structural legs/tops
             // (setting cp.x = 0, cp.y = 0 collapsed legs into tiny center blobs & dropped top panels).
-            const _validWoods = ['whiteOak', 'walnut', 'maple', 'cherry', 'birch', 'ebonized'];
+            // v20.49: Universal wood species + exact hex color matcher across ALL 14 WOODS
+            const _hexToRgb = (h) => {
+              const s = String(h || '').trim().replace(/^#/, '');
+              if (!/^[0-9a-f]{6}$/i.test(s)) return null;
+              return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+            };
+            const _nearestWoodByHex = (hex) => {
+              const target = _hexToRgb(hex);
+              if (!target || typeof WOODS !== 'object') return null;
+              let bestId = null, bestDist = Infinity;
+              Object.values(WOODS).forEach(w => {
+                const rgb = _hexToRgb(w.baseHex);
+                if (!rgb) return;
+                const d = (target[0] - rgb[0]) ** 2 + (target[1] - rgb[1]) ** 2 + (target[2] - rgb[2]) ** 2;
+                if (d < bestDist) { bestDist = d; bestId = w.id; }
+              });
+              return bestId;
+            };
+            const _resolveWood = (rawName, rawHex) => {
+              const s = String(rawName || '').trim();
+              if (s && typeof WOODS === 'object' && WOODS[s]) return s;
+              const lo = s.toLowerCase();
+              const aliases = {
+                walnut: 'walnut', 'american walnut': 'walnut', 'black walnut': 'walnut',
+                oak: 'whiteOak', 'white oak': 'whiteOak', 'european oak': 'whiteOak',
+                maple: 'maple', 'hard maple': 'maple',
+                cherry: 'cherry', 'black cherry': 'cherry',
+                birch: 'birchPly', 'birch ply': 'birchPly', 'baltic birch': 'birchPly', plywood: 'birchPly',
+                ebonized: 'ebonizedAsh', 'ebonized ash': 'ebonizedAsh', black: 'ebonizedAsh',
+                beech: 'europeanBeech', 'european beech': 'europeanBeech',
+                ash: 'europeanAsh', 'european ash': 'europeanAsh',
+                sapele: 'sapele', mahogany: 'sapele', 'red mahogany': 'sapele',
+                teak: 'teak', iroko: 'iroko', wenge: 'wenge', padauk: 'padauk',
+                fir: 'douglasFir', 'douglas fir': 'douglasFir', pine: 'douglasFir',
+              };
+              if (lo && aliases[lo]) return aliases[lo];
+              if (rawHex) return _nearestWoodByHex(rawHex);
+              return null;
+            };
             const _isFj53 = /\b53\s*sofa\b/i.test(`${title || ''} ${rawType || ''}`);
-            const _detP = _isFj53 ? 'walnut' : (_validWoods.includes(rawSpec.primaryWood) ? rawSpec.primaryWood : null);
-            const _detA = _isFj53 ? 'walnut' : (_validWoods.includes(rawSpec.accentWood) ? rawSpec.accentWood : _detP);
-            if (_detP) { state.primaryWood = _detP; state.accentWood = _detA || _detP; window._wfLastAiWood = { primaryWood: state.primaryWood, accentWood: state.accentWood }; }
+            const _detP = _isFj53 ? 'walnut' : _resolveWood(rawSpec.primaryWood, rawSpec.primaryWoodHex);
+            const _detA = _isFj53 ? 'walnut' : (_resolveWood(rawSpec.accentWood, rawSpec.accentWoodHex) || _detP);
+            if (_detP) {
+              state.primaryWood = _detP;
+              state.accentWood = _detA || _detP;
+              window._wfLastAiWood = { primaryWood: state.primaryWood, accentWood: state.accentWood };
+            }
             infWorkDraftParts = clean;
             const validJoints = ['none', 'dowels', 'mortise', 'dovetail', 'box', 'dado', 'domino'];
             if (rawSpec.recommendedJoint && validJoints.includes(rawSpec.recommendedJoint) && state.jointType) {
