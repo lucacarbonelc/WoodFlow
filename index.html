@@ -594,6 +594,7 @@
                 <i data-lucide="plus" class="h-2.5 w-2.5"></i> Add
               </button>
               <button type="button" id="moveSnapToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-1 text-[9.5px] font-semibold text-white transition" title="Toggle magnetic snap to neighbor faces, centers & 10 mm grid">Snap</button>
+              <button type="button" id="moveMultiToggleBtn" class="shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-1 text-[9.5px] font-medium text-neutral-300 hover:border-crimson hover:text-white transition" title="Toggle multi-select mode to move, snap, or delete multiple pieces together">Multi</button>
               <button type="button" id="moveSnapNowBtn" class="disabled:pointer-events-none shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-1 text-[9.5px] text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Snap selected piece flush to nearest neighbor face or center">Flush</button>
               <button type="button" id="moveUndoBtn" class="disabled:pointer-events-none shrink-0 flex h-[22px] w-[22px] items-center justify-center rounded border border-borderline text-neutral-200 hover:border-white hover:text-white transition disabled:opacity-35" disabled title="Undo (Ctrl/Cmd+Z)" aria-label="Undo">
                 <i data-lucide="undo-2" class="h-3 w-3"></i>
@@ -640,6 +641,7 @@
               <button type="button" data-move-align="min" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Align flush with minimum edge (left / bottom / back)">Edge−</button>
               <button type="button" data-move-align="max" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Align flush with maximum edge (right / top / front)">Edge+</button>
               <button type="button" data-move-align="floor" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Set piece bottom flush on floor (Y = 0)">Floor</button>
+              <button type="button" data-move-align="top" class="move-align-btn shrink-0 whitespace-nowrap rounded border border-borderline bg-surface px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition" title="Align piece top flush with assembly top (Y max)">Top</button>
             </div>
             <!-- Row 3: Inline Quick-Edit for Custom Pieces (all visible, zero sideways scroll) -->
             <div id="moveQuickEditRow" class="hidden flex flex-wrap items-center justify-center sm:justify-start gap-1.5 rounded border border-crimson/30 bg-obsidian/70 px-2 py-1 text-[10px]">
@@ -2548,6 +2550,8 @@
       moveRotStep: 90,        // 15 | 45 | 90
       addedPieces: [],        // [{ id, label, W, D, H, role, x, y, z }] (meters)
       selectedPartIdx: null,
+      selectedPartIdxs: [],
+      moveMultiSelect: false,
       jointType: 'mortise',   // active brush / legacy fallback
       jointZone: 'all',       // 'all' | 'top' | 'bottom' | 'shelf'
       joints: { top: 'mortise', bottom: 'mortise', shelf: 'dado' },
@@ -3030,7 +3034,7 @@
     // =========================================================================
     // THREE.JS INTERACTIVE 3D STUDIO VIEWPORT
     // =========================================================================
-    let scene, camera, renderer, modelGroup, gridHelper;
+    let scene, camera, renderer, modelGroup, gridHelper, axesLabelGroup;
     let orbit = { theta: 0.72, phi: 1.14, radius: 2.6, panX: 0, panY: 0, panZ: 0, panMode: false, dragging: false, dragAction: 'orbit', lastX: 0, lastY: 0 };
     let threeReady = false;
 
@@ -3116,9 +3120,66 @@
         gridHelper = new THREE.GridHelper(6, 24, 0x3a3a3a, 0x1d1d1d);
         scene.add(gridHelper);
 
+        // v20.71: Crisp X / Y / Z axis arrows & camera-facing sprite labels (Design mode)
+        axesLabelGroup = new THREE.Group();
+        axesLabelGroup.userData = { isAxesHelper: true };
+        const _makeAxisSprite = (label, colorHex) => {
+          const c = document.createElement('canvas');
+          c.width = 96; c.height = 96;
+          const ctx = c.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = 'rgba(10,10,12,0.88)';
+            ctx.beginPath();
+            ctx.roundRect(14, 14, 68, 68, 18);
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = colorHex;
+            ctx.stroke();
+            ctx.fillStyle = colorHex;
+            ctx.font = 'bold 42px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, 48, 50);
+          }
+          const tex = new THREE.CanvasTexture(c);
+          tex.needsUpdate = true;
+          const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true });
+          const spr = new THREE.Sprite(mat);
+          spr.scale.set(0.11, 0.11, 1);
+          spr.renderOrder = 999;
+          return spr;
+        };
+        const _axisLen = 0.34;
+        [
+          { label: 'X', color: '#E11D2E', hex: 0xE11D2E, dir: [1, 0, 0], rot: [0, 0, -Math.PI / 2] },
+          { label: 'Y', color: '#22C55E', hex: 0x22C55E, dir: [0, 1, 0], rot: [0, 0, 0] },
+          { label: 'Z', color: '#3B82F6', hex: 0x3B82F6, dir: [0, 0, 1], rot: [Math.PI / 2, 0, 0] },
+        ].forEach(ax => {
+          const aMat = new THREE.MeshBasicMaterial({ color: ax.hex });
+          const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, _axisLen, 10), aMat);
+          shaft.position.set(ax.dir[0] * _axisLen / 2, ax.dir[1] * _axisLen / 2, ax.dir[2] * _axisLen / 2);
+          shaft.rotation.set(ax.rot[0], ax.rot[1], ax.rot[2]);
+          axesLabelGroup.add(shaft);
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.042, 12), aMat);
+          head.position.set(ax.dir[0] * _axisLen, ax.dir[1] * _axisLen, ax.dir[2] * _axisLen);
+          head.rotation.set(ax.rot[0], ax.rot[1], ax.rot[2]);
+          axesLabelGroup.add(head);
+          const spr = _makeAxisSprite(ax.label, ax.color);
+          spr.position.set(ax.dir[0] * (_axisLen + 0.075), ax.dir[1] * (_axisLen + 0.075), ax.dir[2] * (_axisLen + 0.075));
+          axesLabelGroup.add(spr);
+        });
+        const _originDot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        axesLabelGroup.add(_originDot);
+        axesLabelGroup.position.set(-0.55, 0.005, 0.42);
+        axesLabelGroup.visible = state.tab !== 'studio';
+        scene.add(axesLabelGroup);
+
         modelGroup = new THREE.Group();
         scene.add(modelGroup);
 
+        if (typeof axesLabelGroup !== 'undefined' && axesLabelGroup) {
+          axesLabelGroup.visible = (state.tab !== 'studio');
+        }
         updateCameraPosition();
         resizeThree();
 
@@ -3271,7 +3332,28 @@
           return modelGroup.children.filter(c => !(c.isLineSegments || c.isLine || c.isHelper || c.type === 'Box3Helper'));
         }
 
+        let moveMultiHelpers = [];
+        let moveMultiBase = {};
+        let moveMultiStartOff = {};
+        function clearMultiHelpers() {
+          moveMultiHelpers.forEach(h => { try { if (scene) scene.remove(h); } catch (_) {} });
+          moveMultiHelpers = [];
+        }
+        function refreshMultiHelpers() {
+          clearMultiHelpers();
+          if (!scene || typeof THREE === 'undefined' || !Array.isArray(state.selectedPartIdxs)) return;
+          const items = getMoveableChildren();
+          state.selectedPartIdxs.forEach(k => {
+            if (k === state.selectedPartIdx) return;
+            const o = items[k];
+            if (!o || o.visible === false) return;
+            const h = new THREE.BoxHelper(o, 0xf59e0b);
+            scene.add(h);
+            moveMultiHelpers.push(h);
+          });
+        }
         function clearMoveHelper() {
+          clearMultiHelpers();
           if (moveHelper && scene) {
             scene.remove(moveHelper);
           }
@@ -3314,6 +3396,12 @@
           const redoBtn = document.getElementById('moveRedoBtn');
           if (undoBtn) undoBtn.disabled = moveUndoStack.length === 0;
           if (redoBtn) redoBtn.disabled = moveRedoStack.length === 0;
+          const _mToggle = document.getElementById('moveMultiToggleBtn');
+          if (_mToggle) {
+            _mToggle.className = state.moveMultiSelect
+              ? 'shrink-0 whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-1 text-[9.5px] font-semibold text-white transition'
+              : 'shrink-0 whitespace-nowrap rounded border border-borderline px-1.5 py-1 text-[9.5px] font-medium text-neutral-300 hover:border-crimson hover:text-white transition';
+          }
           if (snapToggle) {
             snapToggle.textContent = 'Snap';
             snapToggle.className = state.moveSnap
@@ -3326,7 +3414,8 @@
           const selObj = state.selectedPartIdx !== null ? getMoveableChildren()[state.selectedPartIdx] : null;
           if (selObj && selObj.visible !== false) {
             const pLabel = selObj.userData && selObj.userData.__wfLabel ? selObj.userData.__wfLabel : `#${state.selectedPartIdx + 1}`;
-            if (statusEl) statusEl.textContent = pLabel;
+            const _mCnt = (Array.isArray(state.selectedPartIdxs) && state.selectedPartIdxs.length > 0) ? state.selectedPartIdxs.length : 1;
+            if (statusEl) statusEl.textContent = _mCnt > 1 ? `${_mCnt} sel` : pLabel;
             const off = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
             if (deltaEl) deltaEl.textContent = `ΔX ${(off[0]*1000).toFixed(0)} · ΔY ${(off[1]*1000).toFixed(0)} · ΔZ ${(off[2]*1000).toFixed(0)} mm`;
             const rotRow = document.getElementById('moveRotateRow');
@@ -3578,9 +3667,7 @@
         function startPartDrag(clientX, clientY) {
           const hit = pickMoveablePart(clientX, clientY);
           if (!hit) {
-            state.selectedPartIdx = null;
-            clearMoveHelper();
-            updateMoveBarUi();
+            // v20.70: Do NOT deselect on drag-start — orbit/pan freely; deselect only on clean tap outside!
             return false;
           }
           ensureOffsetsKeySync();
@@ -3589,8 +3676,24 @@
             ? hit.obj.userData.__wfPartIdx
             : items.indexOf(hit.obj);
           if (idx < 0) return false;
+          if (!Array.isArray(state.selectedPartIdxs)) state.selectedPartIdxs = [];
+          if (state.moveMultiSelect) {
+            if (!state.selectedPartIdxs.includes(idx)) state.selectedPartIdxs.push(idx);
+          } else if (!state.selectedPartIdxs.includes(idx) || state.selectedPartIdxs.length <= 1) {
+            state.selectedPartIdxs = [idx];
+          }
           state.selectedPartIdx = idx;
           attachMoveHelper(hit.obj);
+          refreshMultiHelpers();
+          moveMultiBase = {};
+          moveMultiStartOff = {};
+          state.selectedPartIdxs.forEach(k => {
+            const o = items[k];
+            if (!o) return;
+            const ko = state.partOffsets[k] || [0, 0, 0];
+            moveMultiStartOff[k] = [ko[0], ko[1], ko[2]];
+            moveMultiBase[k] = [o.position.x - ko[0], o.position.y - ko[1], o.position.z - ko[2]];
+          });
           moveDraggingPart = true;
           const camDir = new THREE.Vector3();
           camera.getWorldDirection(camDir);
@@ -3661,11 +3764,34 @@
           moveAppliedOffset = [targetOff[0], targetOff[1], targetOff[2]];
           state.partOffsets[idx] = [targetOff[0], targetOff[1], targetOff[2]];
           moveDragDidChange = true;
+          if (Array.isArray(state.selectedPartIdxs) && state.selectedPartIdxs.length > 1) {
+            const _p0 = moveMultiStartOff[state.selectedPartIdx] || [0, 0, 0];
+            const _ddx = moveAppliedOffset[0] - _p0[0];
+            const _ddy = moveAppliedOffset[1] - _p0[1];
+            const _ddz = moveAppliedOffset[2] - _p0[2];
+            const _allItems = getMoveableChildren();
+            state.selectedPartIdxs.forEach(k => {
+              if (k === state.selectedPartIdx) return;
+              const o = _allItems[k];
+              const b = moveMultiBase[k];
+              const s0 = moveMultiStartOff[k];
+              if (!o || !b || !s0) return;
+              const no = [s0[0] + _ddx, s0[1] + _ddy, s0[2] + _ddz];
+              state.partOffsets[k] = no;
+              o.position.set(b[0] + no[0], b[1] + no[1], b[2] + no[2]);
+            });
+            moveMultiHelpers.forEach(h => { try { h.update(); } catch (_) {} });
+          }
           if (moveHelper) moveHelper.update();
           updateMoveBarUi();
         }
 
         function endPartDrag() {
+          if (_wfMarquee) {
+            e.preventDefault();
+            _wfUpdateMarquee(e.clientX, e.clientY);
+            return;
+          }
           if (moveDraggingPart) {
             moveDraggingPart = false;
             if (moveDragDidChange && moveDragSnapshot !== null) {
@@ -3777,23 +3903,23 @@
             const u = Math.max(-1, Math.min(1, (bx - ctr.x) / hw));
             const v = Math.max(-1, Math.min(1, (bz - ctr.z) / hd));
             const wTop = Math.max(0, ((by - ctr.y) + hh) / (2 * hh)); // 1 on top face, 0 on bottom face
-            const cBell = Math.cos(u * Math.PI * 0.5) * Math.cos(v * Math.PI * 0.5);
-            const midZ = Math.cos(v * Math.PI * 0.5);
-            const midX = Math.cos(u * Math.PI * 0.5);
-            // Smooth Y displacement (center arch/scoop + edge curves + 4 independent corners)
-            let dy = cY * cBell * cBell;
-            dy += (u < 0 ? eX_L : eX_R) * (u * u) * midZ;
-            dy += (v > 0 ? eZ_F : eZ_B) * (v * v) * midX;
+            // v20.74: Crisp flat linear Push/Pull resizing (no warped bell curves or spiky paper fins!)
             const tu = (u + 1) * 0.5, tv = (v + 1) * 0.5;
-            dy += cBL * (1 - tu) * (1 - tv) * (1 - tv) * (1 - tu)
-                + cBR * tu * tu * (1 - tv) * (1 - tv)
-                + cFL * (1 - tu) * (1 - tu) * tv * tv
-                + cFR * tu * tu * tv * tv;
-            // Smooth X/Z edge bowing (live-edge / convex taper)
-            const dx = (u < 0 ? -bX_L : bX_R) * midZ * Math.abs(u);
-            const dz = (v > 0 ? bZ_F : -bZ_B) * midX * Math.abs(v);
+            // Center handle raises/lowers the ENTIRE top face uniformly (real board thickness/height resize)
+            let dy = cY;
+            // Edge Y handles linearly adjust that entire edge flatly
+            dy += eX_L * (1 - tu) + eX_R * tu;
+            dy += eZ_F * tv + eZ_B * (1 - tv);
+            // Corner Y handles use crisp bilinear blend (no spiky quartic corners)
+            dy += cBL * (1 - tu) * (1 - tv)
+                + cBR * tu * (1 - tv)
+                + cFL * (1 - tu) * tv
+                + cFR * tu * tv;
+            // Left/Right & Front/Back handles push/pull the ENTIRE flat face cleanly (real width/depth resize!)
+            const dx = -bX_L * (1 - tu) + bX_R * tu;
+            const dz = bZ_F * tv - bZ_B * (1 - tv);
             let fx = bx + dx;
-            let fy = by + dy * (0.25 + 0.75 * wTop);
+            let fy = by + dy * wTop;
             let fz = bz + dz;
             if (Array.isArray(sc.pins) && sc.pins.length > 0) {
               for (let pi = 0; pi < sc.pins.length; pi++) {
@@ -3949,7 +4075,7 @@
             if (idx === null) {
               st.textContent = 'Tap any piece to drag its points';
             } else if (!sc) {
-              st.textContent = `Piece #${idx + 1} · Drag crimson dots`;
+              st.textContent = `Piece #${idx + 1} · Drag dots to resize faces`;
             } else {
               const cMm = Math.round((sc.centerY || 0) * 1000);
               const eMm = Math.round(((sc.edgeX || sc.edgeZ || 0)) * 1000);
@@ -4406,6 +4532,16 @@
           updateMoveBarUi();
           showToast(state.moveSnap ? 'Snap ON (neighbor faces + 10 mm grid)' : 'Snap OFF (free drag)');
         });
+        const _moveMultiBtn = document.getElementById('moveMultiToggleBtn');
+        if (_moveMultiBtn) _moveMultiBtn.addEventListener('click', () => {
+          state.moveMultiSelect = !state.moveMultiSelect;
+          if (!state.moveMultiSelect && state.selectedPartIdx !== null) {
+            state.selectedPartIdxs = [state.selectedPartIdx];
+          }
+          refreshMultiHelpers();
+          updateMoveBarUi();
+          showToast(state.moveMultiSelect ? 'Multi-select ON — tap pieces to add/remove' : 'Multi-select OFF');
+        });
         const _moveSnapNow = document.getElementById('moveSnapNowBtn');
         if (_moveSnapNow) _moveSnapNow.addEventListener('click', () => snapSelectedPieceNow());
         const _moveUndoBtn = document.getElementById('moveUndoBtn');
@@ -4416,14 +4552,17 @@
         if (_moveDeleteBtn) _moveDeleteBtn.addEventListener('click', () => {
           if (state.selectedPartIdx === null) return;
           pushMoveHistory();
-          const idx = state.selectedPartIdx;
+          const delList = (Array.isArray(state.selectedPartIdxs) && state.selectedPartIdxs.length > 0)
+            ? state.selectedPartIdxs.slice()
+            : [state.selectedPartIdx];
           if (!state.deletedPartIdxs) state.deletedPartIdxs = {};
-          state.deletedPartIdxs[idx] = true;
+          delList.forEach(k => { state.deletedPartIdxs[k] = true; });
           state.selectedPartIdx = null;
+          state.selectedPartIdxs = [];
           clearMoveHelper();
           rebuild3DModel();
           updateMoveBarUi();
-          showToast('Piece deleted (tap Undo to restore)');
+          showToast(delList.length > 1 ? `${delList.length} pieces deleted (tap Undo to restore)` : 'Piece deleted (tap Undo to restore)');
         });
         // --- Piece Modeler Modal & Shared Parametric Geometry Builder ---
         function buildCustomPieceGeometry(ap) {
@@ -5064,7 +5203,17 @@
             const mode = btn.dataset.moveAlign || '0.5';
             const axis = (state.moveAxis === 'x' || state.moveAxis === 'y' || state.moveAxis === 'z') ? state.moveAxis : 'x';
             const axisIdx = axis === 'x' ? 0 : (axis === 'y' ? 1 : 2);
-            const selBox = new THREE.Box3().setFromObject(selObj);
+            const selList = (Array.isArray(state.selectedPartIdxs) && state.selectedPartIdxs.length > 0)
+              ? state.selectedPartIdxs.slice()
+              : [state.selectedPartIdx];
+            const selSet = new Set(selList);
+            const selBox = new THREE.Box3();
+            selList.forEach(k => {
+              const o = items[k];
+              if (!o || o.visible === false) return;
+              const b = new THREE.Box3().setFromObject(o);
+              if (!b.isEmpty()) selBox.union(b);
+            });
             if (selBox.isEmpty()) return;
 
             let delta = 0;
@@ -5073,10 +5222,20 @@
             if (mode === 'floor') {
               targetAxis = 'y';
               delta = -selBox.min.y;
+            } else if (mode === 'top') {
+              targetAxis = 'y';
+              const refTopBox = new THREE.Box3();
+              items.forEach((it, idx) => {
+                if (selSet.has(idx) || !it || it.visible === false) return;
+                const b = new THREE.Box3().setFromObject(it);
+                if (!b.isEmpty()) refTopBox.union(b);
+              });
+              const targetTopY = !refTopBox.isEmpty() ? refTopBox.max.y : ((Number(state.H) || 750) / 1000);
+              delta = targetTopY - selBox.max.y;
             } else {
               const refBox = new THREE.Box3();
               items.forEach((it, idx) => {
-                if (idx === state.selectedPartIdx || !it || it.visible === false) return;
+                if (selSet.has(idx) || !it || it.visible === false) return;
                 const b = new THREE.Box3().setFromObject(it);
                 if (!b.isEmpty()) refBox.union(b);
               });
@@ -5100,12 +5259,15 @@
             const tIdx = targetAxis === 'x' ? 0 : (targetAxis === 'y' ? 1 : 2);
             pushMoveHistory();
             if (!state.partOffsets) state.partOffsets = {};
-            const cur = state.partOffsets[state.selectedPartIdx] ? state.partOffsets[state.selectedPartIdx].slice() : [0, 0, 0];
-            cur[tIdx] = (Number(cur[tIdx]) || 0) + delta;
-            state.partOffsets[state.selectedPartIdx] = cur;
+            selList.forEach(k => {
+              const cur = state.partOffsets[k] ? state.partOffsets[k].slice() : [0, 0, 0];
+              cur[tIdx] = (Number(cur[tIdx]) || 0) + delta;
+              state.partOffsets[k] = cur;
+            });
             rebuild3DModel();
             const updatedItems = getMoveableChildren();
             if (updatedItems[state.selectedPartIdx]) attachMoveHelper(updatedItems[state.selectedPartIdx]);
+            refreshMultiHelpers();
             updateMoveBarUi();
             const mmShift = Math.round(delta * 1000);
             showToast(`Snapped ${targetAxis.toUpperCase()} → ${label} (${mmShift >= 0 ? '+' : ''}${mmShift} mm)`);
@@ -5139,15 +5301,38 @@
           showToast('Reset all piece positions');
         });
 
+        let _wfBgDown = null;
+        let _wfBgMoved = false;
+        let _wfBgMulti = false;
+        const _wfTryDeselectOnTap = () => {
+          if (_wfBgDown && !_wfBgMoved && !_wfBgMulti && state.moveMode && state.tab !== 'studio' && state.selectedPartIdx !== null) {
+            state.selectedPartIdx = null;
+            state.selectedPartIdxs = [];
+            clearMoveHelper();
+            updateMoveBarUi();
+          }
+          _wfBgDown = null;
+          _wfBgMoved = false;
+          _wfBgMulti = false;
+        };
         canvas.addEventListener('pointerdown', (e) => {
           if (e.pointerType === 'touch') return; // handled by touch events below
           e.preventDefault();
           if (state.moveMode && state.tab !== 'studio' && e.button === 0 && !e.shiftKey) {
             if (startPartDrag(e.clientX, e.clientY)) {
+              _wfBgDown = null;
               try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
               return;
             }
           }
+          if (state.moveMode && state.moveMultiSelect && state.tab !== 'studio' && e.button === 0) {
+            _wfMarquee = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            return;
+          }
+          _wfBgDown = { x: e.clientX, y: e.clientY };
+          _wfBgMoved = false;
+          _wfBgMulti = false;
           orbit.dragging = true;
           const wantPan = orbit.panMode || e.button === 1 || e.button === 2 || e.shiftKey;
           orbit.dragAction = wantPan ? 'pan' : 'orbit';
@@ -5164,6 +5349,7 @@
           }
           if (!orbit.dragging) return;
           e.preventDefault();
+          if (_wfBgDown && Math.hypot(e.clientX - _wfBgDown.x, e.clientY - _wfBgDown.y) > 7) _wfBgMoved = true;
           const dx = e.clientX - orbit.lastX;
           const dy = e.clientY - orbit.lastY;
           orbit.lastX = e.clientX;
@@ -5176,10 +5362,69 @@
             updateCameraPosition();
           }
         }, { passive: false });
-        window.addEventListener('pointerup', () => { orbit.dragging = false; endPartDrag(); });
-        window.addEventListener('pointercancel', () => { orbit.dragging = false; endPartDrag(); });
+        window.addEventListener('pointerup', (e) => {
+          if (e.pointerType !== 'touch' && _wfMarquee) _wfFinishMarquee();
+          if (e.pointerType !== 'touch' && orbit.dragging) _wfTryDeselectOnTap();
+          orbit.dragging = false;
+          endPartDrag();
+        });
+        window.addEventListener('pointercancel', () => { _wfBgDown = null; orbit.dragging = false; endPartDrag(); });
 
         // Dedicated non-passive touch handling: 1-finger orbit (or pan in Pan mode), 2-finger pinch zoom + simultaneous pan
+        // v20.73: Finger-drag marquee selection box when Multi mode is ON
+        let _wfMarquee = null;
+        let _wfMarqueeEl = null;
+        const _wfEnsureMarqueeEl = () => {
+          if (_wfMarqueeEl) return _wfMarqueeEl;
+          _wfMarqueeEl = document.createElement('div');
+          _wfMarqueeEl.id = 'wfMarqueeBox';
+          _wfMarqueeEl.style.cssText = 'position:fixed;z-index:80;pointer-events:none;border:1.5px solid #E11D2E;background:rgba(225,29,46,0.16);border-radius:4px;display:none;';
+          document.body.appendChild(_wfMarqueeEl);
+          return _wfMarqueeEl;
+        };
+        const _wfFinishMarquee = () => {
+          if (!_wfMarquee) return;
+          const m = _wfMarquee;
+          _wfMarquee = null;
+          if (_wfMarqueeEl) _wfMarqueeEl.style.display = 'none';
+          if (Math.hypot(m.x1 - m.x0, m.y1 - m.y0) < 10 || typeof THREE === 'undefined' || !camera || !renderer) return;
+          const minX = Math.min(m.x0, m.x1), maxX = Math.max(m.x0, m.x1);
+          const minY = Math.min(m.y0, m.y1), maxY = Math.max(m.y0, m.y1);
+          const rect = renderer.domElement.getBoundingClientRect();
+          const items = getMoveableChildren();
+          const hitIdxs = [];
+          const ctr = new THREE.Vector3();
+          const box = new THREE.Box3();
+          items.forEach((o, idx) => {
+            if (!o || o.visible === false) return;
+            box.setFromObject(o);
+            if (box.isEmpty()) return;
+            box.getCenter(ctr);
+            ctr.project(camera);
+            if (ctr.z < -1 || ctr.z > 1) return;
+            const sx = rect.left + (ctr.x * 0.5 + 0.5) * rect.width;
+            const sy = rect.top + (-ctr.y * 0.5 + 0.5) * rect.height;
+            if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) hitIdxs.push(idx);
+          });
+          if (hitIdxs.length > 0) {
+            state.selectedPartIdxs = hitIdxs;
+            state.selectedPartIdx = hitIdxs[hitIdxs.length - 1];
+            attachMoveHelper(items[state.selectedPartIdx]);
+            refreshMultiHelpers();
+            updateMoveBarUi();
+            showToast(`Selected ${hitIdxs.length} piece${hitIdxs.length === 1 ? '' : 's'}`);
+          }
+        };
+        const _wfUpdateMarquee = (cx, cy) => {
+          if (!_wfMarquee) return;
+          _wfMarquee.x1 = cx; _wfMarquee.y1 = cy;
+          const el = _wfEnsureMarqueeEl();
+          el.style.display = 'block';
+          el.style.left = Math.min(_wfMarquee.x0, cx) + 'px';
+          el.style.top = Math.min(_wfMarquee.y0, cy) + 'px';
+          el.style.width = Math.abs(cx - _wfMarquee.x0) + 'px';
+          el.style.height = Math.abs(cy - _wfMarquee.y0) + 'px';
+        };
         wrapEl.addEventListener('touchstart', (e) => {
           if (e.target.closest('button, select, input, #joineryBar, #movePartsBar')) return;
           e.preventDefault();
@@ -5187,11 +5432,20 @@
           for (const t of e.touches) activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
           if (e.touches.length === 1) {
             if (state.moveMode && state.tab !== 'studio' && startPartDrag(e.touches[0].clientX, e.touches[0].clientY)) {
+              _wfBgDown = null;
               orbit.dragging = false;
               lastPinchDist = null;
               lastMid = null;
               return;
             }
+            if (state.moveMode && state.moveMultiSelect && state.tab !== 'studio') {
+              _wfMarquee = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, x1: e.touches[0].clientX, y1: e.touches[0].clientY };
+              orbit.dragging = false;
+              return;
+            }
+            _wfBgDown = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            _wfBgMoved = false;
+            _wfBgMulti = false;
             orbit.dragging = true;
             orbit.dragAction = orbit.panMode ? 'pan' : 'orbit';
             orbit.lastX = e.touches[0].clientX;
@@ -5199,6 +5453,7 @@
             lastPinchDist = null;
             lastMid = null;
           } else if (e.touches.length === 2) {
+            _wfBgMulti = true;
             orbit.dragging = false;
             const dx = e.touches[0].clientX - e.touches[1].clientX;
             const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -5213,9 +5468,14 @@
         wrapEl.addEventListener('touchmove', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (e.touches.length === 1 && _wfMarquee) {
+            _wfUpdateMarquee(e.touches[0].clientX, e.touches[0].clientY);
+            return;
+          }
           if (e.touches.length === 1 && moveDraggingPart) {
             updatePartDrag(e.touches[0].clientX, e.touches[0].clientY);
           } else if (e.touches.length === 1 && orbit.dragging) {
+            if (_wfBgDown && Math.hypot(e.touches[0].clientX - _wfBgDown.x, e.touches[0].clientY - _wfBgDown.y) > 7) _wfBgMoved = true;
             const dx = e.touches[0].clientX - orbit.lastX;
             const dy = e.touches[0].clientY - orbit.lastY;
             orbit.lastX = e.touches[0].clientX;
@@ -5250,6 +5510,8 @@
         }, { passive: false });
 
         wrapEl.addEventListener('touchend', (e) => {
+          if (e.touches.length === 0 && _wfMarquee) { _wfFinishMarquee(); return; }
+          if (e.touches.length === 0 && orbit.dragging) _wfTryDeselectOnTap();
           if (e.touches.length === 0) {
             orbit.dragging = false;
             lastPinchDist = null;
@@ -5308,6 +5570,12 @@
     function animateThree() {
       requestAnimationFrame(animateThree);
       if (renderer && scene && camera) {
+        if (axesLabelGroup) {
+          axesLabelGroup.visible = (state.tab !== 'studio');
+          const _hw = Math.max(0.28, (Number(state.W) || 1000) / 2000);
+          const _hd = Math.max(0.20, (Number(state.D) || 400) / 2000);
+          axesLabelGroup.position.set(-_hw - 0.16, 0.005, _hd + 0.14);
+        }
         renderer.render(scene, camera);
       }
     }
