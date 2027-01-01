@@ -6226,6 +6226,32 @@
               hasShelf = false;
               shelfY = (topY + botY) / 2;
             }
+          } else if (state.influenceModelId === 'krenov_oak_cabinet_in_stand') {
+            // Exact joinery bounds matching v20.64 krenov_oak_cabinet_in_stand (no floating sky/floor chips!)
+            const legS = Math.max(0.024, Math.min(0.032, W * 0.052));
+            const lx = W / 2 - legS / 2 - 0.026;
+            const standInnerW = Math.max(0.18, lx * 2 - legS);
+            const sideAirGap = Math.max(0.018, W * 0.034);
+            const kCaseW = Math.max(0.16, standInnerW - sideAirGap * 2);
+            const kCaseD = Math.max(0.15, D - legS * 2 - 0.020);
+            const drawerBotY = H * 0.445;
+            const drawerTotalH = H * 0.032 + H * 0.088;
+            const kCaseBotY = drawerBotY + drawerTotalH;
+            const kCaseTopY = H * 0.935;
+            const kCaseH = Math.max(0.22, kCaseTopY - kCaseBotY);
+            const sideT = Math.max(0.016, Math.min(0.020, T));
+            caseW = kCaseW;
+            caseD = kCaseD;
+            legH = kCaseBotY;
+            bodyH = kCaseH;
+            topY = kCaseTopY - sideT / 2 + exp * 0.45;
+            sideTopY = kCaseTopY - sideT;
+            botY = kCaseBotY + sideT / 2;
+            sideBotY = kCaseBotY + sideT;
+            shelfY = kCaseBotY + kCaseH * 0.36;
+            shelfZ = -0.006;
+            sideX = kCaseW / 2 - sideT / 2;
+            sideExpX = sideX + exp * 0.35;
           } else if (state.influenceModelId === 'krenov_cabinet_on_stand') {
             const standH = H * 0.43;
             const caseH = H - standH;
@@ -6312,14 +6338,14 @@
                 // Side rail tenon aligned with side rail explode offset
                 addPartBox(0.010, 0.020, 0.020, legOx, apY, sz * (lz - 0.008), beechMat, false);
                 // Dark mortise slot mark flush on the leg inner face
-                addPartBox(0.010, 0.022, 0.003, legOx, railTopY - 0.015, legOz - sz * (legTopS * 0.45), slotMat, false);
+                addPartBox(0.010, 0.022, 0.0006, legOx, railTopY - 0.015, legOz - sz * (legTopS * 0.45), slotMat, false);
               });
             });
           }
 
           [-1, 1].forEach(side => {
             const xSide = side * sideExpX;
-            const xInnerFace = xSide - side * (T / 2 + 0.001);
+            const xInnerFace = xSide - side * (T / 2 + 0.0002);
             const xEnd = side * (caseW / 2 - T / 2);
             const xShelfEnd = side * (caseW / 2 - T);
 
@@ -6336,32 +6362,32 @@
               for (let i = 0; i < count; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * step;
                 addDovetailTail(xSide, sideTopY, z, step * 0.42, step * 0.64, jH, jT, matPrimary, 'verticalSide');
-                addDovetailTail(xEnd, _topUnderY - 0.0015, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
+                addDovetailTail(xEnd, _topUnderY - 0.0002, z, step * 0.44, step * 0.66, 0.0006, jT + 0.001, slotMat, 'verticalSide');
               }
             } else if (jtTop === 'box') {
               const fingers = 7, fw = depthSpan / fingers;
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideTopY + T * 0.45, z, matPrimary);
-                else addPartBox(T * 0.98, 0.003, fw * 0.92, xEnd, _topUnderY - 0.0012, z, slotMat, false);
+                else addPartBox(T * 0.98, 0.0006, fw * 0.92, xEnd, _topUnderY - 0.0002, z, slotMat, false);
               }
             } else if (jtTop === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
                 addPinCylinder(xSide, sideTopY + 0.015, z, 'y', 0.0045, 0.032, beechMat);
-                addPinCylinder(xEnd, _topUnderY - 0.0015, z, 'y', 0.0055, 0.004, slotMat);
+                addPinCylinder(xEnd, _topUnderY - 0.0002, z, 'y', 0.0055, 0.0006, slotMat);
               });
             } else if (jtTop === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideTopY + 0.012, z, 'y', beechMat);
-                addPartBox(0.010, 0.003, 0.028, xEnd, _topUnderY - 0.0012, z, slotMat, false);
+                addPartBox(0.010, 0.0006, 0.028, xEnd, _topUnderY - 0.0002, z, slotMat, false);
               });
             } else if (jtTop === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideTopY + T * 0.44, z, matPrimary);
-                addPartBox(T * 0.56, 0.003, 0.052, xEnd, _topUnderY - 0.0012, z, slotMat, false);
+                addPartBox(T * 0.56, 0.0006, 0.052, xEnd, _topUnderY - 0.0002, z, slotMat, false);
               });
             } else if (jtTop === 'dado') {
-              addPartBox(T * 0.98, 0.003, D * 0.96, xEnd, _topUnderY - 0.0012, 0, slotMat, false);
+              addPartBox(T * 0.98, 0.0006, D * 0.96, xEnd, _topUnderY - 0.0002, 0, slotMat, false);
               addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideTopY + 0.004, 0, matPrimary);
             }
 
@@ -6375,7 +6401,7 @@
                 const z = -depthSpan / 2 + (i + 0.5) * step;
                 const tMesh = addDovetailTail(xSide, sideBotY, z, step * 0.42, step * 0.64, jH, jT, matPrimary, 'verticalSide');
                 tMesh.rotation.z = Math.PI;
-                const sMesh = addDovetailTail(xEnd, _botOverY + 0.0015, z, step * 0.44, step * 0.66, 0.004, jT + 0.002, slotMat, 'verticalSide');
+                const sMesh = addDovetailTail(xEnd, _botOverY + 0.0002, z, step * 0.44, step * 0.66, 0.0006, jT + 0.001, slotMat, 'verticalSide');
                 sMesh.rotation.z = Math.PI;
               }
             } else if (jtBot === 'box') {
@@ -6383,57 +6409,57 @@
               for (let i = 0; i < fingers; i++) {
                 const z = -depthSpan / 2 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(T * 0.98, T * 0.95, fw * 0.92, xSide, sideBotY - T * 0.45, z, matPrimary);
-                else addPartBox(T * 0.98, 0.0035, fw * 0.92, xEnd, _botOverY + 0.0015, z, slotMat, false);
+                else addPartBox(T * 0.98, 0.0006, fw * 0.92, xEnd, _botOverY + 0.0002, z, slotMat, false);
               }
             } else if (jtBot === 'dowels') {
               [-depthSpan * 0.36, 0, depthSpan * 0.36].forEach(z => {
                 addPinCylinder(xSide, sideBotY - 0.015, z, 'y', 0.0045, 0.032, beechMat);
-                addPinCylinder(xEnd, _botOverY + 0.0015, z, 'y', 0.0055, 0.004, slotMat);
+                addPinCylinder(xEnd, _botOverY + 0.0002, z, 'y', 0.0055, 0.0006, slotMat);
               });
             } else if (jtBot === 'domino') {
               [-depthSpan * 0.3, depthSpan * 0.3].forEach(z => {
                 addRealDomino(xSide, sideBotY - 0.012, z, 'y', beechMat);
-                addPartBox(0.010, 0.0035, 0.028, xEnd, _botOverY + 0.0015, z, slotMat, false);
+                addPartBox(0.010, 0.0006, 0.028, xEnd, _botOverY + 0.0002, z, slotMat, false);
               });
             } else if (jtBot === 'mortise') {
               [-depthSpan * 0.28, depthSpan * 0.28].forEach(z => {
                 addPartBox(T * 0.48, T * 0.9, 0.044, xSide, sideBotY - T * 0.44, z, matPrimary);
-                addPartBox(T * 0.56, 0.0035, 0.052, xEnd, _botOverY + 0.0015, z, slotMat, false);
+                addPartBox(T * 0.56, 0.0006, 0.052, xEnd, _botOverY + 0.0002, z, slotMat, false);
               });
             } else if (jtBot === 'dado') {
-              addPartBox(T * 0.98, 0.0035, D * 0.96, xEnd, _botOverY + 0.0015, 0, slotMat, false);
+              addPartBox(T * 0.98, 0.0006, D * 0.96, xEnd, _botOverY + 0.0002, 0, slotMat, false);
               addPartBox(T * 0.72, 0.008, D * 0.90, xSide, sideBotY - 0.004, 0, matPrimary);
             }
 
             // --- ZONE 3: SHELVES (Side inner face <-> Both shelf ends) ---
             if (hasShelf && jtShelf === 'dado') {
-              addPartBox(0.0035, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
+              addPartBox(0.0006, T * 1.02, D * 0.92, xInnerFace, shelfY, -0.005, slotMat, false);
               addPartBox(0.008, T * 0.76, D * 0.86, xShelfEnd + side * 0.004, shelfY, -0.005, matPrimary);
             } else if (hasShelf && jtShelf === 'dowels') {
               [-D * 0.28, D * 0.28].forEach(z => {
                 addPinCylinder(xShelfEnd + side * 0.014, shelfY, z, 'x', 0.004, 0.028, beechMat);
-                addPinCylinder(xInnerFace, shelfY, z, 'x', 0.005, 0.003, slotMat);
+                addPinCylinder(xInnerFace, shelfY, z, 'x', 0.005, 0.0006, slotMat);
               });
             } else if (hasShelf && jtShelf === 'domino') {
               [-D * 0.24, D * 0.24].forEach(z => {
                 addRealDomino(xShelfEnd + side * 0.012, shelfY, z, 'x', beechMat);
-                addPartBox(0.0035, 0.010, 0.028, xInnerFace, shelfY, z, slotMat, false);
+                addPartBox(0.0006, 0.010, 0.028, xInnerFace, shelfY, z, slotMat, false);
               });
             } else if (hasShelf && jtShelf === 'mortise') {
               [-D * 0.22, D * 0.22].forEach(z => {
                 addPartBox(0.018, T * 0.56, 0.044, xShelfEnd + side * 0.009, shelfY, z, matPrimary);
-                addPartBox(0.0035, T * 0.62, 0.052, xInnerFace, shelfY, z, slotMat, false);
+                addPartBox(0.0006, T * 0.62, 0.052, xInnerFace, shelfY, z, slotMat, false);
               });
             } else if (hasShelf && (jtShelf === 'dovetail' || jtShelf === 'halfLapDovetail')) {
               const isHalf = jtShelf === 'halfLapDovetail';
-              addPartBox(0.0035, T * 0.98, D * 0.88, xInnerFace, shelfY, shelfZ, slotMat, false);
+              addPartBox(0.0006, T * 0.98, D * 0.88, xInnerFace, shelfY, shelfZ, slotMat, false);
               addDovetailTail(xShelfEnd + side * 0.006, shelfY - T * 0.45, shelfZ, T * (isHalf ? 0.44 : 0.55), T * (isHalf ? 0.68 : 0.85), isHalf ? 0.009 : 0.012, D * 0.82, matPrimary, 'horizontalEnd');
             } else if (hasShelf && jtShelf === 'box') {
               const fingers = 5, fw = (D * 0.82) / fingers;
               for (let i = 0; i < fingers; i++) {
                 const z = -D * 0.41 + (i + 0.5) * fw;
                 if (i % 2 === 0) addPartBox(0.012, T * 0.86, fw * 0.9, xShelfEnd + side * 0.006, shelfY, z, matPrimary);
-                else addPartBox(0.004, T * 0.92, fw * 0.9, xInnerFace, shelfY, z, slotMat, false);
+                else addPartBox(0.0006, T * 0.92, fw * 0.9, xInnerFace, shelfY, z, slotMat, false);
               }
             }
           });
@@ -14482,56 +14508,46 @@ Rules:
         const cBotY = standH + lipH;
         const cInnerH = Math.max(0.20, caseH - lipH - topT - botT);
         const cMidY = cBotY + botT + cInnerH / 2;
-        const bowIn = Math.min(0.012, D * 0.045); // subtle Krenov concave front sweep on horizontal cap/plinth
+        // v20.66: Authentic Concave Display Cabinet (IMG_9879.jpeg):
+        // • DEAD-FLAT straight back wall (flush to wall), DEAD-FLAT straight vertical side panels.
+        // • Deep, graceful CONCAVE inward sweep across the entire front face (top, bottom, lip & door).
+        const bowIn = Math.min(0.048, D * 0.145);
 
-        // Helper for flat horizontal slab with subtle concave front edge
+        // Helper for flat horizontal slab: flat back (-z), flat sides (±x), graceful concave front (+z pulled inward)
         function makeBowSlabGeo(w, h, d, bow) {
           const shp = new THREE.Shape();
-          // rotateX(-PI/2): y=+d/2 -> z=-d/2 (FLAT BACK), y=-d/2 -> z=+d/2 (CURVED FRONT)
+          // rotateX(-PI/2): shape y=+d/2 -> z=-d/2 (FLAT BACK), shape y=-d/2 -> z=+d/2 (CONCAVE FRONT)
           shp.moveTo(-w / 2, d / 2);
           shp.lineTo(w / 2, d / 2);
           shp.lineTo(w / 2, -d / 2);
           shp.quadraticCurveTo(0, -d / 2 + bow * 2, -w / 2, -d / 2);
           shp.closePath();
-          const g = new THREE.ExtrudeGeometry(shp, { depth: h, bevelEnabled: false, curveSegments: 20 });
+          const g = new THREE.ExtrudeGeometry(shp, { depth: h, bevelEnabled: false, curveSegments: 28 });
           g.rotateX(-Math.PI / 2); // shape XY -> world XZ, extrude depth -> +Y
           return g;
         }
 
-        // Delicate bottom plinth/reveal lip resting flush on the stand
-        const lipGeo = makeBowSlabGeo(W + 0.002, lipH, D + 0.002, bowIn);
+        // Crisp dark bottom plinth/reveal lip resting flush on the stand (concave front, flat back/sides)
+        const lipGeo = makeBowSlabGeo(W + 0.004, lipH, D + 0.004, bowIn);
         addMesh(lipGeo, matAccent, 0, standH + exp * 0.10, 0);
 
-        // Bottom & top flat horizontal cabinet slabs (NO convex dome roof)
+        // Bottom & top flat horizontal cabinet slabs with matching deep concave front curve (no convex roof dome)
         const botGeo = makeBowSlabGeo(W, botT, D, bowIn);
         addMesh(botGeo, matPrimary, 0, cBotY + exp * 0.22, 0);
-        // Curvilinear gently arched top slab (visible curved crest from Front AND subtle concave sweep)
-        const topRise = Math.min(0.022, W * 0.036);
-        const topShp = new THREE.Shape();
-        const thw = (W + 0.008) / 2;
-        topShp.moveTo(-thw, 0);
-        topShp.lineTo(thw, 0);
-        topShp.lineTo(thw, topT);
-        topShp.quadraticCurveTo(0, topT + topRise * 2, -thw, topT);
-        topShp.closePath();
-        const topGeo = new THREE.ExtrudeGeometry(topShp, { depth: D + 0.006, bevelEnabled: false, curveSegments: 24 });
-        topGeo.translate(0, 0, -(D + 0.006) / 2);
-        addMesh(topGeo, matPrimary, 0, H - topT + exp * 1.15, 0, 0, 0, 0, false);
+        const topGeo = makeBowSlabGeo(W + 0.004, topT, D + 0.004, bowIn);
+        addMesh(topGeo, matAccent, 0, H - topT + exp * 1.15, 0, 0, 0, 0, false);
 
-        // Smooth coopered (outward-bowed) vertical side panels wrapping organically into the front
-        const sideD = D - 0.008;
-        const sideBowX = Math.max(0.018, D * 0.095);
+        // Flat straight vertical side panels (matching IMG_9879.jpeg — no barrel bulge!)
+        const sideD = D - 0.004;
         [-1, 1].forEach(dir => {
-          const sShp = new THREE.Shape();
-          sShp.moveTo(0, -sideD / 2);
-          sShp.quadraticCurveTo(dir * sideBowX * 1.4, 0, 0, sideD / 2);
-          sShp.lineTo(-dir * sideT, sideD / 2);
-          sShp.quadraticCurveTo(dir * (sideBowX * 1.4 - sideT), 0, -dir * sideT, -sideD / 2);
-          sShp.closePath();
-          const sGeo = new THREE.ExtrudeGeometry(sShp, { depth: cInnerH, bevelEnabled: false, curveSegments: 24 });
-          sGeo.rotateX(-Math.PI / 2);
-          sGeo.translate(0, -cInnerH / 2, 0);
-          addMesh(sGeo, matPrimary, dir * (W / 2 + exp * 0.85), cMidY + exp * 0.56, -0.002, 0, 0, 0, false);
+          addMesh(
+            new THREE.BoxGeometry(sideT, cInnerH, sideD),
+            matPrimary,
+            dir * (W / 2 - sideT / 2 + exp * 0.85),
+            cMidY + exp * 0.56,
+            -0.002,
+            0, 0, 0, false
+          );
         });
 
         // Softly shadowed warm interior wood back panel (creates gallery depth behind ultra-clear glass)
