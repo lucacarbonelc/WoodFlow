@@ -14191,118 +14191,175 @@ Rules:
       }
 
       if (modelId === 'krenov_oak_cabinet_in_stand') {
-        // Authentic James Krenov "Oak Cabinet in a Stand" (IMG_9794 / IMG_9795):
-        // 4 slender gently curved/tapered dark walnut posts running just above the arched oak crown,
-        // short upper side tie rails, mid-height 2-drawer honey oak box framed in walnut,
-        // tall upper honey oak cabinet with gently arched top rail, 2 bookmatched doors w/ dark oval knobs, 2 interior shelves.
-        const legS = Math.max(0.024, Math.min(0.034, W * 0.052));
-        const lx = W / 2 - legS / 2 - 0.010;
-        const lz = D / 2 - legS / 2 - 0.010;
-        const innerW = Math.max(0.16, lx * 2 - legS);
-        const caseD = Math.max(0.16, D - legS * 2 - 0.008);
-        const drawerBotY = H * 0.49;
-        const drawerH = H * 0.11;
-        const caseBotY = drawerBotY + drawerH;
-        const caseTopY = H * 0.945;
+        // Authentic James Krenov "Oak Cabinet in a Stand" (IMG_9794 / IMG_9795) — v20.64 heirloom detail pass:
+        // • 4 slender dark walnut posts with graceful outward-flaring lower legs tapering to delicate feet
+        //   AND gentle inward taper above the drawer box, with short upper side tie rails.
+        // • Noticeable airy gap between tall walnut posts and the upper honey-oak cabinet sides.
+        // • Lower 2-drawer box spanning cleanly between the 4 legs WITH solid oak apron band underneath.
+        // • Warm honey-oak upper case with bookmatched mirrored vertical-grain doors, arched crown & tiny edge hinges.
+        const legS = Math.max(0.024, Math.min(0.032, W * 0.052));
+        const lx = W / 2 - legS / 2 - 0.026;
+        const lz = D / 2 - legS / 2 - 0.012;
+        const standInnerW = Math.max(0.18, lx * 2 - legS);
+        const sideAirGap = Math.max(0.018, W * 0.034);
+        const caseW = Math.max(0.16, standInnerW - sideAirGap * 2);
+        const caseD = Math.max(0.15, D - legS * 2 - 0.020);
+        const drawerD = Math.max(0.16, D - legS * 2 - 0.004);
+        const drawerBotY = H * 0.445;
+        const apronH = H * 0.032;
+        const drawerH = H * 0.088;
+        const drawerTotalH = apronH + drawerH;
+        const caseBotY = drawerBotY + drawerTotalH;
+        const caseTopY = H * 0.935;
         const caseH = Math.max(0.22, caseTopY - caseBotY);
-        const sideT = Math.max(0.016, Math.min(0.022, T));
-        const darkKnobMat = new THREE.MeshStandardMaterial({ color: 0x261710, roughness: 0.38, metalness: 0.12 });
-        const interiorBackMat = (matPrimary && matPrimary.clone) ? matPrimary.clone() : new THREE.MeshStandardMaterial({ color: 0x8b6a44, roughness: 0.78 });
-        if (interiorBackMat.color && interiorBackMat.color.multiplyScalar) interiorBackMat.color.multiplyScalar(0.68);
+        const sideT = Math.max(0.016, Math.min(0.020, T));
+
+        // Warm honey quarter-sawn oak tint scoped strictly to this model
+        const warmOakMat = (matPrimary && matPrimary.clone) ? matPrimary.clone() : new THREE.MeshStandardMaterial({ color: 0x9e7346, roughness: 0.62 });
+        if (warmOakMat.color && warmOakMat.color.multiplyScalar) warmOakMat.color.setHex(0xc8a376);
+        const darkKnobMat = new THREE.MeshStandardMaterial({ color: 0x24150e, roughness: 0.36, metalness: 0.14 });
+        const interiorBackMat = (warmOakMat && warmOakMat.clone) ? warmOakMat.clone() : new THREE.MeshStandardMaterial({ color: 0x7b5835, roughness: 0.78 });
+        if (interiorBackMat.color && interiorBackMat.color.multiplyScalar) interiorBackMat.color.multiplyScalar(0.65);
+        const hingeMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.42, metalness: 0.65 });
         const tagNonSculpt = (m) => { if (m && m.userData) m.userData.sculptable = false; return m; };
 
-        // 1) 4 slender curved/tapered dark walnut posts (gentle Krenov outward curve at lower leg)
+        // 1) 4 slender curved & tapered dark walnut posts (signature outward Krenov stance + delicate feet + tapered upper posts)
         [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([px, pz]) => {
           const sx = Math.sign(px), sz = Math.sign(pz);
           const ox = px + sx * exp * 0.65;
           const oz = pz + sz * exp * 0.55;
-          const shp = new THREE.Shape();
           const hw = legS / 2;
-          const botHw = hw * 0.62;
-          const bow = sx * 0.012;
-          shp.moveTo(-hw, H);
-          shp.lineTo(hw, H);
+          const footHw = hw * 0.46;
+          const topHw = hw * 0.68;
+          const flareX = sx * Math.max(0.026, W * 0.056);
+          const topLeanX = sx * 0.008;
+          const shp = new THREE.Shape();
+          // Start top-left, go clockwise around the full post silhouette
+          shp.moveTo(topLeanX - topHw, H);
+          shp.lineTo(topLeanX + topHw, H);
+          shp.lineTo(hw, drawerBotY + drawerTotalH);
           shp.lineTo(hw, drawerBotY);
-          shp.quadraticCurveTo(hw + bow * 0.55, drawerBotY * 0.5, botHw + bow * 0.35, 0);
-          shp.lineTo(-botHw + bow * 0.35, 0);
-          shp.quadraticCurveTo(-hw + bow * 0.55, drawerBotY * 0.5, -hw, drawerBotY);
+          // Graceful sweeping outward curve down to delicate tapered foot
+          shp.quadraticCurveTo(hw + flareX * 0.36, drawerBotY * 0.48, flareX + footHw, 0);
+          shp.lineTo(flareX - footHw, 0);
+          shp.quadraticCurveTo(-hw + flareX * 0.36, drawerBotY * 0.48, -hw, drawerBotY);
+          shp.lineTo(-hw, drawerBotY + drawerTotalH);
           shp.closePath();
-          const legGeo = new THREE.ExtrudeGeometry(shp, { depth: legS * 0.90, bevelEnabled: false, curveSegments: 8 });
-          legGeo.translate(0, 0, -legS * 0.45);
+          const legGeo = new THREE.ExtrudeGeometry(shp, { depth: legS * 0.88, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2, curveSegments: 16 });
+          legGeo.translate(0, 0, -legS * 0.44);
+          // Subtle front/back splay on lower legs matching IMG_9795
+          const posAttr = legGeo.attributes && legGeo.attributes.position;
+          if (posAttr) {
+            for (let vi = 0; vi < posAttr.count; vi++) {
+              const vy = posAttr.getY(vi);
+              if (vy < drawerBotY) {
+                const t = 1 - Math.max(0, vy / Math.max(0.01, drawerBotY));
+                const curveT = t * t;
+                posAttr.setZ(vi, posAttr.getZ(vi) * (1 - 0.38 * t) + sz * curveT * 0.024);
+              } else if (vy > drawerBotY + drawerTotalH) {
+                const u = Math.max(0, Math.min(1, (vy - (drawerBotY + drawerTotalH)) / Math.max(0.01, H - (drawerBotY + drawerTotalH))));
+                posAttr.setZ(vi, posAttr.getZ(vi) * (1 - 0.24 * u));
+              }
+            }
+            posAttr.needsUpdate = true;
+            legGeo.computeVertexNormals();
+          }
           tagNonSculpt(addMesh(legGeo, matAccent, ox, 0, oz));
         });
 
-        // 2) Short upper side tie rails just above cabinet crown + walnut perimeter rails around drawer box
-        const spanZ = Math.max(0.10, lz * 2 - legS);
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.022, 0.026, spanZ), matAccent, -lx - exp * 0.65, H - 0.045 + exp * 0.25, 0));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.022, 0.026, spanZ), matAccent, lx + exp * 0.65, H - 0.045 + exp * 0.25, 0));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.022, 0.020), matAccent, 0, drawerBotY + 0.011, lz + exp * 0.55));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.022, 0.020), matAccent, 0, drawerBotY + 0.011, -lz - exp * 0.55));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.020, 0.022, spanZ), matAccent, -lx - exp * 0.65, drawerBotY + 0.011, 0));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.020, 0.022, spanZ), matAccent, lx + exp * 0.65, drawerBotY + 0.011, 0));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.018, 0.020), matAccent, 0, caseBotY - 0.009, lz + exp * 0.55));
-        tagNonSculpt(addMesh(new THREE.BoxGeometry(innerW, 0.018, 0.020), matAccent, 0, caseBotY - 0.009, -lz - exp * 0.55));
+        // 2) Short upper side tie rails just above arched crown + crisp walnut stand frame rails
+        const spanZ = Math.max(0.10, lz * 2 - legS * 0.8);
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.016, 0.020, spanZ), matAccent, -lx - 0.007 - exp * 0.65, H - 0.046 + exp * 0.22, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.016, 0.020, spanZ), matAccent, lx + 0.007 + exp * 0.65, H - 0.046 + exp * 0.22, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(standInnerW + 0.004, 0.020, 0.018), matAccent, 0, drawerBotY + 0.010, lz + exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(standInnerW + 0.004, 0.020, 0.018), matAccent, 0, drawerBotY + 0.010, -lz - exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.018, 0.020, spanZ), matAccent, -lx - exp * 0.65, drawerBotY + 0.010, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.018, 0.020, spanZ), matAccent, lx + exp * 0.65, drawerBotY + 0.010, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(standInnerW + 0.004, 0.016, 0.018), matAccent, 0, caseBotY - 0.008, lz + exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(standInnerW + 0.004, 0.016, 0.018), matAccent, 0, caseBotY - 0.008, -lz - exp * 0.55));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.018, 0.016, spanZ), matAccent, -lx - exp * 0.65, caseBotY - 0.008, 0));
+        tagNonSculpt(addMesh(new THREE.BoxGeometry(0.018, 0.016, spanZ), matAccent, lx + exp * 0.65, caseBotY - 0.008, 0));
 
-        // 3) Lower 2-drawer honey oak box cleanly inset between the 4 legs
-        addMesh(new THREE.BoxGeometry(innerW, sideT, caseD), matPrimary, 0, drawerBotY + sideT / 2, 0);
-        addMesh(new THREE.BoxGeometry(innerW, sideT, caseD), matPrimary, 0, caseBotY - sideT / 2, 0);
-        addMesh(new THREE.BoxGeometry(sideT, drawerH, caseD), matPrimary, -innerW / 2 + sideT / 2, drawerBotY + drawerH / 2, 0);
-        addMesh(new THREE.BoxGeometry(sideT, drawerH, caseD), matPrimary, innerW / 2 - sideT / 2, drawerBotY + drawerH / 2, 0);
-        const dw = Math.max(0.06, (innerW - sideT * 2 - 0.018) / 2);
-        const dh = Math.max(0.04, drawerH - sideT * 2 - 0.006);
-        const drawerZ = caseD / 2 - 0.008 + exp * 0.48;
-        addMesh(new THREE.BoxGeometry(dw, dh, 0.016), matPrimary, -dw / 2 - 0.004, drawerBotY + drawerH / 2, drawerZ);
-        addMesh(new THREE.BoxGeometry(dw, dh, 0.016), matPrimary, dw / 2 + 0.004, drawerBotY + drawerH / 2, drawerZ);
-        // Dark walnut center divider + small dark oval drawer knobs
-        addMesh(new THREE.BoxGeometry(0.008, dh, 0.014), matAccent, 0, drawerBotY + drawerH / 2, caseD / 2 - 0.008 + exp * 0.25);
+        // 3) Lower 2-drawer honey-oak box spanning between legs + solid oak lower apron band (IMG_9794/9795)
+        addMesh(new THREE.BoxGeometry(standInnerW, sideT, drawerD), warmOakMat, 0, drawerBotY + sideT / 2, 0);
+        addMesh(new THREE.BoxGeometry(standInnerW, sideT, drawerD), warmOakMat, 0, caseBotY - sideT / 2, 0);
+        addMesh(new THREE.BoxGeometry(sideT, drawerTotalH, drawerD), warmOakMat, -standInnerW / 2 + sideT / 2, drawerBotY + drawerTotalH / 2, 0);
+        addMesh(new THREE.BoxGeometry(sideT, drawerTotalH, drawerD), warmOakMat, standInnerW / 2 - sideT / 2, drawerBotY + drawerTotalH / 2, 0);
+        // Solid lower honey-oak apron band under the 2 drawers
+        const drawerZ = drawerD / 2 - 0.008 + exp * 0.45;
+        addMesh(new THREE.BoxGeometry(standInnerW - sideT * 2, apronH, 0.018), warmOakMat, 0, drawerBotY + apronH / 2 + 0.010, drawerZ - 0.001);
+        // 2 side-by-side drawer fronts with crisp horizontal divider & dark oval knobs
+        const dw = Math.max(0.06, (standInnerW - sideT * 2 - 0.016) / 2);
+        const dh = Math.max(0.036, drawerH - sideT - 0.006);
+        const drawerCY = drawerBotY + apronH + drawerH / 2 + 0.004;
+        addMesh(new THREE.BoxGeometry(dw, dh, 0.016), warmOakMat, -dw / 2 - 0.004, drawerCY, drawerZ);
+        addMesh(new THREE.BoxGeometry(dw, dh, 0.016), warmOakMat, dw / 2 + 0.004, drawerCY, drawerZ);
+        addMesh(new THREE.BoxGeometry(0.006, dh, 0.014), matAccent, 0, drawerCY, drawerD / 2 - 0.009 + exp * 0.25);
+        addMesh(new THREE.BoxGeometry(standInnerW - sideT * 2, 0.005, 0.014), matAccent, 0, drawerBotY + apronH + 0.010, drawerD / 2 - 0.009 + exp * 0.25);
         [-dw / 2 - 0.004, dw / 2 + 0.004].forEach(kx => {
-          const knob = addMesh(new THREE.SphereGeometry(0.0085, 12, 10), darkKnobMat, kx, drawerBotY + drawerH / 2, drawerZ + 0.014);
-          if (knob && knob.scale) knob.scale.set(1.25, 0.78, 0.85);
+          const knob = addMesh(new THREE.SphereGeometry(0.0075, 12, 10), darkKnobMat, kx, drawerCY, drawerZ + 0.013);
+          if (knob && knob.scale) knob.scale.set(1.38, 0.72, 0.80);
           tagNonSculpt(knob);
         });
 
-        // 4) Upper honey oak cabinet carcase (flush between legs, never protruding)
-        addMesh(new THREE.BoxGeometry(sideT, caseH, caseD), matPrimary, -innerW / 2 + sideT / 2 - exp * 0.35, caseBotY + caseH / 2, 0);
-        addMesh(new THREE.BoxGeometry(sideT, caseH, caseD), matPrimary, innerW / 2 - sideT / 2 + exp * 0.35, caseBotY + caseH / 2, 0);
-        addMesh(new THREE.BoxGeometry(innerW - sideT * 2, sideT, caseD), matPrimary, 0, caseBotY + sideT / 2, 0);
-        addMesh(new THREE.BoxGeometry(innerW - sideT * 2, caseH - sideT * 2, 0.010), interiorBackMat, 0, caseBotY + caseH / 2, -caseD / 2 + 0.005 - exp * 0.38);
+        // 4) Upper honey-oak cabinet (inset with visible airy side gap between cabinet and tall walnut posts!)
+        addMesh(new THREE.BoxGeometry(sideT, caseH, caseD), warmOakMat, -caseW / 2 + sideT / 2 - exp * 0.35, caseBotY + caseH / 2, 0);
+        addMesh(new THREE.BoxGeometry(sideT, caseH, caseD), warmOakMat, caseW / 2 - sideT / 2 + exp * 0.35, caseBotY + caseH / 2, 0);
+        addMesh(new THREE.BoxGeometry(caseW - sideT * 2, sideT, caseD), warmOakMat, 0, caseBotY + sideT / 2, 0);
+        addMesh(new THREE.BoxGeometry(caseW - sideT * 2, caseH - sideT * 2, 0.010), interiorBackMat, 0, caseBotY + caseH / 2, -caseD / 2 + 0.005 - exp * 0.38);
 
-        // Gently arched honey oak top crown rail
+        // Gently arched honey-oak crown rail with crisp corner cheeks
         const crownShp = new THREE.Shape();
-        const hwC = innerW / 2;
-        const archRise = 0.022;
+        const hwC = caseW / 2;
+        const archRise = 0.032;
         crownShp.moveTo(-hwC, 0);
         crownShp.lineTo(hwC, 0);
-        crownShp.lineTo(hwC, sideT);
-        crownShp.quadraticCurveTo(0, sideT + archRise, -hwC, sideT);
+        crownShp.lineTo(hwC, sideT + 0.004);
+        crownShp.quadraticCurveTo(0, sideT + archRise, -hwC, sideT + 0.004);
         crownShp.closePath();
-        const crownGeo = new THREE.ExtrudeGeometry(crownShp, { depth: caseD, bevelEnabled: false, curveSegments: 14 });
+        const crownGeo = new THREE.ExtrudeGeometry(crownShp, { depth: caseD, bevelEnabled: false, curveSegments: 18 });
         crownGeo.translate(0, 0, -caseD / 2);
-        addMesh(crownGeo, matPrimary, 0, caseTopY - sideT + exp * 0.45, 0);
+        addMesh(crownGeo, warmOakMat, 0, caseTopY - sideT + exp * 0.45, 0);
 
         // 2 interior shelves
-        addMesh(new THREE.BoxGeometry(innerW - sideT * 2 - 0.004, 0.014, caseD - 0.036), matPrimary, 0, caseBotY + caseH * 0.36, -0.006);
-        addMesh(new THREE.BoxGeometry(innerW - sideT * 2 - 0.004, 0.014, caseD - 0.036), matPrimary, 0, caseBotY + caseH * 0.68, -0.006);
+        addMesh(new THREE.BoxGeometry(caseW - sideT * 2 - 0.004, 0.013, caseD - 0.034), warmOakMat, 0, caseBotY + caseH * 0.36, -0.006);
+        addMesh(new THREE.BoxGeometry(caseW - sideT * 2 - 0.004, 0.013, caseD - 0.034), warmOakMat, 0, caseBotY + caseH * 0.68, -0.006);
 
-        // 2 vertical-grain closed honey oak doors with subtle center shadow gap & small dark oval knobs
-        const doorW = Math.max(0.08, (innerW - sideT * 2 - 0.004) / 2);
+        // 2 bookmatched vertical-grain closed honey-oak doors (mirrored right door grain!) + teardrop dark knobs + tiny hinges
+        const doorW = Math.max(0.08, (caseW - sideT * 2 - 0.004) / 2);
         const doorH = Math.max(0.16, caseH - sideT * 2 - 0.006);
         const doorY = caseBotY + caseH / 2;
         const doorZ = caseD / 2 - 0.010 + exp * 0.68;
-        const doorMat = (matPrimary && matPrimary.clone) ? matPrimary.clone() : matPrimary;
-        if (doorMat && doorMat.map && doorMat.map.clone) {
-          const dMap = doorMat.map.clone();
-          dMap.rotation = Math.PI / 2;
-          dMap.center.set(0.5, 0.5);
-          dMap.needsUpdate = true;
-          doorMat.map = dMap;
+        const doorMatL = (warmOakMat && warmOakMat.clone) ? warmOakMat.clone() : warmOakMat;
+        const doorMatR = (warmOakMat && warmOakMat.clone) ? warmOakMat.clone() : warmOakMat;
+        if (doorMatL && doorMatL.map && doorMatL.map.clone) {
+          const mapL = doorMatL.map.clone();
+          mapL.rotation = Math.PI / 2;
+          mapL.center.set(0.5, 0.5);
+          mapL.needsUpdate = true;
+          doorMatL.map = mapL;
         }
-        addMesh(new THREE.BoxGeometry(doorW, doorH, 0.018), doorMat, -doorW / 2 - 0.001 - exp * 0.25, doorY, doorZ);
-        addMesh(new THREE.BoxGeometry(doorW, doorH, 0.018), doorMat, doorW / 2 + 0.001 + exp * 0.25, doorY, doorZ);
+        if (doorMatR && doorMatR.map && doorMatR.map.clone) {
+          const mapR = doorMatR.map.clone();
+          mapR.rotation = Math.PI / 2;
+          mapR.center.set(0.5, 0.5);
+          mapR.repeat.set(1, -1);
+          mapR.wrapT = THREE.RepeatWrapping;
+          mapR.needsUpdate = true;
+          doorMatR.map = mapR;
+        }
+        addMesh(new THREE.BoxGeometry(doorW, doorH, 0.018), doorMatL, -doorW / 2 - 0.001 - exp * 0.25, doorY, doorZ);
+        addMesh(new THREE.BoxGeometry(doorW, doorH, 0.018), doorMatR, doorW / 2 + 0.001 + exp * 0.25, doorY, doorZ);
+        // Dark teardrop knobs positioned symmetrically at ~58% height (matching IMG_9794)
         [-0.032 - exp * 0.25, 0.032 + exp * 0.25].forEach(kx => {
-          const dk = addMesh(new THREE.SphereGeometry(0.009, 12, 10), darkKnobMat, kx, doorY + doorH * 0.14, doorZ + 0.014);
-          if (dk && dk.scale) dk.scale.set(0.85, 1.25, 0.85);
+          const dk = addMesh(new THREE.SphereGeometry(0.0082, 12, 10), darkKnobMat, kx, doorY + doorH * 0.08, doorZ + 0.013);
+          if (dk && dk.scale) dk.scale.set(0.80, 1.32, 0.85);
           tagNonSculpt(dk);
+        });
+        // Subtle dark exposed barrel hinges on outer door edges
+        [caseBotY + caseH * 0.20, caseBotY + caseH * 0.82].forEach(hy => {
+          tagNonSculpt(addMesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.018, 8), hingeMat, -caseW / 2 + sideT - 0.001 - exp * 0.25, hy, doorZ + 0.008));
+          tagNonSculpt(addMesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.018, 8), hingeMat, caseW / 2 - sideT + 0.001 + exp * 0.25, hy, doorZ + 0.008));
         });
         return true;
       }
