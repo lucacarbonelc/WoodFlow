@@ -324,7 +324,8 @@
     #tab-studio.studio-view-mode #pointsModeToggleBtn,
     #tab-studio.studio-view-mode #pointsPartsBar,
     #tab-studio.studio-view-mode #joineryBar,
-    #tab-studio.studio-view-mode #movePartsBar {
+    #tab-studio.studio-view-mode #movePartsBar,
+    #tab-studio.studio-view-mode #wfAxisGizmo {
       display: none !important;
     }
     /* v12.6 MacBook / Desktop (>= 1024px) crisp wide CAD bar */
@@ -702,6 +703,12 @@
           <!-- 3D Canvas Container -->
           <div id="viewportWrap" class="relative h-[380px] sm:h-[460px] w-full bg-[#0D0D0D] grid-bg select-none overflow-hidden">
             <canvas id="threeCanvas" class="h-full w-full block cursor-grab active:cursor-grabbing"></canvas>
+            <!-- Always-visible non-obstructive corner XYZ orientation gizmo (Design mode) -->
+            <div id="wfAxisGizmo" class="pointer-events-none absolute top-2.5 right-2.5 z-20 h-[64px] w-[64px] rounded-full border border-white/10 bg-obsidian/55 backdrop-blur-sm">
+              <svg viewBox="-34 -34 68 68" class="h-full w-full" aria-label="XYZ Axis Compass">
+                <g id="wfAxisGizmoLayer"></g>
+              </svg>
+            </div>
 
             <!-- Floating Dimension Overlay (Bottom Row — side-by-side on mobile & desktop) -->
             <div id="viewportDimOverlay" class="pointer-events-none absolute bottom-1.5 left-2 right-2 sm:right-auto flex flex-nowrap items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
@@ -3178,7 +3185,7 @@
         const _originDot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
         axesLabelGroup.add(_originDot);
         axesLabelGroup.position.set(-0.55, 0.005, 0.42);
-        axesLabelGroup.visible = state.tab !== 'studio';
+        axesLabelGroup.visible = false;
         scene.add(axesLabelGroup);
 
         modelGroup = new THREE.Group();
@@ -3258,7 +3265,11 @@
         }
 
         function cloneAdded(arr) {
-          return (arr || []).map(p => Object.assign({}, p));
+          return (arr || []).map(p => {
+            const c = Object.assign({}, p);
+            if (p && p.sculpt) c.sculpt = JSON.parse(JSON.stringify(p.sculpt));
+            return c;
+          });
         }
 
         function snapshotMoveState(offsetsOverride) {
@@ -4173,13 +4184,22 @@
         function applySavedPartSculpts() {
           _wfGuardStaleSculpts();
           const items = getMoveableChildren();
-          if (state.partSculpts) {
-            Object.keys(state.partSculpts).forEach(k => {
-              const i = parseInt(k, 10);
-              const sc = state.partSculpts[i];
-              if (sc && items[i] && items[i].visible !== false) applySculptToMesh(items[i], sc);
+          if (!state.partSculpts) state.partSculpts = {};
+          if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0) {
+            items.forEach((m, i) => {
+              const aid = m && m.userData ? m.userData.__wfAddedId : null;
+              if (!aid) return;
+              const ap = state.addedPieces.find(p => p.id === aid);
+              if (ap && ap.sculpt && !state.partSculpts[i]) {
+                state.partSculpts[i] = JSON.parse(JSON.stringify(ap.sculpt));
+              }
             });
           }
+          Object.keys(state.partSculpts).forEach(k => {
+            const i = parseInt(k, 10);
+            const sc = state.partSculpts[i];
+            if (sc && items[i] && items[i].visible !== false) applySculptToMesh(items[i], sc);
+          });
           if (state.pointsMode) refreshPointsOverlay();
           else clearPointsOverlay();
         }
@@ -4269,6 +4289,11 @@
           if (state.pointsSelectedIdx === null) return;
           if (state.partSculpts && state.partSculpts[state.pointsSelectedIdx]) _pushPointsHistory();
           if (state.partSculpts) delete state.partSculpts[state.pointsSelectedIdx];
+          const _rm = getMoveableChildren()[state.pointsSelectedIdx];
+          if (_rm && _rm.userData && _rm.userData.__wfAddedId && Array.isArray(state.addedPieces)) {
+            const _ap = state.addedPieces.find(p => p.id === _rm.userData.__wfAddedId);
+            if (_ap) delete _ap.sculpt;
+          }
           rebuild3DModel();
           refreshPointsOverlay();
           showToast('Piece curves reset');
@@ -4411,7 +4436,14 @@
           state.partSculpts[activePointDrag.partIdx] = sc;
           const items = getMoveableChildren();
           const mesh = items[activePointDrag.partIdx];
-          if (mesh) applySculptToMesh(mesh, sc);
+          if (mesh) {
+            applySculptToMesh(mesh, sc);
+            const _aid = mesh.userData ? mesh.userData.__wfAddedId : null;
+            if (_aid && Array.isArray(state.addedPieces)) {
+              const _ap = state.addedPieces.find(p => p.id === _aid);
+              if (_ap) _ap.sculpt = JSON.parse(JSON.stringify(sc));
+            }
+          }
           refreshPointsOverlay();
         }
         function _finishPointDrag(pointerId) {
@@ -4956,6 +4988,7 @@
           const gType = String(selObj.geometry?.type || '');
           const isCyl = gType === 'CylinderGeometry' || gType === 'LatheGeometry';
           const rawLabel = (selObj.userData && (selObj.userData.partName || selObj.userData.__wfLabel)) || `Piece #${idx + 1}`;
+          const _srcSculpt = (state.partSculpts && state.partSculpts[idx]) ? JSON.parse(JSON.stringify(state.partSculpts[idx])) : null;
           const newId = 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999);
           const piece = {
             id: newId,
@@ -4971,6 +5004,7 @@
             role: 'primary',
             wood: state.primaryWood || 'walnut',
             sculptable: true,
+            ...(_srcSculpt ? { sculpt: _srcSculpt } : {}),
           };
           if (!state.addedPieces) state.addedPieces = [];
           pushMoveHistory();
@@ -4983,6 +5017,11 @@
           const items = getMoveableChildren();
           const newIdx = items.findIndex(o => o.userData && o.userData.__wfAddedId === newId);
           if (newIdx >= 0) {
+            if (_srcSculpt) {
+              if (!state.partSculpts) state.partSculpts = {};
+              state.partSculpts[newIdx] = JSON.parse(JSON.stringify(_srcSculpt));
+              if (typeof window.__wfApplySavedPartSculpts === 'function') window.__wfApplySavedPartSculpts();
+            }
             state.selectedPartIdx = newIdx;
             attachMoveHelper(items[newIdx]);
           }
@@ -5025,6 +5064,8 @@
           pushMoveHistory();
           const curOff = state.partOffsets[state.selectedPartIdx] || [0, 0, 0];
           const curRot = state.partRotations[state.selectedPartIdx] || [0, 0, 0];
+          const _srcSc = (state.partSculpts && state.partSculpts[state.selectedPartIdx]) || found.sculpt || null;
+          const _clonedSc = _srcSc ? JSON.parse(JSON.stringify(_srcSc)) : null;
           const newId = 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999);
           const copy = Object.assign({}, found, {
             id: newId,
@@ -5034,13 +5075,19 @@
             z: (found.z || 0) + curOff[2],
             rx: ((found.rx || 0) + curRot[0]) % 360,
             ry: ((found.ry || 0) + curRot[1]) % 360,
-            rz: ((found.rz || 0) + curRot[2]) % 360
+            rz: ((found.rz || 0) + curRot[2]) % 360,
+            ...(_clonedSc ? { sculpt: _clonedSc } : {}),
           });
           state.addedPieces.push(copy);
           rebuild3DModel();
           const items = getMoveableChildren();
           const newIdx = items.findIndex(o => o.userData && o.userData.__wfAddedId === newId);
           if (newIdx >= 0) {
+            if (_clonedSc) {
+              if (!state.partSculpts) state.partSculpts = {};
+              state.partSculpts[newIdx] = JSON.parse(JSON.stringify(_clonedSc));
+              if (typeof window.__wfApplySavedPartSculpts === 'function') window.__wfApplySavedPartSculpts();
+            }
             state.selectedPartIdx = newIdx;
             attachMoveHelper(items[newIdx]);
           }
@@ -5644,11 +5691,26 @@
     function animateThree() {
       requestAnimationFrame(animateThree);
       if (renderer && scene && camera) {
-        if (axesLabelGroup) {
-          axesLabelGroup.visible = (state.tab !== 'studio');
-          const _hw = Math.max(0.28, (Number(state.W) || 1000) / 2000);
-          const _hd = Math.max(0.20, (Number(state.D) || 400) / 2000);
-          axesLabelGroup.position.set(-_hw - 0.16, 0.005, _hd + 0.14);
+        if (axesLabelGroup) axesLabelGroup.visible = false;
+        const _gz = document.getElementById('wfAxisGizmo');
+        const _gzL = document.getElementById('wfAxisGizmoLayer');
+        if (_gz && _gzL && typeof THREE !== 'undefined') {
+          _gz.style.display = (state.tab === 'studio') ? 'none' : 'block';
+          if (state.tab !== 'studio') {
+            const _invQ = camera.quaternion.clone().invert();
+            const _axes = [
+              { label: 'X', color: '#E11D2E', v: new THREE.Vector3(1, 0, 0).applyQuaternion(_invQ) },
+              { label: 'Y', color: '#22C55E', v: new THREE.Vector3(0, 1, 0).applyQuaternion(_invQ) },
+              { label: 'Z', color: '#3B82F6', v: new THREE.Vector3(0, 0, 1).applyQuaternion(_invQ) },
+            ].sort((a, b) => a.v.z - b.v.z);
+            const _len = 22;
+            _gzL.innerHTML = _axes.map(a => {
+              const ex = (a.v.x * _len).toFixed(1);
+              const ey = (-a.v.y * _len).toFixed(1);
+              const op = a.v.z < -0.15 ? '0.6' : '1';
+              return `<line x1="0" y1="0" x2="${ex}" y2="${ey}" stroke="${a.color}" stroke-width="2.2" stroke-linecap="round" opacity="${op}"/><circle cx="${ex}" cy="${ey}" r="7.5" fill="${a.color}" opacity="${op}"/><text x="${ex}" y="${(parseFloat(ey) + 3.2).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="800" font-family="system-ui, sans-serif">${a.label}</text>`;
+            }).join('') + `<circle cx="0" cy="0" r="2.6" fill="#FFFFFF"/>`;
+          }
         }
         renderer.render(scene, camera);
       }

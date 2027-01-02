@@ -1,6 +1,6 @@
 # WoodFlow — Complete User Manual
 
-**Current Version:** `woodflow-v20.85` · **Live App:** `lucacarbonelc.github.io` · **Default Units:** Metric (`MM`)  
+**Current Version:** `woodflow-v20.86` · **Live App:** `lucacarbonelc.github.io` · **Default Units:** Metric (`MM`)  
 **3D Pipeline:** Local browser Three.js + optional free **Hugging Face ZeroGPU** backend (`elpestocontrol/woodflow-3d`)
 
 WoodFlow is a mobile-first woodworking and cabinetmaking Progressive Web App (PWA) for taking a piece from inspiration to shop-ready cut lists, double-border technical drawings, and hardware specs.
@@ -203,7 +203,7 @@ WoodFlow includes 14 calibrated timber textures and pricing entries:
 
 1. Upload **`index.html`** and **`sw.js`** (and optionally **`MANUAL.md`** / **`manual.html`**) to your GitHub Pages repository (`lucacarbonelc.github.io`).
 2. Wait ~1 minute for GitHub Pages to publish.
-3. On iOS, **swipe-close** WoodFlow completely and reopen it so the Network-First service worker loads the newest cache version (`woodflow-v20.85`).
+3. On iOS, **swipe-close** WoodFlow completely and reopen it so the Network-First service worker loads the newest cache version (`woodflow-v20.86`).
 
 ---
 
@@ -211,6 +211,7 @@ WoodFlow includes 14 calibrated timber textures and pricing entries:
 
 | Version | Highlights |
 |---|---|
+| **`v20.86`** | **SketchUp-style continuous editing & HUD Axis Compass:** Duplicating any piece now preserves its **Points** sculpted shape endlessly (`ap.sculpt` synced across copy, delete, Undo/Redo, and save/load). Replaced the world-space axis labels with an **always-visible corner `X / Y / Z` orientation compass** (`#wfAxisGizmo`) that stays clear of the model at every zoom level (hidden in Studio). |
 | **`v20.85`** | Restored built-in **Finn Juhl Silverware Cabinet (1949)** over stale AI parts (`_preferSculptedBuiltin`) and matched authentic **Oregon Pine (`douglasFir`) / Walnut (`walnut`)** wood palette. |
 | **`v20.84`** | Added **`AXIS: Free | X | Y | Z`** row inside **Points** mode so face pushes/pulls and custom pin drags can be locked to a single axis. |
 | **`v20.83`** | Fixed stale crimson selection wireframe (`moveHelper`) remaining in the 3D scene after switching pieces/presets, and reset `Multi` toggle cleanly when loading a new piece. |
