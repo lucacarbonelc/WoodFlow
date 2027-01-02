@@ -3350,7 +3350,7 @@
 
         function getMoveableChildren() {
           if (!modelGroup || !modelGroup.children) return [];
-          return modelGroup.children.filter(c => !(c.isLineSegments || c.isLine || c.isHelper || c.type === 'Box3Helper'));
+          return modelGroup.children.filter(c => !(c.isLineSegments || c.isLine || c.isHelper || c.type === 'Box3Helper' || (c.userData && c.userData.__wfJointGeo)));
         }
 
         let moveMultiHelpers = [];
@@ -3462,7 +3462,7 @@
             if (dupBtn) dupBtn.disabled = false;
             const qeRow = document.getElementById('moveQuickEditRow');
             if (qeRow) {
-              qeRow.classList.toggle('hidden', !isCustom);
+              qeRow.classList.remove('hidden');
               if (isCustom) {
                 const piece = (state.addedPieces || []).find(p => p.id === selObj.userData.__wfAddedId);
                 if (piece) {
@@ -3479,8 +3479,28 @@
                     if (!mqWood.options.length && typeof WOODS === 'object') {
                       mqWood.innerHTML = Object.values(WOODS).map(w => `<option value="${w.id}">${w.short || w.name}</option>`).join('');
                     }
-                    mqWood.value = piece.woodId || state.primaryWood || 'whiteOak';
+                    mqWood.value = piece.woodId || piece.wood || state.primaryWood || 'whiteOak';
                   }
+                }
+              } else if (typeof THREE !== 'undefined') {
+                const _bb = new THREE.Box3().setFromObject(selObj);
+                const _sz = new THREE.Vector3();
+                _bb.getSize(_sz);
+                const _isAcc = (selObj.userData && selObj.userData.__wfRole === 'accent') || (window.__wfMatAccent && selObj.material === window.__wfMatAccent);
+                const mqW = document.getElementById('mqW');
+                const mqD = document.getElementById('mqD');
+                const mqH = document.getElementById('mqH');
+                const mqWood = document.getElementById('mqWood');
+                const mqShape = document.getElementById('mqShape');
+                if (mqW && document.activeElement !== mqW) mqW.value = String(Math.max(5, Math.round(_sz.x * 1000)));
+                if (mqD && document.activeElement !== mqD) mqD.value = String(Math.max(5, Math.round(_sz.z * 1000)));
+                if (mqH && document.activeElement !== mqH) mqH.value = String(Math.max(5, Math.round(_sz.y * 1000)));
+                if (mqShape) mqShape.value = (selObj.geometry && /Cylinder|Lathe/.test(selObj.geometry.type || '')) ? 'cylinder' : 'box';
+                if (mqWood) {
+                  if (!mqWood.options.length && typeof WOODS === 'object') {
+                    mqWood.innerHTML = Object.values(WOODS).map(w => `<option value="${w.id}">${w.short || w.name}</option>`).join('');
+                  }
+                  mqWood.value = _isAcc ? (state.accentWood || 'walnut') : (state.primaryWood || 'whiteOak');
                 }
               }
             }
@@ -4333,24 +4353,9 @@
             if (typeof pIdx === 'number') {
               const wasSelected = state.pointsSelectedIdx === pIdx;
               state.pointsSelectedIdx = pIdx;
-              if (wasSelected && ensureSubdividedBox(picked)) {
-                // Already selected piece: drop a free-surface pin right at the tapped point and drag immediately!
-                picked.updateWorldMatrix(true, false);
-                const lp = picked.worldToLocal(hit.point.clone());
-                const dims = picked.userData.__wfBoxDims || { w: 0.3, h: 0.3, d: 0.3 };
-                const falloffR = Math.max(0.055, Math.min(0.28, Math.max(dims.w, dims.h, dims.d) * 0.24));
-                const existing = (state.partSculpts && state.partSculpts[pIdx])
-                  ? { ...state.partSculpts[pIdx], pins: Array.isArray(state.partSculpts[pIdx].pins) ? state.partSculpts[pIdx].pins.map(p => ({ ...p })) : [] }
-                  : { pins: [] };
-                existing.pins.push({ lx: lp.x, ly: lp.y, lz: lp.z, dx: 0, dy: 0, dz: 0, r: falloffR });
-                const newPinIdx = existing.pins.length - 1;
-                if (!state.partSculpts) state.partSculpts = {};
-                state.partSculpts[pIdx] = existing;
-                _pushPointsHistory();
-                activePointDrag = { kind: 'pin', pinIdx: newPinIdx, partIdx: pIdx, startX: clientX, startY: clientY, startSculpt: { ...existing, pins: existing.pins.map(p => ({ ...p })) }, source, id };
-                if (typeof controls !== 'undefined' && controls) controls.enabled = false;
+              if (wasSelected) {
                 refreshPointsOverlay();
-                return true;
+                return false;
               }
               refreshPointsOverlay();
             }
@@ -4988,21 +4993,31 @@
           const gType = String(selObj.geometry?.type || '');
           const isCyl = gType === 'CylinderGeometry' || gType === 'LatheGeometry';
           const rawLabel = (selObj.userData && (selObj.userData.partName || selObj.userData.__wfLabel)) || `Piece #${idx + 1}`;
+          const _isAcc = (selObj.userData && selObj.userData.__wfRole === 'accent') || (window.__wfMatAccent && selObj.material === window.__wfMatAccent);
+          const _matchedWoodId = _isAcc ? (state.accentWood || 'walnut') : (state.primaryWood || 'whiteOak');
           const _srcSculpt = (state.partSculpts && state.partSculpts[idx]) ? JSON.parse(JSON.stringify(state.partSculpts[idx])) : null;
+          const _wCl = Math.max(0.012, Number(size.x.toFixed(4)));
+          let _dupX = Number(ctr.x.toFixed(4));
+          if (duplicate) {
+            const _asmBox = new THREE.Box3();
+            getMoveableChildren().forEach(o => { if (o && o.visible !== false) _asmBox.expandByObject(o); });
+            _dupX = _asmBox.isEmpty() ? Number((ctr.x + _wCl + 0.14).toFixed(4)) : Number((_asmBox.max.x + _wCl / 2 + 0.14).toFixed(4));
+          }
           const newId = 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999);
           const piece = {
             id: newId,
             label: duplicate ? `${rawLabel} Copy` : rawLabel,
             shape: isCyl ? 'cylinder' : 'box',
-            W: Math.max(0.012, Number(size.x.toFixed(4))),
+            W: _wCl,
             H: Math.max(0.012, Number(size.y.toFixed(4))),
             D: Math.max(0.012, Number(size.z.toFixed(4))),
-            x: Number((ctr.x + (duplicate ? 0.08 : 0)).toFixed(4)),
+            x: _dupX,
             y: Number(ctr.y.toFixed(4)),
             z: Number(ctr.z.toFixed(4)),
             rx: 0, ry: 0, rz: 0,
-            role: 'primary',
-            wood: state.primaryWood || 'walnut',
+            role: _isAcc ? 'accent' : 'primary',
+            woodId: _matchedWoodId,
+            wood: _matchedWoodId,
             sculptable: true,
             ...(_srcSculpt ? { sculpt: _srcSculpt } : {}),
           };
@@ -5066,11 +5081,18 @@
           const curRot = state.partRotations[state.selectedPartIdx] || [0, 0, 0];
           const _srcSc = (state.partSculpts && state.partSculpts[state.selectedPartIdx]) || found.sculpt || null;
           const _clonedSc = _srcSc ? JSON.parse(JSON.stringify(_srcSc)) : null;
+          const _asmBoxD = new THREE.Box3();
+          getMoveableChildren().forEach(o => { if (o && o.visible !== false) _asmBoxD.expandByObject(o); });
+          const _copyHalfW = (Number(found.W) || 0.1) / 2;
+          const _outX = _asmBoxD.isEmpty() ? ((found.x || 0) + curOff[0] + _copyHalfW * 2 + 0.14) : (_asmBoxD.max.x + _copyHalfW + 0.14);
+          const _wId = found.woodId || found.wood || (found.role === 'accent' ? state.accentWood : state.primaryWood) || 'whiteOak';
           const newId = 'ap_' + Date.now() + '_' + Math.floor(Math.random() * 999);
           const copy = Object.assign({}, found, {
             id: newId,
             label: `${found.label || 'Piece'} Copy`,
-            x: (found.x || 0) + curOff[0] + 0.08,
+            woodId: _wId,
+            wood: _wId,
+            x: Number(_outX.toFixed(4)),
             y: (found.y || 0.4) + curOff[1],
             z: (found.z || 0) + curOff[2],
             rx: ((found.rx || 0) + curRot[0]) % 360,
@@ -5097,10 +5119,12 @@
 
         function getSelectedAddedPiece() {
           if (state.selectedPartIdx === null) return null;
-          const sel = getMoveableChildren()[state.selectedPartIdx];
-          const aid = sel && sel.userData ? sel.userData.__wfAddedId : null;
-          if (!aid) return null;
-          return (state.addedPieces || []).find(p => p.id === aid) || null;
+          const idx = state.selectedPartIdx;
+          const sel = getMoveableChildren()[idx];
+          if (!sel) return null;
+          const aid = sel.userData ? sel.userData.__wfAddedId : null;
+          if (aid) return (state.addedPieces || []).find(p => p.id === aid) || null;
+          return _wfPromoteMeshToEditablePiece(sel, idx, false);
         }
 
         function applyQuickEdit(mutator, recordHistory = true) {
@@ -5764,6 +5788,8 @@
         clearcoatRoughness: state.accentWood === 'ebonizedAsh' ? 0.58 : 0.36,
         envMapIntensity: 0.55,
       });
+      window.__wfMatPrimary = matPrimary;
+      window.__wfMatAccent = matAccent;
       const edgeMat = new THREE.LineBasicMaterial({ color: state.wireframe ? 0xE11D2E : 0x000000, transparent: true, opacity: state.wireframe ? 0.85 : 0.25 });
 
       function addBox(w, h, d, x, y, z, role = 'primary') {
@@ -5793,6 +5819,7 @@
           uv.needsUpdate = true;
         }
         const mesh = new THREE.Mesh(geom, role === 'primary' ? matPrimary : matAccent);
+        mesh.userData.__wfRole = role;
         mesh.position.set(x, y, z);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -6600,27 +6627,23 @@
       }
 
       if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0 && typeof window.__wfBuildCustomPieceMesh === 'function') {
-        let _acx = 0, _acy = 0, _acz = 0;
-        if (exp > 0) {
-          state.addedPieces.forEach(ap => {
-            _acx += (ap.x || 0);
-            _acy += (ap.y || 0.4);
-            _acz += (ap.z || 0);
-          });
-          const _n = state.addedPieces.length;
-          _acx /= _n; _acy /= _n; _acz /= _n;
-        }
+        // Explode custom added pieces radially outward from the FULL assembly center (0, H/2, 0),
+        // not only relative to other addedPieces (so even 1 added piece explodes cleanly).
+        const _asmCy = Math.max(0.25, H * 0.52);
         state.addedPieces.forEach(ap => {
           const apMesh = window.__wfBuildCustomPieceMesh(ap, matPrimary, matAccent, edgeMat);
           if (apMesh) {
             let px = ap.x || 0, py = ap.y || 0.4, pz = ap.z || 0;
+            let _exX = 0, _exY = 0, _exZ = 0;
             if (exp > 0) {
-              const dx = px - _acx, dy = py - _acy, dz = pz - _acz;
+              const dx = px, dy = py - _asmCy, dz = pz;
               const _eScale = exp * 0.65;
-              px += Math.sign(dx) * Math.min(0.18, Math.abs(dx) * _eScale + (Math.abs(dx) > 0.04 ? 0.04 : 0));
-              py += Math.sign(dy) * Math.min(0.18, Math.abs(dy) * _eScale + (Math.abs(dy) > 0.04 ? 0.05 : 0));
-              pz += Math.sign(dz) * Math.min(0.18, Math.abs(dz) * _eScale + (Math.abs(dz) > 0.04 ? 0.04 : 0));
+              _exX = Math.sign(dx) * Math.min(0.22, Math.abs(dx) * _eScale + (Math.abs(dx) > 0.04 ? 0.06 : 0));
+              _exY = Math.sign(dy) * Math.min(0.18, Math.abs(dy) * _eScale + (Math.abs(dy) > 0.04 ? 0.05 : 0));
+              _exZ = Math.sign(dz) * Math.min(0.22, Math.abs(dz) * _eScale + (Math.abs(dz) > 0.04 ? 0.06 : 0));
+              px += _exX; py += _exY; pz += _exZ;
             }
+            apMesh.userData.__wfExplodeOff = { x: _exX, y: _exY, z: _exZ };
             apMesh.position.set(px, py, pz);
             apMesh.rotation.set(
               ((ap.rx || 0) * Math.PI) / 180,
@@ -7223,6 +7246,251 @@
 
       if (typeof window.__wfApplySavedPartOffsets === 'function') window.__wfApplySavedPartOffsets();
       if (typeof window.__wfApplySavedPartSculpts === 'function') window.__wfApplySavedPartSculpts();
+
+      // v20.88: Parametric Joinery between custom/sculpted addedPieces and existing built-in walls/posts
+      window.__wfCustomJoints = [];
+      if (Array.isArray(state.addedPieces) && state.addedPieces.length > 0 && state.presetId !== 'imported3D' && state.presetId !== 'photoMesh') {
+        try {
+          modelGroup.updateMatrixWorld(true);
+          const _cBeech = new THREE.MeshStandardMaterial({ color: 0xC9A678, roughness: 0.65, metalness: 0.02 });
+          const _cSlot = new THREE.MeshStandardMaterial({ color: 0x160F0A, roughness: 0.92, metalness: 0.0 });
+          const _cAddBox = (w, h, d, x, y, z, mat, withEdges = true) => {
+            const g = new THREE.BoxGeometry(Math.max(0.0014, w), Math.max(0.0014, h), Math.max(0.0014, d));
+            const m = new THREE.Mesh(g, mat);
+            m.position.set(x, y, z);
+            if (withEdges) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat));
+            m.userData.__wfJointGeo = true;
+            m.castShadow = false;
+            modelGroup.add(m);
+            return m;
+          };
+          const _cAddCyl = (x, y, z, axis, r, len, mat) => {
+            const g = new THREE.CylinderGeometry(r, r, len, 12);
+            const m = new THREE.Mesh(g, mat);
+            if (axis === 'x') m.rotation.z = Math.PI / 2;
+            else if (axis === 'z') m.rotation.x = Math.PI / 2;
+            m.position.set(x, y, z);
+            m.userData.__wfJointGeo = true;
+            modelGroup.add(m);
+            return m;
+          };
+          const _cAddDovetail = (x, y, z, axis, dir, secW, secH, len, isHalf, mat) => {
+            const base = Math.max(0.010, Math.min(0.026, secW * 0.55));
+            const flare = base * 1.48;
+            const sh = new THREE.Shape();
+            sh.moveTo(-base / 2, 0); sh.lineTo(base / 2, 0);
+            sh.lineTo(flare / 2, len); sh.lineTo(-flare / 2, len);
+            sh.closePath();
+            const thick = Math.max(0.008, Math.min(0.024, secH * (isHalf ? 0.55 : 0.72)));
+            const g = new THREE.ExtrudeGeometry(sh, { depth: thick, bevelEnabled: false });
+            g.translate(0, 0, -thick / 2);
+            const m = new THREE.Mesh(g, mat);
+            if (axis === 'x') {
+              m.rotation.z = dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+            } else if (axis === 'z') {
+              m.rotation.x = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+            } else if (dir < 0) {
+              m.rotation.z = Math.PI;
+            }
+            m.position.set(x, y, z);
+            m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat));
+            m.userData.__wfJointGeo = true;
+            modelGroup.add(m);
+            return m;
+          };
+          const _sampleSculptedEnd = (mesh, axis, isMax) => {
+            mesh.updateMatrixWorld(true);
+            const posAttr = mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.position;
+            const box = new THREE.Box3().setFromObject(mesh);
+            const ctr = new THREE.Vector3(), sz = new THREE.Vector3();
+            box.getCenter(ctr); box.getSize(sz);
+            if (!posAttr || posAttr.count === 0) {
+              return {
+                x: axis === 'x' ? (isMax ? box.max.x : box.min.x) : ctr.x,
+                y: axis === 'y' ? (isMax ? box.max.y : box.min.y) : ctr.y,
+                z: axis === 'z' ? (isMax ? box.max.z : box.min.z) : ctr.z,
+                sx: sz.x, sy: sz.y, sz: sz.z
+              };
+            }
+            const span = sz[axis] || 0.05;
+            const limit = isMax ? box.max[axis] : box.min[axis];
+            const band = Math.max(0.018, span * 0.09);
+            const v = new THREE.Vector3();
+            let sx = 0, sy = 0, szSum = 0, cnt = 0;
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            for (let vi = 0; vi < posAttr.count; vi++) {
+              v.fromBufferAttribute(posAttr, vi).applyMatrix4(mesh.matrixWorld);
+              if (Math.abs(v[axis] - limit) <= band) {
+                sx += v.x; sy += v.y; szSum += v.z; cnt++;
+                if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+                if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+                if (v.z < minZ) minZ = v.z; if (v.z > maxZ) maxZ = v.z;
+              }
+            }
+            if (cnt === 0) {
+              return {
+                x: axis === 'x' ? limit : ctr.x,
+                y: axis === 'y' ? limit : ctr.y,
+                z: axis === 'z' ? limit : ctr.z,
+                sx: sz.x, sy: sz.y, sz: sz.z
+              };
+            }
+            return {
+              x: axis === 'x' ? limit : sx / cnt,
+              y: axis === 'y' ? limit : sy / cnt,
+              z: axis === 'z' ? limit : szSum / cnt,
+              sx: Math.max(0.008, maxX - minX),
+              sy: Math.max(0.008, maxY - minY),
+              sz: Math.max(0.008, maxZ - minZ)
+            };
+          };
+
+          const _builtinWalls = [];
+          const _customMeshes = [];
+          modelGroup.children.forEach(obj => {
+            if (!obj || obj.isLineSegments || obj.isLine || obj.isHelper || obj.type === 'Box3Helper') return;
+            if (obj.userData && obj.userData.__wfJointGeo) return;
+            if (obj.userData && obj.userData.__wfAddedId) {
+              _customMeshes.push(obj);
+              return;
+            }
+            if (!obj.isMesh) return;
+            const b = new THREE.Box3().setFromObject(obj);
+            if (b.isEmpty()) return;
+            const s = new THREE.Vector3(), c = new THREE.Vector3();
+            b.getSize(s); b.getCenter(c);
+            if (Math.max(s.x, s.y, s.z) < 0.03 || Math.min(s.x, s.y, s.z) < 0.004) return;
+            _builtinWalls.push({ mesh: obj, box: b, sz: s, ctr: c });
+          });
+
+          const _perpPad = state.exploded ? 0.08 : 0.035;
+          const _maxGap = state.exploded ? 0.44 : 0.06;
+          const _ovRange = (a0, a1, b0, b1, pad) => (Math.min(a1, b1) + pad) - Math.max(a0, b0) > 0;
+
+          _customMeshes.forEach(apMesh => {
+            const aBox = new THREE.Box3().setFromObject(apMesh);
+            if (aBox.isEmpty()) return;
+            const aSz = new THREE.Vector3(), aCtr = new THREE.Vector3();
+            aBox.getSize(aSz); aBox.getCenter(aCtr);
+            const longAxis = (aSz.x >= aSz.y && aSz.x >= aSz.z) ? 'x' : (aSz.z >= aSz.y ? 'z' : 'y');
+            const perpAxes = ['x', 'y', 'z'].filter(ax => ax !== longAxis);
+
+            [-1, 1].forEach(dir => {
+              const isMax = dir > 0;
+              const endPt = _sampleSculptedEnd(apMesh, longAxis, isMax);
+              let bestWall = null, bestDist = Infinity;
+              _builtinWalls.forEach(w => {
+                const p0 = perpAxes[0], p1 = perpAxes[1];
+                if (!_ovRange(endPt[p0] - Math.max(0.015, endPt['s' + p0] * 0.5), endPt[p0] + Math.max(0.015, endPt['s' + p0] * 0.5), w.box.min[p0], w.box.max[p0], _perpPad)) return;
+                if (!_ovRange(endPt[p1] - Math.max(0.015, endPt['s' + p1] * 0.5), endPt[p1] + Math.max(0.015, endPt['s' + p1] * 0.5), w.box.min[p1], w.box.max[p1], _perpPad)) return;
+                // Wall must sit on the correct side of the piece's center
+                if (dir > 0 && w.ctr[longAxis] <= aCtr[longAxis]) return;
+                if (dir < 0 && w.ctr[longAxis] >= aCtr[longAxis]) return;
+                const wallFace = dir > 0 ? w.box.min[longAxis] : w.box.max[longAxis];
+                const gap = (wallFace - endPt[longAxis]) * dir;
+                if (gap < -0.055 || gap > _maxGap) return;
+                const d = Math.abs(gap);
+                if (d < bestDist) { bestDist = d; bestWall = { ...w, wallFace, gap }; }
+              });
+              if (!bestWall) return;
+
+              const yNorm = endPt.y / Math.max(0.2, H);
+              const jKey = yNorm > 0.56 ? (_jMap.top || state.jointType) : (yNorm < 0.36 ? (_jMap.bottom || state.jointType) : (_jMap.shelf || state.jointType));
+              if (!jKey || jKey === 'none') return;
+
+              window.__wfCustomJoints.push({
+                addedId: apMesh.userData.__wfAddedId,
+                label: apMesh.userData.__wfLabel || 'Custom Piece',
+                axis: longAxis,
+                side: isMax ? '+' : '-',
+                jointType: jKey
+              });
+
+              if (!state.exploded) return;
+
+              const tLen = Math.min(0.028, Math.max(0.014, aSz[longAxis] * 0.08));
+              const secA = Math.max(0.010, endPt['s' + perpAxes[0]]);
+              const secB = Math.max(0.010, endPt['s' + perpAxes[1]]);
+              // Center male joint protruding from sculpted end toward wall
+              const mx = endPt.x + (longAxis === 'x' ? dir * tLen * 0.5 : 0);
+              const my = endPt.y + (longAxis === 'y' ? dir * tLen * 0.5 : 0);
+              const mz = endPt.z + (longAxis === 'z' ? dir * tLen * 0.5 : 0);
+              // Razor-thin flush female pocket dead-on the wall's mating face
+              const fOff = 0.0007 * (-dir);
+              const fx = (longAxis === 'x' ? bestWall.wallFace + fOff : endPt.x);
+              const fy = (longAxis === 'y' ? bestWall.wallFace + fOff : endPt.y);
+              const fz = (longAxis === 'z' ? bestWall.wallFace + fOff : endPt.z);
+              const pocketT = 0.0014;
+
+              if (jKey === 'dowels') {
+                const spreadAx = secA >= secB ? perpAxes[0] : perpAxes[1];
+                const spreadOff = Math.min(0.028, Math.max(0.009, Math.max(secA, secB) * 0.28));
+                [-1, 1].forEach(si => {
+                  const dx = spreadAx === 'x' ? si * spreadOff : 0;
+                  const dy = spreadAx === 'y' ? si * spreadOff : 0;
+                  const dz = spreadAx === 'z' ? si * spreadOff : 0;
+                  _cAddCyl(mx + dx, my + dy, mz + dz, longAxis, 0.0042, tLen, _cBeech);
+                  _cAddCyl(fx + dx, fy + dy, fz + dz, longAxis, 0.0048, pocketT + 0.0008, _cSlot);
+                });
+              } else if (jKey === 'domino') {
+                const dw = longAxis === 'x' ? tLen : Math.max(0.008, Math.min(0.012, endPt.sx * 0.45));
+                const dh = longAxis === 'y' ? tLen : Math.max(0.012, Math.min(0.024, endPt.sy * 0.65));
+                const dd = longAxis === 'z' ? tLen : Math.max(0.012, Math.min(0.024, endPt.sz * 0.65));
+                _cAddBox(dw, dh, dd, mx, my, mz, _cBeech, true);
+                const pw = longAxis === 'x' ? pocketT : dw + 0.002;
+                const ph = longAxis === 'y' ? pocketT : dh + 0.002;
+                const pd = longAxis === 'z' ? pocketT : dd + 0.002;
+                _cAddBox(pw, ph, pd, fx, fy, fz, _cSlot, false);
+              } else if (jKey === 'dovetail' || jKey === 'halfLapDovetail') {
+                const isHalf = jKey === 'halfLapDovetail';
+                _cAddDovetail(endPt.x, endPt.y, endPt.z, longAxis, dir, Math.max(secA, secB), Math.min(secA, secB), tLen, isHalf, _cBeech);
+                const pw = longAxis === 'x' ? pocketT : Math.max(0.012, Math.min(0.032, endPt.sx * 0.72));
+                const ph = longAxis === 'y' ? pocketT : Math.max(0.012, Math.min(0.032, endPt.sy * 0.72));
+                const pd = longAxis === 'z' ? pocketT : Math.max(0.012, Math.min(0.032, endPt.sz * 0.72));
+                _cAddBox(pw, ph, pd, fx, fy, fz, _cSlot, false);
+              } else if (jKey === 'box') {
+                const spreadAx = secA >= secB ? perpAxes[0] : perpAxes[1];
+                const step = Math.max(0.007, Math.min(0.016, Math.max(secA, secB) * 0.28));
+                [-1, 0, 1].forEach(fi => {
+                  const dx = spreadAx === 'x' ? fi * step : 0;
+                  const dy = spreadAx === 'y' ? fi * step : 0;
+                  const dz = spreadAx === 'z' ? fi * step : 0;
+                  const fw = longAxis === 'x' ? tLen * 0.8 : (spreadAx === 'x' ? step * 0.85 : Math.max(0.008, endPt.sx * 0.7));
+                  const fh = longAxis === 'y' ? tLen * 0.8 : (spreadAx === 'y' ? step * 0.85 : Math.max(0.008, endPt.sy * 0.7));
+                  const fd = longAxis === 'z' ? tLen * 0.8 : (spreadAx === 'z' ? step * 0.85 : Math.max(0.008, endPt.sz * 0.7));
+                  if (fi !== 0) _cAddBox(fw, fh, fd, mx + dx, my + dy, mz + dz, _cBeech, true);
+                  const pw = longAxis === 'x' ? pocketT : fw;
+                  const ph = longAxis === 'y' ? pocketT : fh;
+                  const pd = longAxis === 'z' ? pocketT : fd;
+                  _cAddBox(pw, ph, pd, fx + dx, fy + dy, fz + dz, _cSlot, false);
+                });
+              } else if (jKey === 'dado') {
+                const tw = longAxis === 'x' ? Math.min(0.010, tLen * 0.5) : Math.max(0.008, endPt.sx * 0.85);
+                const th = longAxis === 'y' ? Math.min(0.010, tLen * 0.5) : Math.max(0.008, endPt.sy * 0.85);
+                const td = longAxis === 'z' ? Math.min(0.010, tLen * 0.5) : Math.max(0.008, endPt.sz * 0.85);
+                _cAddBox(tw, th, td, endPt.x + (longAxis === 'x' ? dir * tw * 0.45 : 0), endPt.y + (longAxis === 'y' ? dir * th * 0.45 : 0), endPt.z + (longAxis === 'z' ? dir * td * 0.45 : 0), _cBeech, true);
+                const gw = longAxis === 'x' ? pocketT : Math.max(0.012, endPt.sx * 0.96);
+                const gh = longAxis === 'y' ? pocketT : Math.max(0.012, endPt.sy * 0.96);
+                const gd = longAxis === 'z' ? pocketT : Math.max(0.012, endPt.sz * 0.96);
+                _cAddBox(gw, gh, gd, fx, fy, fz, _cSlot, false);
+              } else {
+                // Default: Mortise & Tenon
+                const tw = longAxis === 'x' ? tLen : Math.max(0.008, Math.min(0.028, endPt.sx * 0.62));
+                const th = longAxis === 'y' ? tLen : Math.max(0.008, Math.min(0.032, endPt.sy * 0.68));
+                const td = longAxis === 'z' ? tLen : Math.max(0.008, Math.min(0.032, endPt.sz * 0.68));
+                _cAddBox(tw, th, td, mx, my, mz, _cBeech, true);
+                const pw = longAxis === 'x' ? pocketT : tw + 0.002;
+                const ph = longAxis === 'y' ? pocketT : th + 0.002;
+                const pd = longAxis === 'z' ? pocketT : td + 0.002;
+                _cAddBox(pw, ph, pd, fx, fy, fz, _cSlot, false);
+              }
+            });
+          });
+        } catch (_cjErr) {
+          console.warn('Custom joinery error:', _cjErr);
+        }
+      }
+      if (typeof updateJoineryUI === 'function' && state.exploded) updateJoineryUI();
 
       // Optional 3D Bounding Box Caliper overlay around ANY model
       if (state.showBBox && modelGroup.children.length > 0) {
@@ -9510,7 +9778,8 @@
       });
       const badge = document.getElementById('jointMetaBadge');
       if (badge) {
-        badge.textContent = `${labels.sTop}: ${JOINT_SHORT[jMap.top] || 'None'} · ${labels.sBot}: ${JOINT_SHORT[jMap.bottom] || 'None'} · ${labels.sShelf}: ${JOINT_SHORT[jMap.shelf] || 'None'}`;
+        const _cCnt = Array.isArray(window.__wfCustomJoints) ? window.__wfCustomJoints.length : 0;
+        badge.textContent = `${labels.sTop}: ${JOINT_SHORT[jMap.top] || 'None'} · ${labels.sBot}: ${JOINT_SHORT[jMap.bottom] || 'None'} · ${labels.sShelf}: ${JOINT_SHORT[jMap.shelf] || 'None'}` + (_cCnt > 0 ? ` · +${_cCnt} Custom` : '');
       }
     }
 
