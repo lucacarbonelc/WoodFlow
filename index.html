@@ -666,14 +666,23 @@
               <span id="moveRotText" class="shrink-0 text-neutral-400 tabular-nums">R 0°·0°·0°</span>
             </div>
           </div>
-          <div id="pointsPartsBar" class="hidden flex items-center justify-between gap-2 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0 text-[10px]">
-            <span id="pointsStatusText" class="truncate font-mono text-neutral-200">Tap any piece to drag its points</span>
-            <div class="flex items-center gap-1 shrink-0">
-              <button type="button" id="pointsUndoBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Undo last points edit">↶</button>
-              <button type="button" id="pointsRedoBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Redo points edit">↷</button>
-              <button type="button" id="pointsLockCamBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-300 hover:border-crimson hover:text-white transition" title="Lock camera orbit while dragging points">Lock</button>
-              <button type="button" id="pointsMirrorBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-0.5 font-semibold text-white transition" title="Mirror curve edits symmetrically">Mirror</button>
-              <button type="button" id="pointsResetBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Reset curves on selected piece">Reset</button>
+          <div id="pointsPartsBar" class="hidden flex flex-col gap-1 border-b border-crimson/35 bg-[#140A0B] px-2.5 py-1.5 shrink-0 text-[10px]">
+            <div class="flex items-center justify-between gap-2">
+              <span id="pointsStatusText" class="truncate font-mono text-neutral-200">Tap any piece to drag its points</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="pointsUndoBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Undo last points edit">↶</button>
+                <button type="button" id="pointsRedoBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Redo points edit">↷</button>
+                <button type="button" id="pointsLockCamBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-300 hover:border-crimson hover:text-white transition" title="Lock camera orbit while dragging points">Lock</button>
+                <button type="button" id="pointsMirrorBtn" class="whitespace-nowrap rounded border border-crimson bg-crimson/25 px-1.5 py-0.5 font-semibold text-white transition" title="Mirror curve edits symmetrically">Mirror</button>
+                <button type="button" id="pointsResetBtn" class="whitespace-nowrap rounded border border-borderline px-1.5 py-0.5 text-neutral-200 hover:border-crimson hover:text-white transition disabled:opacity-35" disabled title="Reset curves on selected piece">Reset</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-crimson mr-0.5">Axis</span>
+              <button type="button" data-pts-axis="free" class="pts-axis-btn whitespace-nowrap rounded border border-white bg-white px-2 py-0.5 text-[9.5px] font-bold text-obsidian transition">Free</button>
+              <button type="button" data-pts-axis="x" class="pts-axis-btn whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[9.5px] font-semibold text-neutral-200 hover:border-crimson hover:text-white transition">X</button>
+              <button type="button" data-pts-axis="y" class="pts-axis-btn whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[9.5px] font-semibold text-neutral-200 hover:border-crimson hover:text-white transition">Y</button>
+              <button type="button" data-pts-axis="z" class="pts-axis-btn whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[9.5px] font-semibold text-neutral-200 hover:border-crimson hover:text-white transition">Z</button>
             </div>
           </div>
           <div id="hfGhostBar" class="hidden flex items-center justify-between gap-2 border-b border-cyan-500/35 bg-[#071316] px-2.5 py-1.5 shrink-0 text-[10px]">
@@ -2539,6 +2548,7 @@
       pointsMode: false,
       pointsMirror: true,
       pointsLockCam: false,
+      pointsAxis: 'free',
       pointsSelectedIdx: null,
       partSculpts: {},        // { [childIndex]: { centerY, edgeX, edgeZ, bowX, bowZ } } in meters
       partOffsetsKey: '',
@@ -3511,10 +3521,10 @@
           });
           if (state.moveMode && state.selectedPartIdx !== null && items[state.selectedPartIdx] && items[state.selectedPartIdx].visible) {
             attachMoveHelper(items[state.selectedPartIdx]);
-          } else if (!state.moveMode) {
-            clearMoveHelper();
-          } else if (state.selectedPartIdx !== null && (!items[state.selectedPartIdx] || !items[state.selectedPartIdx].visible)) {
-            state.selectedPartIdx = null;
+          } else {
+            if (state.selectedPartIdx !== null && (!items[state.selectedPartIdx] || !items[state.selectedPartIdx].visible)) {
+              state.selectedPartIdx = null;
+            }
             clearMoveHelper();
           }
           updateMoveBarUi();
@@ -3806,6 +3816,7 @@
 
         window.__wfApplySavedPartOffsets = applySavedPartOffsets;
         window.__wfEnsureOffsetsKeySync = ensureOffsetsKeySync;
+        window.__wfClearMoveHelper = clearMoveHelper;
 
         // ===== v17.4 POINTS MODE: Direct touch/mouse dragging of surface points & curves =====
         const pointsGroup = new THREE.Group();
@@ -4040,6 +4051,13 @@
           const mir = document.getElementById('pointsMirrorBtn');
           const lck = document.getElementById('pointsLockCamBtn');
           if (bar) bar.classList.toggle('hidden', !state.pointsMode);
+          const _pAx = state.pointsAxis || 'free';
+          document.querySelectorAll('.pts-axis-btn').forEach(b => {
+            const act = b.dataset.ptsAxis === _pAx;
+            b.className = act
+              ? 'pts-axis-btn whitespace-nowrap rounded border border-white bg-white px-2 py-0.5 text-[9.5px] font-bold text-obsidian transition'
+              : 'pts-axis-btn whitespace-nowrap rounded border border-borderline px-2 py-0.5 text-[9.5px] font-semibold text-neutral-200 hover:border-crimson hover:text-white transition';
+          });
           if (btn) {
             const on = !!state.pointsMode;
             btn.classList.toggle('border-crimson', on);
@@ -4240,6 +4258,12 @@
           refreshPointsOverlay();
           showToast('Redo points edit');
         });
+        document.querySelectorAll('.pts-axis-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            state.pointsAxis = b.dataset.ptsAxis || 'free';
+            updatePointsUi();
+          });
+        });
         const _ptsResetBtn = document.getElementById('pointsResetBtn');
         if (_ptsResetBtn) _ptsResetBtn.addEventListener('click', () => {
           if (state.pointsSelectedIdx === null) return;
@@ -4334,16 +4358,21 @@
               const invQ = mesh.getWorldQuaternion(new THREE.Quaternion()).invert();
               worldDelta.applyQuaternion(invQ);
             }
-            pin.dx = clampC((pin.dx || 0) + worldDelta.x);
-            pin.dy = clampC((pin.dy || 0) + worldDelta.y);
-            pin.dz = clampC((pin.dz || 0) + worldDelta.z);
+            const _ax = state.pointsAxis || 'free';
+            pin.dx = (_ax === 'free' || _ax === 'x') ? clampC((pin.dx || 0) + worldDelta.x) : (pin.dx || 0);
+            pin.dy = (_ax === 'free' || _ax === 'y') ? clampC((pin.dy || 0) + worldDelta.y) : (pin.dy || 0);
+            pin.dz = (_ax === 'free' || _ax === 'z') ? clampC((pin.dz || 0) + worldDelta.z) : (pin.dz || 0);
             pin.mirror = !!state.pointsMirror;
           } else if (k === 'center') {
-            sc.centerY = clampC((sc.centerY || 0) + dyPx * scale);
+            const _ax = state.pointsAxis || 'free';
+            if (_ax === 'free' || _ax === 'y') sc.centerY = clampC((sc.centerY || 0) + dyPx * scale);
           } else if (k === 'left' || k === 'right') {
-            const vY = clampC(((k === 'left' ? sc.edgeXL : sc.edgeXR) ?? sc.edgeX ?? 0) + dyPx * scale);
+            const _ax = state.pointsAxis || 'free';
+            const baseY = (k === 'left' ? sc.edgeXL : sc.edgeXR) ?? sc.edgeX ?? 0;
+            const baseB = (k === 'left' ? sc.bowXL : sc.bowXR) ?? sc.bowX ?? 0;
+            const vY = (_ax === 'free' || _ax === 'y') ? clampC(baseY + dyPx * scale) : baseY;
             const bowDelta = (k === 'right' ? dxPx : -dxPx) * scale;
-            const vB = clampC(((k === 'left' ? sc.bowXL : sc.bowXR) ?? sc.bowX ?? 0) + bowDelta);
+            const vB = (_ax === 'free' || _ax === 'x') ? clampC(baseB + bowDelta) : baseB;
             if (state.pointsMirror) {
               sc.edgeX = vY; delete sc.edgeXL; delete sc.edgeXR;
               sc.bowX = vB; delete sc.bowXL; delete sc.bowXR;
@@ -4352,9 +4381,12 @@
               else { sc.edgeXR = vY; sc.bowXR = vB; }
             }
           } else if (k === 'front' || k === 'back') {
-            const vY = clampC(((k === 'front' ? sc.edgeZF : sc.edgeZB) ?? sc.edgeZ ?? 0) + dyPx * scale);
-            const bowDelta = (k === 'front' ? -dyPx * 0 : dxPx * scale);
-            const vB = clampC(((k === 'front' ? sc.bowZF : sc.bowZB) ?? sc.bowZ ?? 0) + bowDelta);
+            const _ax = state.pointsAxis || 'free';
+            const baseY = (k === 'front' ? sc.edgeZF : sc.edgeZB) ?? sc.edgeZ ?? 0;
+            const baseB = (k === 'front' ? sc.bowZF : sc.bowZB) ?? sc.bowZ ?? 0;
+            const vY = (_ax === 'free' || _ax === 'y') ? clampC(baseY + dyPx * scale) : baseY;
+            const bowDelta = (dxPx + (k === 'front' ? -dyPx : dyPx)) * 0.5 * scale;
+            const vB = (_ax === 'free' || _ax === 'z') ? clampC(baseB + bowDelta) : baseB;
             if (state.pointsMirror) {
               sc.edgeZ = vY; delete sc.edgeZF; delete sc.edgeZB;
               sc.bowZ = vB; delete sc.bowZF; delete sc.bowZB;
@@ -4363,13 +4395,16 @@
               else { sc.edgeZB = vY; sc.bowZB = vB; }
             }
           } else if (k === 'frontLeft' || k === 'frontRight' || k === 'backLeft' || k === 'backRight') {
-            const mapKey = { frontLeft: 'cFL', frontRight: 'cFR', backLeft: 'cBL', backRight: 'cBR' }[k];
-            const val = clampC((sc[mapKey] || 0) + dyPx * scale);
-            if (state.pointsMirror) {
-              if (k === 'frontLeft' || k === 'frontRight') { sc.cFL = val; sc.cFR = val; }
-              else { sc.cBL = val; sc.cBR = val; }
-            } else {
-              sc[mapKey] = val;
+            const _ax = state.pointsAxis || 'free';
+            if (_ax === 'free' || _ax === 'y') {
+              const mapKey = { frontLeft: 'cFL', frontRight: 'cFR', backLeft: 'cBL', backRight: 'cBR' }[k];
+              const val = clampC((sc[mapKey] || 0) + dyPx * scale);
+              if (state.pointsMirror) {
+                if (k === 'frontLeft' || k === 'frontRight') { sc.cFL = val; sc.cFR = val; }
+                else { sc.cBL = val; sc.cBR = val; }
+              } else {
+                sc[mapKey] = val;
+              }
             }
           }
           if (!state.partSculpts) state.partSculpts = {};
@@ -5394,18 +5429,56 @@
           const rect = renderer.domElement.getBoundingClientRect();
           const items = getMoveableChildren();
           const hitIdxs = [];
-          const ctr = new THREE.Vector3();
+          // Crossing/touch selection: select every piece whose projected 3D box (corners or any of its 12 edges) touches the marquee box
+          const _segHitsRect = (x1, y1, x2, y2, rMinX, rMinY, rMaxX, rMaxY) => {
+            if ((x1 >= rMinX && x1 <= rMaxX && y1 >= rMinY && y1 <= rMaxY) || (x2 >= rMinX && x2 <= rMaxX && y2 >= rMinY && y2 <= rMaxY)) return true;
+            if ((x1 < rMinX && x2 < rMinX) || (x1 > rMaxX && x2 > rMaxX) || (y1 < rMinY && y2 < rMinY) || (y1 > rMaxY && y2 > rMaxY)) return false;
+            const dx = x2 - x1, dy = y2 - y1;
+            let t0 = 0, t1 = 1;
+            const clip = (p, q) => {
+              if (Math.abs(p) < 1e-8) return q >= 0;
+              const r = q / p;
+              if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+              else { if (r < t0) return false; if (r < t1) t1 = r; }
+              return true;
+            };
+            return clip(-dx, x1 - rMinX) && clip(dx, rMaxX - x1) && clip(-dy, y1 - rMinY) && clip(dy, rMaxY - y1);
+          };
+          const _boxEdges = [[0,1],[1,3],[3,2],[2,0],[4,5],[5,7],[7,6],[6,4],[0,4],[1,5],[2,6],[3,7]];
+          const _pt = new THREE.Vector3();
           const box = new THREE.Box3();
           items.forEach((o, idx) => {
             if (!o || o.visible === false) return;
             box.setFromObject(o);
             if (box.isEmpty()) return;
-            box.getCenter(ctr);
-            ctr.project(camera);
-            if (ctr.z < -1 || ctr.z > 1) return;
-            const sx = rect.left + (ctr.x * 0.5 + 0.5) * rect.width;
-            const sy = rect.top + (-ctr.y * 0.5 + 0.5) * rect.height;
-            if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) hitIdxs.push(idx);
+            const mn = box.min, mx = box.max;
+            const corners2d = [];
+            let anyInFront = false;
+            for (let ci = 0; ci < 8; ci++) {
+              _pt.set(ci & 1 ? mx.x : mn.x, ci & 2 ? mx.y : mn.y, ci & 4 ? mx.z : mn.z);
+              _pt.project(camera);
+              if (_pt.z >= -1 && _pt.z <= 1) anyInFront = true;
+              corners2d.push([rect.left + (_pt.x * 0.5 + 0.5) * rect.width, rect.top + (-_pt.y * 0.5 + 0.5) * rect.height]);
+            }
+            if (!anyInFront) return;
+            let touched = false;
+            for (let ei = 0; ei < _boxEdges.length; ei++) {
+              const [a, b] = _boxEdges[ei];
+              if (_segHitsRect(corners2d[a][0], corners2d[a][1], corners2d[b][0], corners2d[b][1], minX, minY, maxX, maxY)) {
+                touched = true;
+                break;
+              }
+            }
+            if (!touched) {
+              // Also handle case where marquee sits completely inside a large projected face
+              let pMinX = Infinity, pMaxX = -Infinity, pMinY = Infinity, pMaxY = -Infinity;
+              corners2d.forEach(([cx, cy]) => {
+                if (cx < pMinX) pMinX = cx; if (cx > pMaxX) pMaxX = cx;
+                if (cy < pMinY) pMinY = cy; if (cy > pMaxY) pMaxY = cy;
+              });
+              if (minX >= pMinX && maxX <= pMaxX && minY >= pMinY && maxY <= pMaxY) touched = true;
+            }
+            if (touched) hitIdxs.push(idx);
           });
           if (hitIdxs.length > 0) {
             state.selectedPartIdxs = hitIdxs;
@@ -6339,32 +6412,47 @@
         const mortiseMat = new THREE.MeshStandardMaterial({ color: 0x1A0F08, roughness: 0.9 });
         const tx = W * 0.31;
         const tz = D * 0.28;
-        // 4 visible through-mortise openings on BOTH top and underside of the seat (ONLY when exploded —
-        // when assembled, the real through-tenon rising from each leg already shows cleanly with no duplicate cap).
-        if (state.exploded) {
-          const _seatTopY = legH + seatT + (state.seatProfile === 'saddle' ? 0.0042 : 0.0006) + exp * 0.9;
-          const _seatBotY = legH - (state.seatProfile === 'saddle' ? 0.0042 : 0.0006) + exp * 0.9;
-          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-            const lxBase = sx * (tx + splayX * 0.5);
-            const lzBase = sz * (tz + splayZ * 0.5);
-            const rz = isSplayed ? sx * 0.095 : 0;
-            const rx = isSplayed ? -sz * 0.085 : 0;
-            const topX = lxBase - Math.sin(rz) * (legH / 2 + seatT);
-            const topZ = lzBase + Math.sin(rx) * (legH / 2 + seatT);
-            const botX = lxBase - Math.sin(rz) * (legH / 2);
-            const botZ = lzBase + Math.sin(rx) * (legH / 2);
+        // Exact quadratic saddle-top Y helper so through-mortises & visible tenon ends sit dead-flush on BOTH assembled and exploded views
+        const _sagH = Math.min(0.032, seatT * 0.65);
+        const _exactSaddleTopY = (px) => {
+          if (state.seatProfile !== 'saddle') return seatT + 0.0006;
+          const hw = W / 2;
+          const t = Math.max(0, Math.min(1, (1 - px / Math.max(0.01, hw)) * 0.5));
+          const yEdge = seatT + _sagH * 0.55;
+          const yMid = seatT - _sagH * 1.15;
+          const yCurve = (1 - t) * (1 - t) * yEdge + 2 * (1 - t) * t * yMid + t * t * yEdge;
+          return yCurve + 0.0042; // match ExtrudeGeometry bevel
+        };
+        const _seatBotY = legH - (state.seatProfile === 'saddle' ? 0.0042 : 0.0006) + exp * 0.9;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+          const lxBase = sx * (tx + splayX * 0.5);
+          const lzBase = sz * (tz + splayZ * 0.5);
+          const rz = isSplayed ? sx * 0.095 : 0;
+          const rx = isSplayed ? -sz * 0.085 : 0;
+          const approxTopY = legH + _exactSaddleTopY(lxBase) + exp * 0.9;
+          const topX = lxBase - Math.sin(rz) * (legH / 2 + _exactSaddleTopY(lxBase));
+          const topZ = lzBase + Math.sin(rx) * (legH / 2 + _exactSaddleTopY(lxBase));
+          const botX = lxBase - Math.sin(rz) * (legH / 2);
+          const botZ = lzBase + Math.sin(rx) * (legH / 2);
+          const capMat = state.exploded ? mortiseMat : tenonMat;
 
-            const mgTop = new THREE.BoxGeometry(legS * 0.94, 0.0012, legS * 0.46);
-            const mmTop = new THREE.Mesh(mgTop, mortiseMat);
-            mmTop.position.set(topX, _seatTopY, topZ);
-            modelGroup.add(mmTop);
+          const mgTop = new THREE.BoxGeometry(legS * 0.92, 0.0014, legS * 0.45);
+          const mmTop = new THREE.Mesh(mgTop, capMat);
+          mmTop.position.set(topX, approxTopY, topZ);
+          if (state.seatProfile === 'saddle') {
+            // Subtle tilt matching local saddle slope so end-grain cap lies flat on the curved seat
+            const yL = _exactSaddleTopY(topX - 0.015), yR = _exactSaddleTopY(topX + 0.015);
+            mmTop.rotation.z = Math.atan2(yR - yL, 0.03);
+          }
+          modelGroup.add(mmTop);
 
+          if (state.exploded) {
             const mgBot = new THREE.BoxGeometry(legS * 0.94, 0.0012, legS * 0.46);
             const mmBot = new THREE.Mesh(mgBot, mortiseMat);
             mmBot.position.set(botX, _seatBotY, botZ);
             modelGroup.add(mmBot);
-          });
-        }
+          }
+        });
 
         // 4 splayed legs with real full-depth through-tenons rising from the leg tops
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
@@ -6383,7 +6471,7 @@
           legGroup.add(legMesh);
 
           // Rectangular through-tenon that extends cleanly through the seat when assembled
-          const tenonH = state.exploded ? (seatT * 0.68) : (seatT + 0.004);
+          const tenonH = state.exploded ? (seatT * 0.68) : (seatT * 0.92);
           const tenonGeo = new THREE.BoxGeometry(legS * 0.90, tenonH, legS * 0.44);
           const tenonMesh = new THREE.Mesh(tenonGeo, tenonMat);
           tenonMesh.position.set(0, legH / 2 + tenonH / 2 - 0.002, 0);
@@ -8322,6 +8410,8 @@
       state.addedPieces = [];
       state.selectedPartIdx = null;
       state.selectedPartIdxs = [];
+      state.moveMultiSelect = false;
+      if (typeof window.__wfClearMoveHelper === 'function') window.__wfClearMoveHelper();
       state.partOffsetsKey = `||${p.id || ''}`;
       state.W = p.W; state.D = p.D; state.H = p.H; state.T = p.T;
       state.primaryWood = p.primaryWood; state.accentWood = p.accentWood;
@@ -8456,6 +8546,8 @@
       state.addedPieces = Array.isArray(item.addedPieces) ? JSON.parse(JSON.stringify(item.addedPieces)) : [];
       state.selectedPartIdx = null;
       state.selectedPartIdxs = [];
+      state.moveMultiSelect = false;
+      if (typeof window.__wfClearMoveHelper === 'function') window.__wfClearMoveHelper();
       state.partOffsetsKey = `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
       if (typeof item.pointsMirror === 'boolean') state.pointsMirror = item.pointsMirror;
       state._wfSculptSig = `${state.presetId}|${state.influenceModelId || ''}|${state.W}|${state.D}|${state.H}|${state.T}`;
@@ -8699,6 +8791,8 @@
       state.addedPieces = [];
       state.selectedPartIdx = null;
       state.selectedPartIdxs = [];
+      state.moveMultiSelect = false;
+      if (typeof window.__wfClearMoveHelper === 'function') window.__wfClearMoveHelper();
       state.partOffsetsKey = `||blank_${Date.now()}`;
       state.W = 1200; state.D = 600; state.H = 750; state.T = 19;
       state.primaryWood = state.primaryWood || 'whiteOak';
@@ -16090,7 +16184,7 @@ Rules:
         const _tgtW = _fixKrenovDims ? 560 : (Number(work.W) || 560);
         if (cpW > 0 && cpH > 0 && ((cpW > cpH * 1.15) || ((cpH / cpW) < (_tgtH / Math.max(1, _tgtW)) * 0.55))) _cpMismatch = true;
       }
-      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard' || _exactModelId === 'krenov_oak_cabinet_in_stand';
+      const _preferSculptedBuiltin = _exactModelId === 'finnjuhl_53_sofa' || _exactModelId === 'finnjuhl_45_chair' || _exactModelId === 'perriand_bcc_sideboard' || _exactModelId === 'krenov_oak_cabinet_in_stand' || _exactModelId === 'finnjuhl_silverware_cabinet';
       const _hasFF = typeof work.customFreeformCode === 'string' && work.customFreeformCode.trim().length > 20;
       if (_hasFF && !_preferSculptedBuiltin) {
         state.customFreeformCode = work.customFreeformCode;
@@ -16119,6 +16213,8 @@ Rules:
       state.addedPieces = Array.isArray(work.addedPieces) ? JSON.parse(JSON.stringify(work.addedPieces)) : [];
       state.selectedPartIdx = null;
       state.selectedPartIdxs = [];
+      state.moveMultiSelect = false;
+      if (typeof window.__wfClearMoveHelper === 'function') window.__wfClearMoveHelper();
       state.partOffsetsKey = `${state.loadedProjectId || ''}|${state.influenceModelId || ''}|${state.presetId || ''}`;
       state.pointsMirror = !!work.pointsMirror;
       if (work.joints && typeof work.joints === 'object') state.joints = Object.assign({}, work.joints);
@@ -16146,13 +16242,15 @@ Rules:
         mingei_tea_shelving:        ['walnut',        'ebonizedAsh'],
         finnjuhl_45_chair:          ['walnut',        'walnut'],
         finnjuhl_53_sofa:           ['walnut',        'walnut'],
-        finnjuhl_silverware_cabinet:['teak',          'sapele'],
+        finnjuhl_silverware_cabinet:['douglasFir',    'walnut'],
         perriand_bcc_sideboard:     ['teak',          'teak'],
       };
       const _bp = _exactModelId ? BUILTIN_WOOD_PALETTES[_exactModelId] : null;
       const _forceOakWalnut = _exactModelId === 'krenov_oak_cabinet_in_stand' && (work.primaryWood === 'walnut' || work.accentWood === 'maple');
-      state.primaryWood = (_forceOakWalnut && _bp) ? _bp[0] : (work.primaryWood || (_bp ? _bp[0] : 'whiteOak'));
-      state.accentWood  = (_forceOakWalnut && _bp) ? _bp[1] : (work.accentWood  || (_bp ? _bp[1] : state.primaryWood));
+      const _forceFjSilverware = _exactModelId === 'finnjuhl_silverware_cabinet' && (work.primaryWood === 'walnut' || work.accentWood === 'maple' || work.accentWood === 'europeanBeech');
+      const _forcePal = _forceOakWalnut || _forceFjSilverware;
+      state.primaryWood = (_forcePal && _bp) ? _bp[0] : (work.primaryWood || (_bp ? _bp[0] : 'whiteOak'));
+      state.accentWood  = (_forcePal && _bp) ? _bp[1] : (work.accentWood  || (_bp ? _bp[1] : state.primaryWood));
       state.ratio = { D: state.D / state.W, H: state.H / state.W };
       const hid = document.getElementById('presetSelect');
       if (hid) hid.value = key;

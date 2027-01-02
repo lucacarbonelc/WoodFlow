@@ -1,6 +1,6 @@
 # WoodFlow — Complete User Manual
 
-**Current Version:** `woodflow-v20.80` · **Live App:** `lucacarbonelc.github.io` · **Default Units:** Metric (`MM`)  
+**Current Version:** `woodflow-v20.85` · **Live App:** `lucacarbonelc.github.io` · **Default Units:** Metric (`MM`)  
 **3D Pipeline:** Local browser Three.js + optional free **Hugging Face ZeroGPU** backend (`elpestocontrol/woodflow-3d`)
 
 WoodFlow is a mobile-first woodworking and cabinetmaking Progressive Web App (PWA) for taking a piece from inspiration to shop-ready cut lists, double-border technical drawings, and hardware specs.
@@ -123,6 +123,7 @@ Points mode lets you resize a piece's dimensions directly by dragging its contro
 - **Top Center Dot:** Resizes the entire **top face** flat up or down (uniform height change).
 - **Side / Front / Back Edge Dots:** Push or pull the entire flat face straight outward or inward along its axis (thickness/width/depth change).
 - **Top Edge / Corner Dots:** Apply clean linear tilt across the top surface.
+- **AXIS (`Free` · `X` · `Y` · `Z`):** Lock Push/Pull face resizing and custom pin drags to a single axis (or move freely).
 - **Lock:** Locks the camera while dragging dots on touchscreens.
 - **Mirror / Single:** Mirrors edits symmetrically across the piece or edits one side only.
 - **Undo / Redo / Reset:** Full history for sculpting edits and reset per piece.
@@ -202,7 +203,7 @@ WoodFlow includes 14 calibrated timber textures and pricing entries:
 
 1. Upload **`index.html`** and **`sw.js`** (and optionally **`MANUAL.md`** / **`manual.html`**) to your GitHub Pages repository (`lucacarbonelc.github.io`).
 2. Wait ~1 minute for GitHub Pages to publish.
-3. On iOS, **swipe-close** WoodFlow completely and reopen it so the Network-First service worker loads the newest cache version (`woodflow-v20.80`).
+3. On iOS, **swipe-close** WoodFlow completely and reopen it so the Network-First service worker loads the newest cache version (`woodflow-v20.85`).
 
 ---
 
@@ -210,6 +211,11 @@ WoodFlow includes 14 calibrated timber textures and pricing entries:
 
 | Version | Highlights |
 |---|---|
+| **`v20.85`** | Restored built-in **Finn Juhl Silverware Cabinet (1949)** over stale AI parts (`_preferSculptedBuiltin`) and matched authentic **Oregon Pine (`douglasFir`) / Walnut (`walnut`)** wood palette. |
+| **`v20.84`** | Added **`AXIS: Free | X | Y | Z`** row inside **Points** mode so face pushes/pulls and custom pin drags can be locked to a single axis. |
+| **`v20.83`** | Fixed stale crimson selection wireframe (`moveHelper`) remaining in the 3D scene after switching pieces/presets, and reset `Multi` toggle cleanly when loading a new piece. |
+| **`v20.82`** | Upgraded **Multi** marquee drag to true **crossing/touch selection** — selects every piece whose projected 3D box corners or edges touch or cross the marquee rectangle (not only pieces whose dead center is inside). |
+| **`v20.81`** | Restored visible flush through-tenon ends on **assembled** Saddle Bar Stool using exact quadratic saddle-curve height & local slope (no overhang, no buried tenons). |
 | **`v20.80`** | Fixed **Saddle Bar Stool** through-mortise alignment: removed duplicate floating top caps when assembled (real through-tenon shows cleanly) and aligned exploded top/underside mortise pockets to exact splayed leg entry coordinates. |
 | **`v20.79`** | Unticking **Multi** keeps all multi-selected pieces highlighted so you can orbit on empty space and drag/snap/delete the group together. |
 | **`v20.78`** | Removed **Restore Built-ins** button and handler from the **Library** tab. |
